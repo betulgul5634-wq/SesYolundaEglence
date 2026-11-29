@@ -80,6 +80,7 @@ def read_root():
     return {"status": "active", "service": "Ses Yolunda Eğlence Akıllı Terapist 6.1"}
 
 WORD_PHONETIC_OVERRIDES = {
+    "diyalog": "diyaalog.",
     # /p/ sesi ve heceleri - Asla İngilizce 'pee' veya harfleme olmadan saf Türkçe:
     "p": "Pı.",
     "p.": "Pı.",
@@ -374,7 +375,7 @@ def format_turkish_speech_text(text: str) -> str:
         (re.compile(r'\babajur\b', re.IGNORECASE), "Aba-jur"),
         (re.compile(r'\bşarjlı\b', re.IGNORECASE), "Şarj-lı"),
         (re.compile(r'\bejderi\b', re.IGNORECASE), "ej-deri"),
-        (re.compile(r'\bejderhalı\b', re.IGNORECASE), "Ej-derhalı"),
+        (re.compile(r'\bejderha(\w*)\b', re.IGNORECASE), r"ej-derha\1"),
         (re.compile(r'\bjölesi\b', re.IGNORECASE), "j.ölesi"),
         (re.compile(r'\bjambon\b', re.IGNORECASE), "j.ambon"),
         (re.compile(r'\bjambonlar\b', re.IGNORECASE), "j.ambonlar"),
@@ -385,20 +386,16 @@ def format_turkish_speech_text(text: str) -> str:
         (re.compile(r'\bjübilesi\b', re.IGNORECASE), "j.übilesi"),
         (re.compile(r'\bjimnastikçi\b', re.IGNORECASE), "j.imnastikçi"),
         (re.compile(r'\bjüpiter\b', re.IGNORECASE), "Jüpiter"),
-        (re.compile(r'\bhalamı\b', re.IGNORECASE), "hallamı"),
-        (re.compile(r'\bhalamın\b', re.IGNORECASE), "hallamın"),
-        (re.compile(r'\bhalama\b', re.IGNORECASE), "hallama"),
-        (re.compile(r'\bhalamda\b', re.IGNORECASE), "hallamda"),
-        (re.compile(r'\bhalam\b', re.IGNORECASE), "hallam"),
-        (re.compile(r'\bhalası\b', re.IGNORECASE), "hallasını"),
-        (re.compile(r'\bhalaya\b', re.IGNORECASE), "hallaya"),
-        (re.compile(r'\bhalada\b', re.IGNORECASE), "hallada"),
-        (re.compile(r'\bhala\b', re.IGNORECASE), "halla"),
         (re.compile(r'\bhavlu\b', re.IGNORECASE), "hav-lu"),
         (re.compile(r'\bhelva\b', re.IGNORECASE), "hel-va"),
         (re.compile(r'\bhalka\b', re.IGNORECASE), "hal-ka"),
         (re.compile(r'\bbavul\b', re.IGNORECASE), "Bavul"),
-        (re.compile(r'\bmal\b', re.IGNORECASE), "Mall"),
+        (re.compile(r'\bpilav\b', re.IGNORECASE), "Pilavv"),
+        (re.compile(r'\bvaliz\b', re.IGNORECASE), "Valliz"),
+        (re.compile(r'\bvale\b', re.IGNORECASE), "Valle"),
+        (re.compile(r'\bvalide\b', re.IGNORECASE), "Vallide"),
+        (re.compile(r'\bgaz\b', re.IGNORECASE), "Gaaz"),
+        (re.compile(r'\bzar\b', re.IGNORECASE), "Zaar"),
     ]
     for pat, rep in substitutions:
         formatted = pat.sub(rep, formatted)
@@ -448,16 +445,16 @@ async def text_to_speech(
         "g": "1. Adım: Ağzını rahatça aç. Dilinin ucunu alt ön dişlerinin arkasında tutarken, dilinin arkasını yukarı kaldırıp damağına bastır! 2. Adım: Elini boğazına koy, havayı boğazında toplarken ses tellerini kuvvetlice titret: Hımm! 3. Adım: Dilini birden serbest bırak ve boğazından tok, güçlü bir ses patlat: G! G! G!",
         "f": f"1. Adım: Üst dişlerini alt dudağının üstüne hafifçe koy. 2. Adım: Dişlerin arasından ince bir nefes üfle: f!",
         "v": f"1. Adım: Üst dişlerini alt dudağına değdir. 2. Adım: Sesini titreterek kuvvetlice üfle: v!",
-        "s": "İnce ıslık oyunu! 1. Adım: Gülümse ve dişlerini birbirine yaklaştır. 2. Adım: Dilini alt dişlerinin arkasında düz tut. 3. Adım: Dişlerinin arasından ince ve serin bir rüzgar gibi üfle: Ssssss!",
+        "s": "İnce ıslık oyunu! 1. Adım: Gülümse ve dişlerini birbirine yaklaştır. 2. Adım: Dilini ağzının ortasında rahatça tut, dişlerini aralama. 3. Adım: Dişlerinin arasından ince ve serin bir rüzgar gibi üfle: Ssssss!",
         "z": "Sevimli arı oyunu! 1. Adım: Dişlerini birbirine yaklaştır. 2. Adım: Elini boğazına koy ve titreşimi hisset. 3. Adım: Dişlerinin arasından arı gibi vızıldayarak üfle: Zzzzzzz!",
         "ş": "Rüzgar ve fısıltı oyunu! 1. Adım: Dudaklarını öne doğru yuvarla ve hafifçe uzat. 2. Adım: Dilinin yanlarını kaldırarak üst dişlerine yasla. 3. Adım: Dişlerinin arasından kuvvetli bir rüzgar gibi üfle: Şşşşş!",
         "j": "Titreşen araba motoru oyunu! 1. Adım: Dudaklarını öne doğru yuvarla ve hafifçe uzat. 2. Adım: Dilinin yanlarını kaldırıp üst dişlerine yasla, elini boğazına koy ve titreşimi hisset. 3. Adım: Dişlerinin arasından ses tellerini titreterek araba motoru gibi güçlüce vızılda: Jjjjjjj!",
         "h": "H sesi oyunu! 1. Adım: Ağzını rahatça aç. Dilin ve dudakların tamamen serbest kalsın. 2. Adım: Soğuk havada ellerini ısıtmak için sıcak bir nefes verir gibi boğazından üfle: Ha! Ha! Ha!",
         "ç": f"1. Adım: Dilinin ön kısmını damağa bas. 2. Adım: Patlatarak sürtünmeli şekilde çıkar: ç!",
-        "c": f"1. Adım: Dilini damağa bas. 2. Adım: Ses telleriyle birlikte patlat: c!",
+        "c": "Cik cik kuş oyunu! 1. Adım: Dudaklarını hafifçe öne uzat, dilinin ön kısmını üst ön dişlerinin arkasındaki sert damağa sımsıkı yapıştır! 2. Adım: Elini boğazına koy! Nefesini dilinin arkasında tutarken ses tellerini kuvvetlice titret: Hımm! 3. Adım: Dilini damağından hafifçe ayırıp havayı sürtünmeyle dışarı patlat: Cik cik! C!",
         "m": f"1. Adım: Dudaklarını kapat. 2. Adım: Sesi burnundan çıkararak mmm de: m!",
-        "n": f"1. Adım: Dil ucunu damağa yapıştır. 2. Adım: Sesi burnundan vererek söyle: n!",
-        "l": f"1. Adım: Dil ucunu diş yuvasına bas. 2. Adım: Havanın dilin kenarlarından akmasına izin ver: l!",
+        "n": "Neşeli çan oyunu! 1. Adım: Ağzını hafifçe açık tut, dilinin ucunu üst ön dişlerinin arkasındaki damağa yapıştır! 2. Adım: Havanın ağzından çıkmasına izin verme, elini burnunun yanına koy ve titreşimi hisset! 3. Adım: Neşeli bir çan gibi sesini burnundan çınlat: n!",
+        "l": "Şarkı söyleyen dil oyunu! 1. Adım: Ağzını rahatça arala, dilinin ucunu üst ön dişlerinin hemen arkasındaki damağa nazikçe değdir! 2. Adım: Dilinin kenarlarını gevşek bırak, havanın dilin iki yanından serbestçe akmasını sağla! 3. Adım: Şarkı söyler gibi sesi akıt: l!",
         "r": "1. Adım: Ağzını hafifçe arala! Dilinin ucunu üst ön dişlerinin arkasındaki damağa yaklaştır. Dil ucun serbest kalsın! 2. Adım: Derin bir nefes al ve havayı dilinin ucuna doğru kuvvetlice üfle! 3. Adım: Yarış arabasının motoru gibi dil ucunu neşeyle titret: Rrr! R! R!",
         "y": f"1. Adım: Dilinin ortasını damağa yaklaştır. 2. Adım: Yumuşakça havayı akıt: y!",
     }
@@ -511,7 +508,7 @@ async def text_to_speech(
     pure_dir = os.path.join(os.path.dirname(__file__), "pure_syllables")
     
     # Kesin Öncelik 1: 'aş' hecesi asla 'Anonim Şirketi' / 'Anadolu Şirketi' olarak okunmasın!
-    if clean_syl in ("aş", "as") or (trimmed_text.lower() in ("aş", "aş.", "as")):
+    if clean_syl == "aş" or (trimmed_text.lower() in ("aş", "aş.")):
         as_file = os.path.join(pure_dir, "aş.wav")
         if os.path.exists(as_file):
             with open(as_file, "rb") as f:
@@ -556,16 +553,16 @@ async def text_to_speech(
 
     pitch = "+6Hz"  # Çok daha enerjik, neşeli çocuk terapisti tonu
     if mode == "explain" and clean_p in anatomy_explanations:
+        explain_wav = os.path.join(pure_dir, f"{clean_p}_explain.wav")
+        if os.path.exists(explain_wav):
+            with open(explain_wav, "rb") as f:
+                wav_bytes = f.read()
+            return Response(content=wav_bytes, media_type="audio/wav", headers={"Accept-Ranges": "bytes"})
         explain_mp3 = os.path.join(pure_dir, f"{clean_p}_explain.mp3")
         if os.path.exists(explain_mp3):
             with open(explain_mp3, "rb") as f:
                 mp3_bytes = f.read()
             return Response(content=mp3_bytes, media_type="audio/mpeg", headers={"Accept-Ranges": "bytes"})
-        explain_wav = os.path.join(pure_dir, f"{clean_p}_explain.wav")
-        if os.path.exists(explain_wav):
-            with open(explain_wav, "rb") as f:
-                wav_bytes = f.read()
-            return Response(content=wav_bytes, media_type="audio/wav")
         speech_text = anatomy_explanations[clean_p]
         rate = "+6%" # Canlı ve neşeli anlatım
         pitch = "+6Hz"
@@ -1428,6 +1425,24 @@ def api_register_student(payload: StudentRegisterPayload):
     }
     conn.close()
     return {"access_token": token, "token_type": "bearer", "user_type": "student", "student": student_info}
+
+
+@app.get("/api/students/profile")
+def get_student_profile_by_email(email: str = Query(...)):
+    clean_email = email.strip().lower()
+    if not clean_email:
+        return {"found": False}
+    conn = get_connection()
+    cur = conn.cursor()
+    cur.execute(
+        "SELECT full_name, avatar FROM students WHERE LOWER(parent_email) = ? ORDER BY id DESC LIMIT 1",
+        (clean_email,),
+    )
+    row = cur.fetchone()
+    conn.close()
+    if not row:
+        return {"found": False}
+    return {"found": True, "full_name": row["full_name"] or "", "avatar": row["avatar"] or "👦"}
 
 @app.post("/api/auth/register")
 @app.post("/api/auth/therapist/register")

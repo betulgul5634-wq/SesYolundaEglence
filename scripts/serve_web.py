@@ -44,9 +44,15 @@ class CustomHandler(http.server.SimpleHTTPRequestHandler):
             self.send_header('Access-Control-Allow-Origin', '*')
             self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS, PUT, DELETE')
             self.send_header('Access-Control-Allow-Headers', '*')
-            self.send_header('Content-Length', str(len(resp.content)))
+            body = resp.content
+            self.send_header('Content-Length', str(len(body)))
             self.end_headers()
-            self.wfile.write(resp.content)
+            try:
+                view = memoryview(body)
+                for i in range(0, len(body), 65536):
+                    self.wfile.write(view[i:i + 65536])
+            except (ConnectionResetError, ConnectionAbortedError, BrokenPipeError):
+                pass
         except Exception as e:
             self.send_response(502)
             self.send_header('Content-Type', 'text/plain; charset=utf-8')

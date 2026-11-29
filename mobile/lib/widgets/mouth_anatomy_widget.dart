@@ -62,7 +62,7 @@ class _MouthAnatomyWidgetState extends State<MouthAnatomyWidget>
       case 'G': return 'Dilin arkasını damağa bas, boğazını titreterek patlat: G! 💥';
       case 'R': return 'Dil ucunu damağına yaklaştır, güçlü nefesle dilini titret: Rrr! 🏎️💨';
       case 'Z': return 'Dişlerini yaklaştır, ses tellerini titreterek arı gibi vızılda: Zzz! 🐝';
-      case 'S': return 'Dişlerini birbirine yaklaştır, serin bir ıslık gibi üfle: Sss! 🐍💨';
+      case 'S': return 'Dişlerini birbirine yaklaştır, dilini ortada tut, serin bir ıslık gibi üfle: Sss! 🐍💨';
       case 'Ş': return 'Dudaklarını yuvarla, dilinin yanlarını kaldır ve rüzgar gibi üfle: Şşş! 🤫';
       case 'J': return 'Dudaklarını öne uzat, ses tellerini titreterek araba motoru gibi vızılda: Jjj! 🏎️⚡';
       case 'F': return 'Üst tavşan dişlerini alt dudağına hafifçe değdir, fısıltıyla üfle: Fff! 🐰💨';
@@ -91,18 +91,18 @@ class _MouthAnatomyWidgetState extends State<MouthAnatomyWidget>
       case 'G': return 17462;
       case 'F': return 10195;
       case 'V': return 9664;
-      case 'S': return 16464;
+      case 'S': return 16420;
       case 'Z': return 15504;
       case 'Ş': return 16944;
-      case 'J': return 21240;
+      case 'J': return 19532;
       case 'H': return 17672;
       case 'Ç': return 9008;
-      case 'C': return 8944;
+      case 'C': return 25487;
       case 'M': return 8011;
-      case 'N': return 8670;
-      case 'L': return 8226;
-      case 'R': return 16160;
-      case 'Y': return 10018;
+      case 'N': return 21358;
+      case 'L': return 22422;
+      case 'R': return 22085;
+      case 'Y': return 16783;
       default: return 15000;
     }
   }
@@ -823,10 +823,10 @@ class _MouthAnatomyWidgetState extends State<MouthAnatomyWidget>
     }
     if (cleanP == 'S') {
       if (step == 0) {
-        return 'Kocaman gülümse ve dişlerini birbirine yaklaştır. Dilinin ucunu alt ön dişlerinin arkasında rahatça tut!';
+        return 'Kocaman gülümse ve dişlerini birbirine yaklaştır. Dilini ağzının ortasında rahatça tut!';
       }
       if (step == 1) {
-        return 'Dilini ağzının tabanında düz tut. Dişlerini aralama, serin bir nefes topla!';
+        return 'Dilini ortada tut, dişlerini aralama ve serin bir nefes topla!';
       }
       return 'Dişlerinin arasından ince ve serin bir rüzgar gibi havayı üfle: Ssssss!';
     }
@@ -895,12 +895,12 @@ class _MouthAnatomyWidgetState extends State<MouthAnatomyWidget>
     }
     if (cleanP == 'C') {
       if (step == 0) {
-        return 'Dilinin ucunu üst dişlerinin arkasındaki sert damağa sımsıkı yapıştır!';
+        return 'Dudaklarını hafifçe öne uzat, dilinin ön kısmını üst ön dişlerinin arkasındaki sert damağa sımsıkı yapıştır!';
       }
       if (step == 1) {
-        return 'Boğazındaki ses tellerini kuvvetlice titret ve nefesini dilinin arkasında tut!';
+        return 'Elini boğazına koy! Nefesini dilinin arkasında tutarken ses tellerini kuvvetlice titret: Hımm!';
       }
-      return 'Dilini birden aşağı bırakarak güçlü ve neşeli bir ses patlat: Cik cik! C! C!';
+      return 'Dilini damağından hafifçe ayırıp havayı sürtünmeyle dışarı patlat: Cik cik! C! C!';
     }
     if (cleanP == 'M') {
       if (step == 0) {
@@ -1310,7 +1310,16 @@ class _PreciseClinicalAnatomyPainter extends CustomPainter {
         );
         tonguePath.quadraticBezierTo(center.dx + 8, center.dy + 28, center.dx + 40, center.dy + 26);
       }
-    } else if (cleanP == 'S' || cleanP == 'Z' || cleanP == 'Ş' || cleanP == 'J') {
+    } else if (cleanP == 'S') {
+      // /s/ sesinde dil alt dişin arkasında değil, ağız ortasında düz durur
+      tonguePath.quadraticBezierTo(
+        center.dx + 12,
+        center.dy + 2,
+        center.dx - 16,
+        center.dy + 4,
+      );
+      tonguePath.quadraticBezierTo(center.dx + 8, center.dy + 24, center.dx + 40, center.dy + 24);
+    } else if (cleanP == 'Z' || cleanP == 'Ş' || cleanP == 'J') {
       // Dil ucu alt kesici dişin arkasında durur
       tonguePath.quadraticBezierTo(
         center.dx + 12,

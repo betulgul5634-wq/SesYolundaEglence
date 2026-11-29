@@ -156,13 +156,13 @@ class AudioSpeechService {
     for (final w in words) {
       final cleanW = w.trim();
       if (cleanW.isEmpty) continue;
-      final cacheKey = cleanW.toLowerCase();
+      final cacheKey = '${cleanW.toLowerCase()}_game_${phoneme ?? ''}_false';
       if (_blobUrlCache.containsKey(cacheKey)) continue;
 
       try {
         final encodedText = Uri.encodeComponent(cleanW);
         final encodedPhoneme = Uri.encodeComponent(phoneme ?? '');
-        final audioUrl = '$backendUrl/api/tts?text=$encodedText&phoneme=$encodedPhoneme&mode=game&v=53';
+        final audioUrl = '$backendUrl/api/tts?text=$encodedText&phoneme=$encodedPhoneme&mode=game&v=59';
         
         final req = await html.HttpRequest.request(audioUrl, responseType: 'blob');
         if (req.response is html.Blob) {
@@ -207,7 +207,7 @@ class AudioSpeechService {
         } else {
           final encodedText = Uri.encodeComponent(text);
           final encodedPhoneme = Uri.encodeComponent(phoneme ?? '');
-          final audioUrl = '$backendUrl/api/tts?text=$encodedText&phoneme=$encodedPhoneme&mode=$effectiveMode&v=54';
+          final audioUrl = '$backendUrl/api/tts?text=$encodedText&phoneme=$encodedPhoneme&mode=$effectiveMode&v=59';
           audio = html.AudioElement(audioUrl);
           _preloadedAudios[cleanKey] = audio;
         }
@@ -232,9 +232,23 @@ class AudioSpeechService {
         });
         final requestedAudio = audio;
         audio.onError.listen((e) {
+          _preloadedAudios.remove(cleanKey);
           if (_currentAudio != requestedAudio) return;
-          debugPrint('Backend TTS ses çalma hatası: $e');
-          _fallbackBrowserTts(text, completer);
+          debugPrint('Backend TTS ses çalma hatası, yeniden deneniyor: $e');
+          final retryUrl = '$backendUrl/api/tts?text=${Uri.encodeComponent(text)}&phoneme=${Uri.encodeComponent(phoneme ?? '')}&mode=$effectiveMode&v=59&t=${DateTime.now().millisecondsSinceEpoch}';
+          final retryAudio = html.AudioElement(retryUrl);
+          _currentAudio = retryAudio;
+          retryAudio.onPlay.listen((_) => onAudioStarted?.call());
+          retryAudio.onEnded.listen((_) {
+            onAudioCompleted?.call();
+            if (!completer.isCompleted) completer.complete();
+          });
+          retryAudio.onError.listen((err2) {
+            if (_currentAudio != retryAudio) return;
+            debugPrint('Backend TTS yeniden deneme hatası: $err2');
+            _fallbackBrowserTts(text, completer);
+          });
+          retryAudio.play();
         });
 
         audio.play();

@@ -145,7 +145,11 @@ class _MemoryMatchGameDialogState extends State<MemoryMatchGameDialog> {
   }
 
   void _onCardTap(int index) {
-    if (_isChecking || _cards[index].isFlipped || _cards[index].isMatched) return;
+    if (_cards[index].isMatched) {
+      _audioService.speakTurkish(_cards[index].word, phoneme: widget.phoneme);
+      return;
+    }
+    if (_isChecking || _cards[index].isFlipped) return;
 
     final tappedCard = _cards[index];
     _sfx.playPop();
@@ -314,27 +318,39 @@ class _MemoryMatchGameDialogState extends State<MemoryMatchGameDialog> {
                         ],
                       ),
                       child: isOpen
-                          ? Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(card.emoji, style: const TextStyle(fontSize: 32)),
-                                const SizedBox(height: 4),
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                                  child: Text(
-                                    card.word,
-                                    textAlign: TextAlign.center,
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 10.5,
-                                      height: 1.15,
-                                      fontWeight: FontWeight.w900,
-                                      color: card.isMatched ? const Color(0xFF2E7D32) : const Color(0xFF311B92),
+                          ? Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    card.emoji,
+                                    style: TextStyle(fontSize: card.word.length > 18 ? 22 : 28),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Flexible(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: SizedBox(
+                                        width: 96,
+                                        child: Text(
+                                          card.word,
+                                          textAlign: TextAlign.center,
+                                          softWrap: true,
+                                          style: TextStyle(
+                                            fontSize: card.word.length > 18 ? 9.5 : 10.5,
+                                            height: 1.12,
+                                            fontWeight: FontWeight.w900,
+                                            color: card.isMatched
+                                                ? const Color(0xFF2E7D32)
+                                                : const Color(0xFF311B92),
+                                          ),
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             )
                           : Column(
                               mainAxisAlignment: MainAxisAlignment.center,

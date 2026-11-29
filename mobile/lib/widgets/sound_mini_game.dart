@@ -95,9 +95,14 @@ class _SoundMiniGameDialogState extends State<SoundMiniGameDialog>
       duration: const Duration(seconds: 8),
     )..repeat();
 
-    // 3. Oyunda 0 gecikme (0ms Latency) için tüm kelimeleri önceden yükle
+    // 3. Önce giriş tanıtım sesini, ardından ilk aktif kelimeleri önceden yükle (bağlantı havuzunu tıkamadan 0ms gecikme)
+    final spokenSound = _getSoundSpokenName(_cleanTargetPhoneme);
     _audioService.preloadWords(
-      [...widget.targetWords, ...widget.distractorWords],
+      [
+        'Hazır ol! İçinde $spokenSound sesi bulunan kelimeleri ye ve dev gibi büyü!',
+        ...widget.targetWords.take(8),
+        ...widget.distractorWords.take(4),
+      ],
       phoneme: widget.phoneme,
     );
 

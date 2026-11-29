@@ -160,7 +160,7 @@ class _MinimalPairsDialogState extends State<MinimalPairsDialog> {
       _questions = makePool('/z/ ve /s/ Ayırt Etme', [
         ['Kaz', '🪿', 'Z', 'Kas', '💪', 'S'],
         ['Zil', '🔔', 'Z', 'Sil', '🧹', 'S'],
-        ['Buz', '🧊', 'Z', 'Bus', '🚌', 'S'],
+        ['Kaza', '🚗', 'Z', 'Kasa', '💰', 'S'],
         ['Yaz', '☀️', 'Z', 'Yas', '🖤', 'S'],
         ['Kız', '👧', 'Z', 'Kıs', '✂️', 'S'],
         ['Söz', '💬', 'Z', 'Sös', '🎀', 'S'],
@@ -282,7 +282,7 @@ class _MinimalPairsDialogState extends State<MinimalPairsDialog> {
       } else if (ratio >= 0.5) {
         emoji = '👂✨';
         title = 'GÜZEL DENEME!';
-        feedback = 'Yarı yarıya doğru bildin! Kulakların seslerin farkını yakalamaya başladı. Bir kez daha dinleyerek 4\'te 4 yapabilirsin!';
+        feedback = '$total sorudan $_score tanesini doğru bildin! Kulakların seslerin farkını yakalamaya başladı. Bir kez daha dinleyerek $total/$total yapabilirsin!';
         bgColor = const Color(0xFFFFF8E1);
         textColor = const Color(0xFFE65100);
         titleColor = const Color(0xFFBF360C);

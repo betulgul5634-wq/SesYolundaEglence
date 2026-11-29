@@ -4,6 +4,7 @@ import '../widgets/sticker_album_dialog.dart';
 import '../widgets/student_profiles_dialog.dart';
 import '../widgets/therapist_portal_dialog.dart';
 import '../services/therapist_state_service.dart';
+import 'dart:convert';
 // ignore: avoid_web_libraries_in_flutter, deprecated_member_use
 import 'dart:html' as html;
 import 'package:flutter/foundation.dart';
@@ -121,6 +122,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
     // Terapist Davet Kodu Kontrolü (?student=Ali+Yılmaz)
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      _syncStudentNameFromBackend();
       final studentParam = Uri.base.queryParameters['student'] ?? Uri.base.queryParameters['name'];
       if (studentParam != null && studentParam.trim().isNotEmpty) {
         final decoded = Uri.decodeComponent(studentParam.trim());
@@ -155,6 +157,23 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         );
       }
     });
+  }
+
+  Future<void> _syncStudentNameFromBackend() async {
+    if (!kIsWeb || _rewardState.isGuest) return;
+    final email = _rewardState.parentEmail.trim();
+    if (email.isEmpty) return;
+    try {
+      final baseUrl = Uri.base.origin;
+      final url = '$baseUrl/api/students/profile?email=${Uri.encodeQueryComponent(email)}';
+      final body = await html.HttpRequest.getString(url).timeout(const Duration(seconds: 4));
+      final data = jsonDecode(body) as Map<String, dynamic>;
+      final fullName = (data['full_name']?.toString() ?? '').trim();
+      if (fullName.isNotEmpty && fullName != _rewardState.studentName.trim()) {
+        _rewardState.setStudentName(fullName);
+        if (mounted) setState(() {});
+      }
+    } catch (_) {}
   }
 
   @override

@@ -138,6 +138,7 @@ class _SoundPracticeScreenState extends State<SoundPracticeScreen>
           targetText: targetText,
           phoneme: widget.stage.phoneme,
           soundLetter: widget.stage.soundLetter,
+          articulationHint: widget.stage.articulationHint,
           audioService: _audioService,
           isTurtleMode: _isTurtlePacingMode,
           onComplete: (SpeechEvaluationResult result) {
@@ -2317,6 +2318,7 @@ class _SpeechInteractiveSheet extends StatefulWidget {
   final String targetText;
   final String phoneme;
   final String soundLetter;
+  final String articulationHint;
   final AudioSpeechService audioService;
   final bool isTurtleMode;
   final ValueChanged<SpeechEvaluationResult> onComplete;
@@ -2325,6 +2327,7 @@ class _SpeechInteractiveSheet extends StatefulWidget {
     required this.targetText,
     required this.phoneme,
     required this.soundLetter,
+    this.articulationHint = '',
     required this.audioService,
     this.isTurtleMode = false,
     required this.onComplete,
@@ -2484,7 +2487,37 @@ class _SpeechInteractiveSheetState extends State<_SpeechInteractiveSheet> {
               fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
+          if (widget.articulationHint.isNotEmpty) ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF8E1),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: const Color(0xFFFFB300), width: 1.5),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('👄', style: TextStyle(fontSize: 16)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Ağız Kuralı: ${widget.articulationHint}',
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFFE65100),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+          ] else
+            const SizedBox(height: 4),
 
           // Canlı Ekolayzır Ses Dalgası (Dans Eden Çubuklar)
           if (_isListeningMic) ...[
