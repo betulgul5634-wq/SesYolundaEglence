@@ -891,12 +891,12 @@ class _SoundMiniGameDialogState extends State<SoundMiniGameDialog>
                 children: [
                   Text(
                     '🎮 Yönetim Seçenekleri:',
-                    style: TextStyle(color: Colors.amberAccent, fontSize: 11, fontWeight: FontWeight.w900),
+                    style: TextStyle(color: Colors.amberAccent, fontSize: 13, fontWeight: FontWeight.w900),
                   ),
                   SizedBox(height: 2),
                   Text(
                     '• Klavye: Ok Tuşları veya W-A-S-D\n• Ekrana dokunarak da yönlendirebilirsin!',
-                    style: TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.w600),
+                    style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w600),
                   ),
                 ],
               ),

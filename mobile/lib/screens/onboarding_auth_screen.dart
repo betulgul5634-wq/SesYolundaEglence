@@ -1187,12 +1187,14 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen>
       return;
     }
 
+    final therapistData = data['therapist'] as Map<String, dynamic>?;
     _dkt.registerTherapist(
       name: name,
       clinic: clinic,
       email: email,
       edevletDocNo: doc,
       password: pass,
+      therapistCode: therapistData?['therapist_code']?.toString() ?? _assignedTherapistCode,
     );
     _rewardState.setGuestMode(false);
     _rewardState.setTherapistEmail(email);
@@ -1631,6 +1633,7 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen>
                   email: therapistData['email']?.toString() ?? email,
                   edevletDocNo: therapistData['edevlet_document_no']?.toString() ?? '',
                   password: pass,
+                  therapistCode: therapistData['therapist_code']?.toString(),
                 );
               } else {
                 _dkt.loginTherapist(email, pass);

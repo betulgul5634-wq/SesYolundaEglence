@@ -1425,209 +1425,282 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
     return Column(
       children: [
         // ÜST BAŞLIK BARI
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
-          ),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE3F2FD),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Text('🗣️', style: TextStyle(fontSize: 22)),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Text(
-                          _therapistName,
-                          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: Color(0xFF0F172A)),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final isCompact = constraints.maxWidth < 680;
+            final titleBlock = Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        _therapistName,
+                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: Color(0xFF0F172A)),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFE8F5E9),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: const Color(0xFF81C784)),
                         ),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFE8F5E9),
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: const Color(0xFF81C784)),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Text('🏛️ e-Devlet Onaylı DKT', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF1B5E20))),
-                            ],
-                          ),
+                        child: const Text(
+                          '🏛️ e-Devlet Onaylı DKT',
+                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF1B5E20)),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    _clinicName,
+                    style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
+            );
+            final logoutBtn = TextButton.icon(
+              onPressed: () {
+                _sfx.playPopSound();
+                _dkt.logout();
+                _didLogout = true;
+                Navigator.of(context).pushAndRemoveUntil(
+                  MaterialPageRoute(builder: (_) => const OnboardingAuthScreen()),
+                  (route) => false,
+                );
+              },
+              icon: const Icon(Icons.logout_rounded, size: 16, color: Colors.redAccent),
+              label: const Text('Çıkış', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.redAccent)),
+            );
+            final mapBtn = ElevatedButton.icon(
+              onPressed: () {
+                _sfx.playPopSound();
+                Navigator.pop(context);
+              },
+              icon: const Icon(Icons.map_rounded, size: 16, color: Colors.white),
+              label: const Text('Oyun Haritasına Geç 🎮', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Colors.white)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF0284C7),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                elevation: 0,
+              ),
+            );
+            final closeBtn = IconButton(
+              onPressed: () => Navigator.pop(context),
+              icon: const Icon(Icons.close_rounded),
+              color: Colors.grey,
+            );
+
+            return Container(
+              padding: EdgeInsets.symmetric(horizontal: isCompact ? 14 : 24, vertical: isCompact ? 10 : 14),
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
+              ),
+              child: isCompact
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE3F2FD),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Text('🗣️', style: TextStyle(fontSize: 22)),
+                            ),
+                            const SizedBox(width: 10),
+                            titleBlock,
+                            closeBtn,
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [logoutBtn, mapBtn],
                         ),
                       ],
+                    )
+                  : Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE3F2FD),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Text('🗣️', style: TextStyle(fontSize: 22)),
+                        ),
+                        const SizedBox(width: 12),
+                        titleBlock,
+                        logoutBtn,
+                        const SizedBox(width: 8),
+                        mapBtn,
+                        const SizedBox(width: 8),
+                        closeBtn,
+                      ],
                     ),
-                    Text(
-                      _clinicName,
-                      style: const TextStyle(fontSize: 11, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
-                    ),
-                  ],
-                ),
-              ),
-              // Çıkış Yap Butonu
-              TextButton.icon(
-                onPressed: () {
-                  _sfx.playPopSound();
-                  _dkt.logout();
-                  _didLogout = true;
-                  Navigator.of(context).pushAndRemoveUntil(
-                    MaterialPageRoute(builder: (_) => const OnboardingAuthScreen()),
-                    (route) => false,
-                  );
-                },
-                icon: const Icon(Icons.logout_rounded, size: 16, color: Colors.redAccent),
-                label: const Text('Çıkış', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.redAccent)),
-              ),
-              const SizedBox(width: 8),
-              // Haritaya Geç Butonu
-              ElevatedButton.icon(
-                onPressed: () {
-                  _sfx.playPopSound();
-                  Navigator.pop(context);
-                },
-                icon: const Icon(Icons.map_rounded, size: 16, color: Colors.white),
-                label: const Text('Oyun Haritasına Geç 🎮', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Colors.white)),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF0284C7),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  elevation: 0,
-                ),
-              ),
-              const SizedBox(width: 8),
-              // Pencereyi Kapat
-              IconButton(
-                onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.close_rounded),
-                color: Colors.grey,
-              ),
-            ],
-          ),
+            );
+          },
         ),
 
         // SEKMELER: ANALİTİK & DANIŞANLAR
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-          decoration: const BoxDecoration(
-            color: Color(0xFFF8FAFC),
-            border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
-          ),
-          child: Row(
-            children: [
-              _buildTabButton('📊 Genel Bakış & Analitik', 0),
-              const SizedBox(width: 8),
-              _buildTabButton('👥 Danışan Çocuklar (${_students.length})', 1),
-              const SizedBox(width: 8),
-              _buildTabButton('📑 Klinik Gelişim Karnesi', 2),
-              const Spacer(),
-              // 🔑 TERAPİST EŞLEŞTİRME KODU (Danışanlar Bu Kod İle Giriş Yapar)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFF0284C7).withValues(alpha: 0.4)),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF0284C7).withValues(alpha: 0.08),
-                      blurRadius: 4,
-                      offset: const Offset(0, 2),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final isCompact = constraints.maxWidth < 760;
+            final tabsRow = SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  _buildTabButton('📊 Genel Bakış & Analitik', 0),
+                  const SizedBox(width: 8),
+                  _buildTabButton('👥 Danışan Çocuklar (${_students.length})', 1),
+                  const SizedBox(width: 8),
+                  _buildTabButton('📑 Klinik Gelişim Karnesi', 2),
+                ],
+              ),
+            );
+            final codeBox = Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFF0284C7).withValues(alpha: 0.4)),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF0284C7).withValues(alpha: 0.08),
+                    blurRadius: 4,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(5),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE0F2FE),
+                      borderRadius: BorderRadius.circular(8),
                     ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(5),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE0F2FE),
-                        borderRadius: BorderRadius.circular(8),
+                    child: const Icon(Icons.vpn_key_rounded, size: 15, color: Color(0xFF0284C7)),
+                  ),
+                  const SizedBox(width: 8),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text(
+                        'Danışan Eşleştirme Kodunuz',
+                        style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFF64748B)),
                       ),
-                      child: const Icon(Icons.vpn_key_rounded, size: 15, color: Color(0xFF0284C7)),
-                    ),
-                    const SizedBox(width: 8),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Text(
-                          'Danışan Eşleştirme Kodunuz',
-                          style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.bold, color: Color(0xFF64748B)),
+                      SelectableText(
+                        _dkt.therapistCode,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: 0.8,
+                          color: Color(0xFF0369A1),
                         ),
-                        SelectableText(
-                          _dkt.therapistCode,
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.8,
-                            color: Color(0xFF0369A1),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(width: 6),
+                  // Kodu Kopyala
+                  IconButton(
+                    icon: const Icon(Icons.copy_rounded, size: 16, color: Color(0xFF0284C7)),
+                    tooltip: 'Kodu Kopyala',
+                    constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                    padding: EdgeInsets.zero,
+                    onPressed: () {
+                      Clipboard.setData(ClipboardData(text: _dkt.therapistCode));
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Row(
+                            children: [
+                              const Icon(Icons.check_circle_rounded, color: Colors.white, size: 18),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text('✅ Eşleştirme kodu (${_dkt.therapistCode}) kopyalandı! Danışanlarınızla paylaşabilirsiniz.'),
+                              ),
+                            ],
                           ),
+                          backgroundColor: const Color(0xFF0284C7),
+                          duration: const Duration(seconds: 2),
+                        ),
+                      );
+                    },
+                  ),
+                  // Kodu Düzenle / Tanımla
+                  IconButton(
+                    icon: const Icon(Icons.edit_rounded, size: 16, color: Color(0xFF0F766E)),
+                    tooltip: 'Kodu Düzenle / Yeni Kod Tanımla',
+                    constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                    padding: EdgeInsets.zero,
+                    onPressed: _showEditTherapistCodeDialog,
+                  ),
+                ],
+              ),
+            );
+            final clearBtn = _students.isNotEmpty
+                ? OutlinedButton.icon(
+                    onPressed: _confirmClearAllTestStudents,
+                    icon: const Icon(Icons.delete_sweep_rounded, size: 16, color: Color(0xFFDC2626)),
+                    label: const Text('Tümünü Temizle', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5, color: Color(0xFFDC2626))),
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: Color(0xFFFCA5A5)),
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                  )
+                : null;
+
+            return Container(
+              padding: EdgeInsets.symmetric(horizontal: isCompact ? 14 : 24, vertical: 8),
+              decoration: const BoxDecoration(
+                color: Color(0xFFF8FAFC),
+                border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
+              ),
+              child: isCompact
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        tabsRow,
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            codeBox,
+                            if (clearBtn != null) clearBtn,
+                          ],
                         ),
                       ],
+                    )
+                  : Row(
+                      children: [
+                        tabsRow,
+                        const Spacer(),
+                        codeBox,
+                        if (clearBtn != null) ...[
+                          const SizedBox(width: 8),
+                          clearBtn,
+                        ],
+                      ],
                     ),
-                    const SizedBox(width: 6),
-                    // Kodu Kopyala
-                    IconButton(
-                      icon: const Icon(Icons.copy_rounded, size: 16, color: Color(0xFF0284C7)),
-                      tooltip: 'Kodu Kopyala',
-                      constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-                      padding: EdgeInsets.zero,
-                      onPressed: () {
-                        Clipboard.setData(ClipboardData(text: _dkt.therapistCode));
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Row(
-                              children: [
-                                const Icon(Icons.check_circle_rounded, color: Colors.white, size: 18),
-                                const SizedBox(width: 8),
-                                Text('✅ Eşleştirme kodu (${_dkt.therapistCode}) kopyalandı! Danışanlarınızla paylaşabilirsiniz.'),
-                              ],
-                            ),
-                            backgroundColor: const Color(0xFF0284C7),
-                            duration: const Duration(seconds: 2),
-                          ),
-                        );
-                      },
-                    ),
-                    // Kodu Düzenle / Tanımla
-                    IconButton(
-                      icon: const Icon(Icons.edit_rounded, size: 16, color: Color(0xFF0F766E)),
-                      tooltip: 'Kodu Düzenle / Yeni Kod Tanımla',
-                      constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-                      padding: EdgeInsets.zero,
-                      onPressed: _showEditTherapistCodeDialog,
-                    ),
-                  ],
-                ),
-              ),
-              if (_students.isNotEmpty) ...[
-                const SizedBox(width: 8),
-                OutlinedButton.icon(
-                  onPressed: _confirmClearAllTestStudents,
-                  icon: const Icon(Icons.delete_sweep_rounded, size: 16, color: Color(0xFFDC2626)),
-                  label: const Text('Tümünü Temizle', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5, color: Color(0xFFDC2626))),
-                  style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: Color(0xFFFCA5A5)),
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                ),
-              ],
-            ],
-          ),
+            );
+          },
         ),
 
         // İÇERİK ALANI

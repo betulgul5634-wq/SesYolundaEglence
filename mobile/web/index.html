@@ -175,7 +175,7 @@
           }
           const avg = sum / dataArray.length;
           // Ultra duyarlı ölçek: sessiz çocuk seslerini de yakalar
-          const normalized = Math.min(100, Math.round((avg / 24) * 100));
+          const normalized = Math.min(100, Math.round((avg / 10) * 100));
           window.peakSpeechVolume = Math.max(window.peakSpeechVolume || 0, normalized);
           window.dispatchEvent(new CustomEvent('mic_volume', { detail: { volume: normalized } }));
         }, 50);
@@ -222,10 +222,11 @@
 
       let activeSamples = samples;
       // Eğer gerçek bir konuşma sesi zirvesi varsa (arka plan fan/oda gürültüsünden yüksek)
-      if (globalPeak > 0.02) {
+      if (globalPeak > 0.004) {
         const frameSize = Math.round(sampleRate * 0.02); // 20ms
         const hopSize = Math.round(sampleRate * 0.01);   // 10ms
-        const threshold = globalPeak * 0.18; // Zirvenin %18'i ses başlangıcıdır
+        // %5 eşiği: /p/, /t/, /k/, /f/, /s/ gibi yumuşak ünsüz başlangıçlarını ASLA kesmez!
+        const threshold = globalPeak * 0.05;
         
         let firstFrame = -1;
         let lastFrame = -1;
@@ -242,9 +243,9 @@
         }
 
         if (firstFrame !== -1 && lastFrame !== -1) {
-          // Sesin hemen başından 80ms önce başla, ses bittikten 150ms sonra bitir
-          const startIdx = Math.max(0, firstFrame - Math.round(sampleRate * 0.08));
-          const endIdx = Math.min(samples.length, lastFrame + Math.round(sampleRate * 0.15));
+          // Ünsüz patlamalarını korumak için başından 250ms önce, bitişinden 250ms sonra kes
+          const startIdx = Math.max(0, firstFrame - Math.round(sampleRate * 0.25));
+          const endIdx = Math.min(samples.length, lastFrame + Math.round(sampleRate * 0.25));
           if (endIdx > startIdx) {
             activeSamples = samples.subarray(startIdx, endIdx);
             console.log('[encodeWav] Boş sessizlik kırpıldı:', (samples.length / sampleRate).toFixed(2), 'sn ->', (activeSamples.length / sampleRate).toFixed(2), 'sn');
@@ -259,8 +260,14 @@
         if (val > peak) peak = val;
       }
 
-      // Mikrofon kısık kaydettiyse seviyeyi %88 dolgun ve yüksek sese ulaştır (12 kata kadar temiz amplifikasyon)
-      const gain = (peak > 0.003) ? Math.min(12.0, 0.88 / peak) : 1.0;
+      // Gerçek sessizlikte (peak <= 0.002) boş dön; ses varsa her zaman WAV üret (Kendi Sesini Dinle + 4 Katmanlı Analiz için)
+      if (peak <= 0.002 && !(window.currentSpokenTranscript || '').trim()) {
+        console.log('[encodeWav] Tam sessizlik (peak:', peak.toFixed(4), '), boş kayıt döndürülüyor.');
+        return null;
+      }
+
+      // Kısık konuşmada en fazla 8x dengeli kazanç; çok düşük gürültüyü (<= 0.006) büyütme
+      const gain = (peak > 0.006) ? Math.min(8.0, 0.85 / peak) : 1.0;
       const normalized = new Float32Array(activeSamples.length);
       for (let i = 0; i < activeSamples.length; i++) {
         normalized[i] = Math.max(-1, Math.min(1, activeSamples[i] * gain));
@@ -299,6 +306,8 @@
 
       window.currentSpokenTranscript = '';
       window.rawSpokenTranscript = '';
+      window.spokenAlternatives = [];
+      window.lastMicError = '';
       sessionStorage.setItem('__lastSpokenText', '');
 
       // Önceki yarım kalan dinleme varsa temizle ve donanımı sıfırla
@@ -320,6 +329,9 @@
       }
 
       window.peakSpeechVolume = 0;
+      window.turnPeakRms = 0;
+      window.turnStartTime = Date.now();
+      window.consecutiveSpeechFrames = 0;
       window.lastRecordedWavBlob = null;
       window.isListeningActive = true;
       window.hasUserSpokenThisTurn = false;
@@ -335,19 +347,28 @@
           try { globalAudioStream.getTracks().forEach(t => t.stop()); } catch(e) {}
           globalAudioStream = null;
         }
-        globalAudioStream = await navigator.mediaDevices.getUserMedia({ 
-          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } 
-        });
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error('NotSupportedError: getUserMedia desteklenmiyor');
+        }
+        try {
+          // echoCancellation/noiseSuppression kapalı (/p/, /t/, /k/ patlamalarını silmesin), autoGainControl açık (iPhone mikrofon seviyesi sağlıklı kalsın)
+          globalAudioStream = await navigator.mediaDevices.getUserMedia({ 
+            audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } 
+          });
+        } catch (constraintErr) {
+          console.warn('Ham mikrofon akışı başarısız, temel audio:true deneniyor:', constraintErr);
+          globalAudioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        }
         window.hasMicPermission = true;
       } catch (err) {
         console.error('Mikrofon akışı alınamadı:', err);
-        window.isListeningActive = false;
+        window.lastMicError = (err && (err.name || err.message)) ? String(err.name || err.message) : String(err);
         isWavRecording = false;
-        return;
+        globalAudioStream = null;
       }
 
       // AudioContext'i her dinlemede yepyeni aç (Asla suspend/resume hatasına düşmez)
-      try {
+      if (globalAudioStream) try {
         if (audioContext) {
           try { audioContext.close(); } catch(e) {}
           audioContext = null;
@@ -359,6 +380,7 @@
 
         // Tek bir taze MediaStreamAudioSourceNode oluştur (Çift bağlanma hatasını önler)
         const mediaSource = audioContext.createMediaStreamSource(globalAudioStream);
+        wavRecorderSource = mediaSource;
 
         // Canlı Desibel Ekolayzır
         analyser = audioContext.createAnalyser();
@@ -373,7 +395,7 @@
           let sum = 0;
           for (let i = 0; i < dataArray.length; i++) sum += dataArray[i];
           const avg = sum / dataArray.length;
-          const normalized = Math.min(100, Math.round((avg / 24) * 100));
+          const normalized = Math.min(100, Math.round((avg / 10) * 100));
           window.peakSpeechVolume = Math.max(window.peakSpeechVolume || 0, normalized);
           window.dispatchEvent(new CustomEvent('mic_volume', { detail: { volume: normalized } }));
         }, 50);
@@ -392,11 +414,25 @@
             sum += chan[i] * chan[i];
           }
           const rms = Math.sqrt(sum / chan.length);
-          if (rms > 0.005) { // Çok daha duyarlı eşik
-            window.hasUserSpokenThisTurn = true;
-            window.lastVocalTime = Date.now();
-            const normalized = Math.min(100, Math.round(rms * 400));
-            window.peakSpeechVolume = Math.max(window.peakSpeechVolume || 0, normalized);
+          // İlk 350ms buton tıklama/parmak sesi olabilir, VAD'ı tetikleme
+          const elapsedFromStart = Date.now() - (window.turnStartTime || 0);
+          if (elapsedFromStart > 350) {
+            if (rms > (window.turnPeakRms || 0)) {
+              window.turnPeakRms = rms;
+            }
+            const dynamicThresh = Math.max(0.006, (window.turnPeakRms || 0) * 0.25);
+            if (rms > dynamicThresh) {
+              window.consecutiveSpeechFrames = (window.consecutiveSpeechFrames || 0) + 1;
+              // En az 2 ardışık konuşma çerçevesi (~180ms) gelmeden konuşma başladı sayma (tek tık sesini ele!)
+              if (window.consecutiveSpeechFrames >= 2) {
+                window.hasUserSpokenThisTurn = true;
+                window.lastVocalTime = Date.now();
+              }
+              const normalized = Math.min(100, Math.round(rms * 650));
+              window.peakSpeechVolume = Math.max(window.peakSpeechVolume || 0, normalized);
+            } else {
+              window.consecutiveSpeechFrames = 0;
+            }
           }
         };
         mediaSource.connect(wavScriptProcessor);
@@ -414,7 +450,7 @@
             }
             if (window.hasUserSpokenThisTurn && window.lastVocalTime > 0) {
               const elapsedSinceSpeech = Date.now() - window.lastVocalTime;
-              if (elapsedSinceSpeech >= 1100) {
+              if (elapsedSinceSpeech >= 600) {
                 console.log('[VAD] Kullanıcı konuştu ve sustu, otomatik değerlendirme başlatılıyor...');
                 clearInterval(vadCheckInterval);
                 window.stopSpeechRecognition();
@@ -452,12 +488,18 @@
 
         recognition.onresult = function(event) {
           let fullTranscript = '';
+          const altSet = new Set(window.spokenAlternatives || []);
           for (let i = 0; i < event.results.length; ++i) {
             const res = event.results[i];
             if (res.length > 0) {
               fullTranscript += res[0].transcript + ' ';
+              for (let a = 0; a < res.length; ++a) {
+                const altText = (res[a].transcript || '').trim();
+                if (altText) altSet.add(altText);
+              }
             }
           }
+          window.spokenAlternatives = Array.from(altSet);
           const sessionHeard = fullTranscript.trim();
           const heard = (accumulatedBase ? (accumulatedBase + ' ' + sessionHeard) : sessionHeard).trim();
 
@@ -475,7 +517,7 @@
                   console.log('Kelime söylendi ve sessizlik algılandı, otomatik analiz ediliyor:', heard);
                   window.stopSpeechRecognition();
                 }
-              }, 1200);
+              }, 700);
             }
           }
         };
@@ -612,6 +654,7 @@
         // rawSpokenTranscript: Chrome'un olduğu gibi döndürdüğü ham metin (eşleştirme uygulanmamış)
         const effSpoken = (spokenText || window.rawSpokenTranscript || window.currentSpokenTranscript || '').trim();
         fd.append('spoken_text', effSpoken);
+        fd.append('spoken_alternatives', JSON.stringify(window.spokenAlternatives || []));
         console.log('[callEvaluateAudioApi] Gönderilen spoken_text:', effSpoken, '| target:', targetText);
 
         if (window.lastRecordedWavBlob && window.lastRecordedWavBlob.size > 200) {

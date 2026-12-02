@@ -31,34 +31,32 @@ class TherapistStateService extends ChangeNotifier {
       final respText = await html.HttpRequest.getString('/api/therapist/students$query');
       final decoded = jsonDecode(respText) as Map<String, dynamic>;
       final list = decoded['students'] as List<dynamic>? ?? [];
-      if (list.isNotEmpty) {
-        _students.clear();
-        for (final item in list) {
-          final m = Map<String, dynamic>.from(item as Map);
-          _students.add({
-            'id': m['id'],
-            'name': m['full_name'] ?? 'Öğrenci',
-            'age': m['age'] ?? 6,
-            'avatar': m['avatar'] ?? '👦',
-            'diagnosis': m['diagnosis'] ?? 'Artikülasyon ve Sesletim Gelişimi',
-            'target_phonemes': m['target_phonemes'] ?? '/r/, /s/, /k/',
-            'parent_email': m['parent_email'] ?? '',
-            'therapist_code': m['therapist_code'] ?? '',
-            'student_code': m['student_code'] ?? '',
-            'total_stars': m['total_stars'] ?? 0,
-            'xp': m['xp'] ?? 0,
-            'accuracy': (m['overall_accuracy'] as num?)?.toDouble() ?? 0.0,
-            'clinical_assessment': m['clinical_assessment'] ?? '',
-            'sessions_count': m['session_count'] ?? m['sessions_count'] ?? 0,
-            'sessions': (m['sessions'] as List?)
-                    ?.map((s) => Map<String, dynamic>.from(s as Map))
-                    .toList() ??
-                <Map<String, dynamic>>[],
-          });
-        }
-        _saveToLocalStorage();
-        notifyListeners();
+      _students.clear();
+      for (final item in list) {
+        final m = Map<String, dynamic>.from(item as Map);
+        _students.add({
+          'id': m['id'],
+          'name': m['full_name'] ?? 'Öğrenci',
+          'age': m['age'] ?? 6,
+          'avatar': m['avatar'] ?? '👦',
+          'diagnosis': m['diagnosis'] ?? 'Artikülasyon ve Sesletim Gelişimi',
+          'target_phonemes': m['target_phonemes'] ?? '/r/, /s/, /k/',
+          'parent_email': m['parent_email'] ?? '',
+          'therapist_code': m['therapist_code'] ?? '',
+          'student_code': m['student_code'] ?? '',
+          'total_stars': m['total_stars'] ?? 0,
+          'xp': m['xp'] ?? 0,
+          'accuracy': (m['overall_accuracy'] as num?)?.toDouble() ?? 0.0,
+          'clinical_assessment': m['clinical_assessment'] ?? '',
+          'sessions_count': m['session_count'] ?? m['sessions_count'] ?? 0,
+          'sessions': (m['sessions'] as List?)
+                  ?.map((s) => Map<String, dynamic>.from(s as Map))
+                  .toList() ??
+              <Map<String, dynamic>>[],
+        });
       }
+      _saveToLocalStorage();
+      notifyListeners();
     } catch (_) {}
   }
 
@@ -107,6 +105,7 @@ class TherapistStateService extends ChangeNotifier {
     required String email,
     required String edevletDocNo,
     required String password,
+    String? therapistCode,
   }) {
     _isLoggedIn = true;
     _therapistName = name.trim().isNotEmpty ? name.trim() : 'Dil ve Konuşma Terapisti';
@@ -115,16 +114,21 @@ class TherapistStateService extends ChangeNotifier {
     _edevletDocNo = edevletDocNo.trim();
     _password = password;
 
-    // Terapiste özel eşleştirme kodu üret (örn: DKT-AYSE)
-    final firstName = _therapistName
-        .split(' ')
-        .first
-        .replaceAll(RegExp(r'[^a-zA-ZçÇğĞıİöÖşŞüÜ]'), '')
-        .toUpperCase();
-    _therapistCode = 'DKT-${firstName.isNotEmpty ? firstName : "KLINIK"}';
+    final backendCode = (therapistCode ?? '').trim().toUpperCase();
+    if (backendCode.isNotEmpty) {
+      _therapistCode = backendCode;
+    } else {
+      final firstName = _therapistName
+          .split(' ')
+          .first
+          .replaceAll(RegExp(r'[^a-zA-ZçÇğĞıİöÖşŞüÜ]'), '')
+          .toUpperCase();
+      _therapistCode = 'DKT-${firstName.isNotEmpty ? firstName : "KLINIK"}';
+    }
 
     _saveToLocalStorage();
     notifyListeners();
+    fetchStudentsFromBackend();
   }
 
   /// 2. Terapist Girişi
@@ -148,6 +152,7 @@ class TherapistStateService extends ChangeNotifier {
     _isLoggedIn = true;
     _saveToLocalStorage();
     notifyListeners();
+    fetchStudentsFromBackend();
     return true;
   }
 

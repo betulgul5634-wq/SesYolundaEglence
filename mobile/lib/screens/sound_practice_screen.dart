@@ -21,7 +21,6 @@ import '../widgets/subway_surfers_unlock_dialog.dart';
 import '../widgets/avatar_showcase_widget.dart';
 import '../widgets/hearts_refill_dialog.dart';
 import '../widgets/gems_shop_dialog.dart';
-import '../widgets/voice_flight_mini_game.dart';
 import '../services/audio_speech_service.dart';
 
 class SoundPracticeScreen extends StatefulWidget {
@@ -50,6 +49,7 @@ class _SoundPracticeScreenState extends State<SoundPracticeScreen>
   int _selectedWordSyllableFilter = 0; // 0: Tümü, 1: A. Tek Heceli, 2: B. İki Heceli, 3: C. Üç Heceli
   int _selectedWordPack = 1; // 1: 1. Paket (1-8), 2: 2. Paket (9-16), 0: Tümü
   final Set<String> _completedWordsInSession = {};
+  int _consecutiveCorrectStreak = 0;
   int _selectedPhraseFilter = 0; // 0: Tümü, 1: D. Başlayan, 2: E. İçeren
   int _selectedSentenceFilter = 0; // 0: Tümü, 1: F. Başlayan, 2: G. İçeren
 
@@ -339,28 +339,6 @@ class _SoundPracticeScreenState extends State<SoundPracticeScreen>
     );
   }
 
-  void _openVoiceFlightGame() {
-    showDialog(
-      context: context,
-      builder: (ctx) => VoiceFlightMiniGameDialog(
-        phoneme: widget.stage.soundLetter,
-        soundTitle: widget.stage.phoneme,
-        onGameWon: () {
-          _rewardState.recordPracticeToday();
-          _rewardState.recordQuestMiniGame();
-          _rewardState.addReward(earnedStars: 4, earnedXp: 40, earnedGems: 20);
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('🚀 Harika Uçuş! Roketi sesinle göklere uçurdun! +4 ⭐ +20 💎'),
-              backgroundColor: Color(0xFF2E7D32),
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
-        },
-      ),
-    );
-  }
-
   void _openMirrorForWord([String? word]) {
     showDialog(
       context: context,
@@ -404,63 +382,35 @@ class _SoundPracticeScreenState extends State<SoundPracticeScreen>
               ),
               const SizedBox(height: 6),
               const Text(
-                'Sürpriz oyun molası kazandın! 🌟 Hangisini oynamak istersin?',
+                'Sürpriz oyun molası kazandın! 🌟 Balon Patlat oynamaya hazır mısın?',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 13.5, color: Colors.black87, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 18),
-              Row(
-                children: [
-                  Expanded(
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFFF7043),
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                      ),
-                      onPressed: () {
-                        Navigator.pop(ctx);
-                        _openBalloonGame();
-                      },
-                      child: const Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text('🎈', style: TextStyle(fontSize: 26)),
-                          SizedBox(height: 4),
-                          Text(
-                            'Balon Patlat',
-                            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13),
-                          ),
-                        ],
-                      ),
-                    ),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFFF7043),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF7E57C2),
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    _openBalloonGame();
+                  },
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text('🎈', style: TextStyle(fontSize: 24)),
+                      SizedBox(width: 8),
+                      Text(
+                        'Balon Patlat Oyna',
+                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 15),
                       ),
-                      onPressed: () {
-                        Navigator.pop(ctx);
-                        _openVoiceFlightGame();
-                      },
-                      child: const Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text('🚀', style: TextStyle(fontSize: 26)),
-                          SizedBox(height: 4),
-                          Text(
-                            'Sesle Uçuş',
-                            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13),
-                          ),
-                        ],
-                      ),
-                    ),
+                    ],
                   ),
-                ],
+                ),
               ),
               const SizedBox(height: 10),
               TextButton(
@@ -523,7 +473,10 @@ class _SoundPracticeScreenState extends State<SoundPracticeScreen>
     if (result.isMatched) {
       setState(() {
         _completedWordsInSession.add(result.targetText.trim());
+        _consecutiveCorrectStreak++;
       });
+    } else {
+      _consecutiveCorrectStreak = 0;
     }
     if (result.isMatched) {
       _rewardState.unlockSticker(result.targetText);
@@ -540,8 +493,9 @@ class _SoundPracticeScreenState extends State<SoundPracticeScreen>
           result: result,
           onContinue: () {
             Navigator.pop(ctx);
-            // Her 5 başarılı kelimede bir sürpriz mini oyun molası teklif et
-            if (_completedWordsInSession.isNotEmpty && _completedWordsInSession.length % 5 == 0) {
+            // Sadece 5 defa üst üste doğru bilindiğinde sürpriz balon oyunu molası teklif et
+            if (_consecutiveCorrectStreak >= 5) {
+              _consecutiveCorrectStreak = 0;
               Future.delayed(const Duration(milliseconds: 350), () {
                 if (mounted) _showSurpriseMiniGameBreakDialog();
               });
@@ -2406,7 +2360,7 @@ class _SpeechInteractiveSheetState extends State<_SpeechInteractiveSheet> {
       _isListeningMic = true;
       _isEvaluating = false;
       _liveTranscript = '';
-      _secondsLeft = 10;
+      _secondsLeft = 8;
     });
 
     _countdownTimer?.cancel();
@@ -2422,10 +2376,19 @@ class _SpeechInteractiveSheetState extends State<_SpeechInteractiveSheet> {
     final result = await widget.audioService.listenAndEvaluate(
       targetText: widget.targetText,
       phoneme: widget.phoneme,
-      duration: const Duration(seconds: 10),
+      duration: const Duration(seconds: 8),
       onLiveSpeech: (text) {
         if (mounted) {
           setState(() => _liveTranscript = text);
+        }
+      },
+      onRecordingEnded: () {
+        _countdownTimer?.cancel();
+        if (mounted) {
+          setState(() {
+            _isListeningMic = false;
+            _isEvaluating = true;
+          });
         }
       },
     );
@@ -2435,7 +2398,10 @@ class _SpeechInteractiveSheetState extends State<_SpeechInteractiveSheet> {
     if (mounted) {
       setState(() {
         _isListeningMic = false;
-        _isEvaluating = true;
+        _isEvaluating = false;
+        if (result.recognizedText.isNotEmpty) {
+          _liveTranscript = result.recognizedText;
+        }
       });
       widget.onComplete(result);
     }
@@ -2546,13 +2512,17 @@ class _SpeechInteractiveSheetState extends State<_SpeechInteractiveSheet> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    _liveTranscript.isEmpty
-                        ? (_isListeningMic ? 'Konuştuğunda kelimeler burada belirecek...' : 'Dinlemeye hazır')
-                        : _liveTranscript,
+                    _isEvaluating
+                        ? 'Sesin analiz ediliyor... 🔍'
+                        : (_liveTranscript.isEmpty
+                            ? (_isListeningMic ? 'Dinliyorum... Hedef sesi netçe söyle ($_secondsLeft sn) 🎙️' : 'Dinlemeye hazır')
+                            : _liveTranscript),
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w900,
-                      color: _liveTranscript.isEmpty ? Colors.grey : const Color(0xFF263238),
+                      color: _isEvaluating
+                          ? const Color(0xFF0284C7)
+                          : (_liveTranscript.isEmpty ? Colors.grey : const Color(0xFF263238)),
                     ),
                   ),
                 ),
@@ -3358,6 +3328,41 @@ class _DiagnosticErrorDialogState extends State<_DiagnosticErrorDialog> {
                           ),
                         ),
                       ],
+                      if (widget.result.clinicalSummary.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(9),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF0F9FF),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: const Color(0xFF7DD3FC)),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 4,
+                                children: [
+                                  _miniMetricBadge('🎯 Benzerlik: %${widget.result.acousticSimilarityScore}', const Color(0xFF0369A1)),
+                                  _miniMetricBadge('📉 Sapma: %${widget.result.acousticDeviationScore}', const Color(0xFFB45309)),
+                                  if (widget.result.sessionMetrics['attempt_count'] != null &&
+                                      (widget.result.sessionMetrics['attempt_count'] as num) > 0) ...[
+                                    _miniMetricBadge('✅ Başarı: %${widget.result.sessionMetrics['target_success_rate'] ?? 0}', const Color(0xFF15803D)),
+                                    _miniMetricBadge('🔁 Yer Değ.: %${widget.result.sessionMetrics['substitution_rate'] ?? 0}', const Color(0xFFB91C1C)),
+                                  ],
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                '📊 ${widget.result.clinicalSummary}',
+                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF0C4A6E), height: 1.3),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -3455,6 +3460,20 @@ class _DiagnosticErrorDialogState extends State<_DiagnosticErrorDialog> {
             ],
           ),
         ),
+      ),
+    );
+  }
+  Widget _miniMetricBadge(String text, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: color),
       ),
     );
   }

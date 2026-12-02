@@ -4,6 +4,7 @@ import '../services/audio_speech_service.dart';
 import '../services/sound_effects_service.dart';
 import '../models/reward_state.dart';
 import '../utils/word_pictogram_helper.dart';
+import 'live_soundwave_visualizer.dart';
 
 class _FlashWord {
   final String word;
@@ -46,6 +47,7 @@ class _FlashPracticeDialogState extends State<FlashPracticeDialog> {
   int _totalAccuracySum = 0;
 
   bool _isListening = false;
+  bool _isEvaluating = false;
   String _lastRecognized = '';
   int? _lastScore;
   String? _scoreFeedback;
@@ -302,11 +304,26 @@ class _FlashPracticeDialogState extends State<FlashPracticeDialog> {
   }
 
   void _listenAndEvaluate() async {
-    if (_isListening) return;
+    if (_isListening || _isEvaluating) return;
+
+    final hasPerm = await _audioService.requestMicrophonePermission();
+    if (!hasPerm) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('⚠️ Lütfen tarayıcı adres çubuğundaki kilit simgesinden mikrofona İZİN VERİN!'),
+            backgroundColor: Color(0xFFD32F2F),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+      return;
+    }
 
     final targetWord = _pool[_currentIndex];
     setState(() {
       _isListening = true;
+      _isEvaluating = false;
       _lastRecognized = '';
       _lastScore = null;
       _scoreFeedback = null;
@@ -314,47 +331,55 @@ class _FlashPracticeDialogState extends State<FlashPracticeDialog> {
     _sfx.playPopSound();
 
     try {
-      final recognized = await _audioService.listenToSpeech(
-        duration: const Duration(seconds: 4),
+      final result = await _audioService.listenAndEvaluate(
+        targetText: targetWord.word,
+        phoneme: widget.phoneme,
+        duration: const Duration(seconds: 8),
+        onLiveSpeech: (text) {
+          if (mounted) {
+            setState(() => _lastRecognized = text);
+          }
+        },
+        onRecordingEnded: () {
+          if (mounted) {
+            setState(() {
+              _isListening = false;
+              _isEvaluating = true;
+            });
+          }
+        },
       );
 
       if (!mounted) return;
 
-      final spoken = recognized.trim();
-      final cleanP = widget.phoneme.replaceAll('/', '').trim().toUpperCase();
-      final score = _calculateAccuracy(spoken, targetWord.word, cleanP);
-
+      final score = result.score;
       _totalAttempts++;
       _totalAccuracySum += score;
 
-      String feedback;
-      if (score >= 82) {
-        feedback = 'Harika Telaffuz! [$cleanP] çok net.';
+      if (result.isMatched) {
         _sfx.playSuccessDing();
         _masteredCount++;
         _rewardState.addReward(earnedStars: 1, earnedXp: 15, earnedGems: 5);
-      } else if (spoken.isEmpty) {
-        feedback = 'Ses algılanamadı, yaklaş!';
-        _sfx.playPopSound();
-      } else if (!spoken.toLowerCase().contains(cleanP.toLowerCase())) {
-        feedback = '[$cleanP] sesi duyulamadı! Tane tane söyle.';
-        _sfx.playPopSound();
-      } else if (score >= 60) {
-        feedback = 'Çok yaklaştın! Dudaklarını koru.';
-        _sfx.playPopSound();
       } else {
-        feedback = 'Tekrar dene: ${targetWord.hint}';
         _sfx.playPopSound();
       }
 
       setState(() {
         _isListening = false;
-        _lastRecognized = spoken.isEmpty ? '(Ses algılanamadı)' : spoken;
+        _isEvaluating = false;
+        _lastRecognized = result.recognizedText.isNotEmpty ? result.recognizedText : '(Ses algılanamadı)';
         _lastScore = score;
-        _scoreFeedback = feedback;
+        _scoreFeedback = result.clinicalSummary.isNotEmpty
+            ? '${result.feedback}\n${result.clinicalSummary}'
+            : result.feedback;
       });
     } catch (_) {
-      if (mounted) setState(() => _isListening = false);
+      if (mounted) {
+        setState(() {
+          _isListening = false;
+          _isEvaluating = false;
+        });
+      }
     }
   }
 
@@ -566,21 +591,36 @@ class _FlashPracticeDialogState extends State<FlashPracticeDialog> {
                 ),
 
               if (_isListening)
+                const Padding(
+                  padding: EdgeInsets.only(top: 6),
+                  child: LiveSoundwaveVisualizer(label: 'Seni Dinliyorum 🎙️'),
+                ),
+
+              if (_isEvaluating)
                 Container(
-                  padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+                  margin: const EdgeInsets.only(top: 6),
+                  padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFEBEE),
-                    borderRadius: BorderRadius.circular(12),
+                    color: const Color(0xFFE0F2FE),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: const Color(0xFF38BDF8)),
                   ),
                   child: const Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.mic_rounded, color: Colors.red, size: 20),
-                    SizedBox(width: 8),
-                    Text('Dinliyorum... Şimdi söyle! 🔴', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w800, fontSize: 12)),
-                  ],
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2.5, color: Color(0xFF0284C7)),
+                      ),
+                      SizedBox(width: 10),
+                      Text(
+                        'Sesin analiz ediliyor... 🔍',
+                        style: TextStyle(color: Color(0xFF0369A1), fontWeight: FontWeight.w900, fontSize: 13),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
 
             const SizedBox(height: 14),
 
@@ -591,18 +631,29 @@ class _FlashPracticeDialogState extends State<FlashPracticeDialog> {
                   flex: 2,
                   child: ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: _isListening ? Colors.red : const Color(0xFF58CC02),
+                      backgroundColor: _isListening
+                          ? const Color(0xFFFF9800)
+                          : (_isEvaluating ? const Color(0xFF0284C7) : const Color(0xFF58CC02)),
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 13),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                       elevation: 3,
                     ),
-                    icon: Icon(_isListening ? Icons.hearing_rounded : Icons.mic_rounded, size: 22),
+                    icon: Icon(
+                      _isListening
+                          ? Icons.stop_circle_rounded
+                          : (_isEvaluating ? Icons.graphic_eq_rounded : Icons.mic_rounded),
+                      size: 22,
+                    ),
                     label: Text(
-                      _isListening ? 'DİNLİYORUM...' : 'SÖYLE VE TEST ET 🎤',
+                      _isListening
+                          ? 'BİTTİ, ANALİZ ET! 🚀'
+                          : (_isEvaluating ? 'ANALİZ EDİLİYOR...' : 'SÖYLE VE TEST ET 🎤'),
                       style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13),
                     ),
-                    onPressed: _isListening ? null : _listenAndEvaluate,
+                    onPressed: _isEvaluating
+                        ? null
+                        : (_isListening ? () => _audioService.stopListening() : _listenAndEvaluate),
                   ),
                 ),
                 const SizedBox(width: 8),

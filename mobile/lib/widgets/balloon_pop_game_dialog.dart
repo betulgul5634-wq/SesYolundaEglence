@@ -121,7 +121,7 @@ class _BalloonPopGameDialogState extends State<BalloonPopGameDialog> {
 
     final emoji = WordPictogramHelper.getPictogram(word);
     final color = _colors[_rnd.nextInt(_colors.length)];
-    final x = 30.0 + _rnd.nextDouble() * 260.0;
+    final x = 12.0 + _rnd.nextDouble() * 252.0;
     final y = initialY ?? (360.0 + _rnd.nextDouble() * 50.0);
     final speed = 1.2 + _rnd.nextDouble() * 1.5;
 
@@ -211,14 +211,14 @@ class _BalloonPopGameDialogState extends State<BalloonPopGameDialog> {
                       Text(
                         'Uçan Balon Avcısı (${widget.soundTitle})',
                         style: const TextStyle(
-                          fontSize: 16,
+                          fontSize: 18,
                           fontWeight: FontWeight.w900,
                           color: Color(0xFF01579B),
                         ),
                       ),
                       Text(
                         'Hedef sesi taşıyan balonları patlat! ($_score / $_targetGoal)',
-                        style: const TextStyle(fontSize: 11, color: Colors.black54, fontWeight: FontWeight.w700),
+                        style: const TextStyle(fontSize: 13.5, color: Colors.black87, fontWeight: FontWeight.w700),
                       ),
                     ],
                   ),
@@ -263,15 +263,15 @@ class _BalloonPopGameDialogState extends State<BalloonPopGameDialog> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Container(
-                                  width: 66,
-                                  height: 80,
+                                  width: 88,
+                                  height: 104,
                                   decoration: BoxDecoration(
                                     color: b.color,
                                     borderRadius: const BorderRadius.vertical(
-                                      top: Radius.circular(33),
-                                      bottom: Radius.circular(28),
+                                      top: Radius.circular(44),
+                                      bottom: Radius.circular(36),
                                     ),
-                                    border: Border.all(color: Colors.white, width: 2),
+                                    border: Border.all(color: Colors.white, width: 2.5),
                                     boxShadow: [
                                       BoxShadow(
                                         color: b.color.withValues(alpha: 0.4),
@@ -283,16 +283,22 @@ class _BalloonPopGameDialogState extends State<BalloonPopGameDialog> {
                                   child: Column(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      Text(b.emoji, style: const TextStyle(fontSize: 24)),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        b.word,
-                                        maxLines: 1,
-                                        style: const TextStyle(
-                                          fontSize: 9.5,
-                                          fontWeight: FontWeight.w900,
-                                          color: Colors.white,
-                                          shadows: [Shadow(color: Colors.black45, blurRadius: 2)],
+                                      Text(b.emoji, style: const TextStyle(fontSize: 30)),
+                                      const SizedBox(height: 3),
+                                      Padding(
+                                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Text(
+                                            b.word,
+                                            maxLines: 1,
+                                            style: const TextStyle(
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.w900,
+                                              color: Colors.white,
+                                              shadows: [Shadow(color: Colors.black54, blurRadius: 3)],
+                                            ),
+                                          ),
                                         ),
                                       ),
                                     ],

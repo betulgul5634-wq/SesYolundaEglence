@@ -249,14 +249,14 @@ class _MemoryMatchGameDialogState extends State<MemoryMatchGameDialog> {
                       Text(
                         'Ses Hafıza Kartları (${widget.soundTitle})',
                         style: const TextStyle(
-                          fontSize: 16,
+                          fontSize: 18,
                           fontWeight: FontWeight.w900,
                           color: Color(0xFF311B92),
                         ),
                       ),
                       Text(
                         'Aynı kelimeleri bul ve yüksek sesle tekrar et! 🗣️',
-                        style: const TextStyle(fontSize: 11, color: Colors.black54, fontWeight: FontWeight.w700),
+                        style: const TextStyle(fontSize: 13.5, color: Colors.black87, fontWeight: FontWeight.w700),
                       ),
                     ],
                   ),
@@ -332,13 +332,13 @@ class _MemoryMatchGameDialogState extends State<MemoryMatchGameDialog> {
                                     child: FittedBox(
                                       fit: BoxFit.scaleDown,
                                       child: SizedBox(
-                                        width: 96,
+                                        width: 110,
                                         child: Text(
                                           card.word,
                                           textAlign: TextAlign.center,
                                           softWrap: true,
                                           style: TextStyle(
-                                            fontSize: card.word.length > 18 ? 9.5 : 10.5,
+                                            fontSize: card.word.length > 18 ? 13.5 : 17,
                                             height: 1.12,
                                             fontWeight: FontWeight.w900,
                                             color: card.isMatched
@@ -355,14 +355,14 @@ class _MemoryMatchGameDialogState extends State<MemoryMatchGameDialog> {
                           : Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                const Text('❓', style: TextStyle(fontSize: 26)),
+                                const Text('❓', style: TextStyle(fontSize: 28)),
                                 const SizedBox(height: 2),
                                 Text(
                                   widget.phoneme,
                                   style: const TextStyle(
-                                    fontSize: 10,
+                                    fontSize: 13,
                                     fontWeight: FontWeight.w900,
-                                    color: Colors.white70,
+                                    color: Colors.white,
                                   ),
                                 ),
                               ],
@@ -421,8 +421,8 @@ class _MemoryMatchGameDialogState extends State<MemoryMatchGameDialog> {
       ),
       child: Column(
         children: [
-          Text(title, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Colors.grey[700])),
-          Text(val, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: color)),
+          Text(title, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.grey[700])),
+          Text(val, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: color)),
         ],
       ),
     );

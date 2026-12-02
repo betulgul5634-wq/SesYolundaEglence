@@ -69,6 +69,14 @@ class SpeechEvaluationResult {
   final String errorDetail;
   final String articulatoryCorrection;
   final List<LetterAnalysisItem> letterAnalysis;
+  final int acousticSimilarityScore;
+  final int acousticDeviationScore;
+  final int targetPhonemeProb;
+  final String detectedPhoneme;
+  final bool isSubstitution;
+  final String clinicalSummary;
+  final Map<String, dynamic> acousticMetrics;
+  final Map<String, dynamic> sessionMetrics;
   final String? error;
 
   SpeechEvaluationResult({
@@ -82,6 +90,14 @@ class SpeechEvaluationResult {
     this.errorDetail = '',
     this.articulatoryCorrection = '',
     this.letterAnalysis = const [],
+    this.acousticSimilarityScore = 0,
+    this.acousticDeviationScore = 0,
+    this.targetPhonemeProb = 0,
+    this.detectedPhoneme = '',
+    this.isSubstitution = false,
+    this.clinicalSummary = '',
+    this.acousticMetrics = const {},
+    this.sessionMetrics = const {},
     this.error,
   });
 }
@@ -162,7 +178,7 @@ class AudioSpeechService {
       try {
         final encodedText = Uri.encodeComponent(cleanW);
         final encodedPhoneme = Uri.encodeComponent(phoneme ?? '');
-        final audioUrl = '$backendUrl/api/tts?text=$encodedText&phoneme=$encodedPhoneme&mode=game&v=59';
+        final audioUrl = '$backendUrl/api/tts?text=$encodedText&phoneme=$encodedPhoneme&mode=game&v=64';
         
         final req = await html.HttpRequest.request(audioUrl, responseType: 'blob');
         if (req.response is html.Blob) {
@@ -207,7 +223,7 @@ class AudioSpeechService {
         } else {
           final encodedText = Uri.encodeComponent(text);
           final encodedPhoneme = Uri.encodeComponent(phoneme ?? '');
-          final audioUrl = '$backendUrl/api/tts?text=$encodedText&phoneme=$encodedPhoneme&mode=$effectiveMode&v=59';
+          final audioUrl = '$backendUrl/api/tts?text=$encodedText&phoneme=$encodedPhoneme&mode=$effectiveMode&v=64';
           audio = html.AudioElement(audioUrl);
           _preloadedAudios[cleanKey] = audio;
         }
@@ -235,7 +251,7 @@ class AudioSpeechService {
           _preloadedAudios.remove(cleanKey);
           if (_currentAudio != requestedAudio) return;
           debugPrint('Backend TTS ses çalma hatası, yeniden deneniyor: $e');
-          final retryUrl = '$backendUrl/api/tts?text=${Uri.encodeComponent(text)}&phoneme=${Uri.encodeComponent(phoneme ?? '')}&mode=$effectiveMode&v=59&t=${DateTime.now().millisecondsSinceEpoch}';
+          final retryUrl = '$backendUrl/api/tts?text=${Uri.encodeComponent(text)}&phoneme=${Uri.encodeComponent(phoneme ?? '')}&mode=$effectiveMode&v=64&t=${DateTime.now().millisecondsSinceEpoch}';
           final retryAudio = html.AudioElement(retryUrl);
           _currentAudio = retryAudio;
           retryAudio.onPlay.listen((_) => onAudioStarted?.call());
@@ -435,6 +451,7 @@ class AudioSpeechService {
     Duration duration = const Duration(seconds: 10),
     ValueChanged<String>? onInterimText,
     ValueChanged<String>? onLiveSpeech,
+    VoidCallback? onRecordingEnded,
   }) async {
     final spoken = await listenToSpeech(
       duration: duration,
@@ -448,6 +465,7 @@ class AudioSpeechService {
     );
 
     stopListening();
+    onRecordingEnded?.call();
 
     if (onLiveSpeech != null && spoken.isNotEmpty) {
       onLiveSpeech(spoken);
@@ -491,17 +509,37 @@ class AudioSpeechService {
             )).toList();
 
             if (!completer.isCompleted) {
+              final rawScore = (data['accuracy_score'] as num? ?? 0).toInt();
+              var feedbackMsg = data['feedback_message'] ?? 'Değerlendirme tamamlandı.';
+              if (rawScore == 0 && (data['error_type'] ?? '') == 'Ses Girişi Yok') {
+                final micErr = (js.context['lastMicError'] as String? ?? '').trim();
+                if (micErr.contains('NotAllowed') || micErr.contains('Permission')) {
+                  feedbackMsg = 'Tarayıcı mikrofon izni kapalı! Adres çubuğundaki kilit/mikrofon simgesinden Mikrofon iznini açın.';
+                } else if (micErr.contains('NotFound') || micErr.contains('DevicesNotFound')) {
+                  feedbackMsg = 'Bilgisayarda aktif bir mikrofon bulunamadı. Lütfen mikrofon bağlantısını veya Windows ses ayarlarını kontrol edin.';
+                } else if (micErr.isNotEmpty) {
+                  feedbackMsg = 'Mikrofona erişilemedi ($micErr). Lütfen tarayıcı/Windows mikrofon izinlerini kontrol edin.';
+                }
+              }
               completer.complete(SpeechEvaluationResult(
                 recognizedText: data['recognized_text'] ?? spokenText,
                 targetText: targetText,
-                score: (data['accuracy_score'] as num? ?? 0).toInt(),
+                score: rawScore,
                 errorPercentage: (data['error_percentage'] as num? ?? 0).toInt(),
                 isMatched: data['is_correct'] ?? false,
-                feedback: data['feedback_message'] ?? 'Değerlendirme tamamlandı.',
+                feedback: feedbackMsg,
                 errorType: data['error_type'] ?? '',
                 errorDetail: data['error_detail'] ?? '',
                 articulatoryCorrection: data['articulatory_correction'] ?? '',
                 letterAnalysis: letters,
+                acousticSimilarityScore: (data['acoustic_similarity_score'] as num? ?? 0).toInt(),
+                acousticDeviationScore: (data['acoustic_deviation_score'] as num? ?? 0).toInt(),
+                targetPhonemeProb: (data['target_phoneme_prob'] as num? ?? 0).toInt(),
+                detectedPhoneme: data['detected_phoneme']?.toString() ?? '',
+                isSubstitution: data['is_substitution'] == true,
+                clinicalSummary: data['clinical_summary']?.toString() ?? '',
+                acousticMetrics: Map<String, dynamic>.from(data['acoustic_metrics'] as Map? ?? const {}),
+                sessionMetrics: Map<String, dynamic>.from(data['session_metrics'] as Map? ?? const {}),
               ));
             }
             return;
@@ -530,7 +568,7 @@ class AudioSpeechService {
           spokenText,
         ]);
 
-        return await completer.future.timeout(const Duration(seconds: 8), onTimeout: () {
+        return await completer.future.timeout(const Duration(seconds: 25), onTimeout: () {
           cleanup();
           return _localEvaluate(spokenText, targetText, phoneme);
         });
@@ -568,11 +606,19 @@ class AudioSpeechService {
       );
     }
 
+    final cleanP = phoneme.toLowerCase().replaceAll(RegExp(r'[/ -]'), '').trim();
+    final bool isSyllable = cleanTarget.length <= 3 && !cleanTarget.contains(' ');
     final bool isExactMatch = cleanRecognized == cleanTarget;
     final bool isTargetInSpoken = cleanRecognized.contains(cleanTarget);
     final bool isSpokenInTarget = cleanTarget.contains(cleanRecognized) && cleanRecognized.length >= (cleanTarget.length * 0.85);
+    final bool isSyllablePhoneticMatch = isSyllable &&
+        cleanP.isNotEmpty &&
+        cleanRecognized.contains(cleanP) &&
+        ((cleanTarget.startsWith(cleanP) && cleanRecognized.startsWith(cleanP)) ||
+            (cleanTarget.endsWith(cleanP) && (cleanRecognized.endsWith(cleanP) || cleanRecognized.length <= 4)) ||
+            cleanRecognized.length <= 6);
 
-    if (isExactMatch || isTargetInSpoken || isSpokenInTarget) {
+    if (isExactMatch || isTargetInSpoken || isSpokenInTarget || isSyllablePhoneticMatch) {
       return SpeechEvaluationResult(
         recognizedText: recognized,
         targetText: target,
