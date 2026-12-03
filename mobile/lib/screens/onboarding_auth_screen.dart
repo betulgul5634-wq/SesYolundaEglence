@@ -1640,6 +1640,14 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen>
               }
               _rewardState.setGuestMode(false);
               _rewardState.setTherapistEmail(email);
+              final tFullName = (therapistData?['full_name']?.toString() ?? '').trim();
+              if (tFullName.isNotEmpty &&
+                  (_rewardState.studentName.trim().isEmpty ||
+                      _rewardState.studentName.trim() == 'Yeni Kahraman' ||
+                      _rewardState.studentName.trim() == 'Öğrenci' ||
+                      _rewardState.studentName.trim().toLowerCase() == email.split('@').first.toLowerCase())) {
+                _rewardState.setStudentName(tFullName);
+              }
               if (kIsWeb) {
                 try {
                   final storage = html.window.localStorage;

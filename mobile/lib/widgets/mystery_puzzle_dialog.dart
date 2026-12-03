@@ -276,6 +276,7 @@ class _PhonemeMysteryPuzzleDialogState extends State<PhonemeMysteryPuzzleDialog>
       barrierDismissible: true,
       builder: (dialogCtx) {
         bool isListening = false;
+        bool isEvaluating = false;
         String currentHeard = '';
         String? feedbackText;
         bool? isSuccess;
@@ -288,6 +289,7 @@ class _PhonemeMysteryPuzzleDialogState extends State<PhonemeMysteryPuzzleDialog>
 
               setDialogState(() {
                 isListening = true;
+                isEvaluating = false;
                 currentHeard = '';
                 feedbackText = null;
                 isSuccess = null;
@@ -295,29 +297,40 @@ class _PhonemeMysteryPuzzleDialogState extends State<PhonemeMysteryPuzzleDialog>
               _sfx.playPopSound();
 
               try {
-                final spoken = await _audioService.listenToSpeech(
-                  duration: const Duration(seconds: 5),
+                final result = await _audioService.listenAndEvaluate(
                   targetText: tile.word,
                   phoneme: widget.phoneme,
-                  onInterimText: (interim) {
+                  duration: const Duration(seconds: 6),
+                  onLiveSpeech: (interim) {
+                    if (!dialogCtx.mounted) return;
                     setDialogState(() {
                       currentHeard = interim;
                     });
                   },
+                  onRecordingEnded: () {
+                    if (!dialogCtx.mounted) return;
+                    setDialogState(() {
+                      isListening = false;
+                      isEvaluating = true;
+                    });
+                  },
                 );
 
-                final cleanSpoken = spoken.trim().toLowerCase().replaceAll(RegExp(r'[^a-zçğıöşü]'), '');
-                final cleanTarget = tile.word.trim().toLowerCase().replaceAll(RegExp(r'[^a-zçğıöşü]'), '');
-                final cleanP = widget.phoneme.replaceAll('/', '').trim().toLowerCase();
+                _rewardState.recordAttempt(
+                  phoneme: widget.phoneme,
+                  position: 'Kelime',
+                  isCorrect: result.isMatched,
+                );
+                _rewardState.recordPracticeToday();
 
-                final bool matched = _checkTileWordMatch(cleanSpoken, cleanTarget, cleanP);
-
-                if (matched) {
+                if (!dialogCtx.mounted) return;
+                if (result.isMatched) {
                   setDialogState(() {
                     isListening = false;
+                    isEvaluating = false;
                     isSuccess = true;
-                    currentHeard = spoken.isNotEmpty ? spoken : tile.word;
-                    feedbackText = '🎉 Harika Telaffuz! Doğru söyledin!';
+                    currentHeard = result.recognizedText.isNotEmpty ? result.recognizedText : tile.word;
+                    feedbackText = '🎉 ${result.feedback} (%${result.score})';
                   });
                   _sfx.playSuccessDing();
 
@@ -328,21 +341,24 @@ class _PhonemeMysteryPuzzleDialogState extends State<PhonemeMysteryPuzzleDialog>
                 } else {
                   setDialogState(() {
                     isListening = false;
+                    isEvaluating = false;
                     isSuccess = false;
-                    currentHeard = spoken;
-                    if (spoken.isEmpty) {
-                      feedbackText = '🎤 Ses algılanamadı. Mikrofona yaklaş ve tekrar dene!';
+                    currentHeard = result.recognizedText;
+                    if (result.recognizedText.isEmpty) {
+                      feedbackText = '🎤 ${result.feedback}';
                     } else {
-                      feedbackText = 'Duyulan: "$spoken"\nHedef: "${tile.word}". Tekrar dene!';
+                      feedbackText = 'Duyulan: "${result.recognizedText}" (%${result.score})\n${result.feedback}';
                     }
                   });
                   _sfx.playPopSound();
                 }
               } catch (e) {
+                if (!dialogCtx.mounted) return;
                 setDialogState(() {
                   isListening = false;
+                  isEvaluating = false;
                   isSuccess = false;
-                  feedbackText = 'Mikrofon dinleme sırasında bir hata oluştu.';
+                  feedbackText = 'Mikrofon dinleme veya analiz sırasında bir hata oluştu.';
                 });
               }
             }
@@ -378,7 +394,7 @@ class _PhonemeMysteryPuzzleDialogState extends State<PhonemeMysteryPuzzleDialog>
                       ],
                     ),
                   ),
-                  if (!isListening)
+                  if (!isListening && !isEvaluating)
                     IconButton(
                       icon: const Icon(Icons.close_rounded, color: Colors.grey),
                       onPressed: () {
@@ -392,7 +408,30 @@ class _PhonemeMysteryPuzzleDialogState extends State<PhonemeMysteryPuzzleDialog>
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (isListening) ...[
+                  if (isEvaluating) ...[
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE3F2FD),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: const Color(0xFF42A5F5), width: 2),
+                      ),
+                      child: const Column(
+                        children: [
+                          SizedBox(
+                            width: 34,
+                            height: 34,
+                            child: CircularProgressIndicator(strokeWidth: 3.5),
+                          ),
+                          SizedBox(height: 12),
+                          Text(
+                            '🔬 SESİN ANALİZ EDİLİYOR...',
+                            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5, color: Color(0xFF1565C0)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ] else if (isListening) ...[
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(

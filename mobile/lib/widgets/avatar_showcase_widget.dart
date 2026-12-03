@@ -4,6 +4,7 @@ import '../models/reward_state.dart';
 import '../services/audio_speech_service.dart';
 import 'subway_surfers_unlock_dialog.dart';
 import 'interactive_avatar_widget.dart';
+import 'animated_dancing_character.dart';
 
 /// 🏆 EFSANE AVATAR VİTRİNİ & KOLEKSİYONU
 /// Sayfada avatarlar için ayrılan kocaman, canlı ve hareketli vitrin!
@@ -485,9 +486,19 @@ class _AvatarShowcaseWidgetState extends State<AvatarShowcaseWidget>
                             ],
                           ),
                           alignment: Alignment.center,
-                          child: Text(
-                            char.avatarEmoji,
-                            style: const TextStyle(fontSize: 34),
+                          child: SizedBox(
+                            width: 48,
+                            height: 48,
+                            child: FittedBox(
+                              fit: BoxFit.contain,
+                              child: AnimatedDancingCharacter(
+                                characterId: char.id,
+                                size: 100,
+                                isDancing: true,
+                                showPedestal: false,
+                                showShadow: false,
+                              ),
+                            ),
                           ),
                         ),
                     ],

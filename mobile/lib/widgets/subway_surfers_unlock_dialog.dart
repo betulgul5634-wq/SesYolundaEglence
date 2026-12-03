@@ -89,6 +89,102 @@ const List<SubwayCharacter> kSubwayCharacters = [
     gradientColors: [Color(0xFF00E5FF), Color(0xFF1E88E5), Color(0xFF0D47A1)],
     ability: 'Yerçekimsiz Ses Süzülüşü & Radyo Netliği 🪐',
   ),
+  SubwayCharacter(
+    id: 'char_sihirbaz',
+    name: 'SİHİRLİ BÜYÜCÜ',
+    title: 'Sihirli Hece Ustası 🪄',
+    avatarEmoji: '🧙‍♀️',
+    gradientColors: [Color(0xFFAB47BC), Color(0xFF7B1FA2), Color(0xFF4A148C)],
+    ability: 'Kristal Ses Asası & Sihirli Yankı ✨',
+  ),
+  SubwayCharacter(
+    id: 'char_dedektif',
+    name: 'GİZLİ DEDEKTİF',
+    title: 'Gizli Ses İzleyicisi 🕵️',
+    avatarEmoji: '🕵️',
+    gradientColors: [Color(0xFFFFB74D), Color(0xFFF57C00), Color(0xFFE65100)],
+    ability: 'Büyüteçle Harf Avı & Süper Kulak 🔍',
+  ),
+  SubwayCharacter(
+    id: 'char_sef',
+    name: 'USTA ŞEF',
+    title: 'Lezzetli Kelime Aşçısı 👨‍🍳',
+    avatarEmoji: '👨‍🍳',
+    gradientColors: [Color(0xFFFF8A65), Color(0xFFE64A19), Color(0xFFBF360C)],
+    ability: 'Sıcak Çorba Üfleme & Net Artikülasyon 🍲',
+  ),
+  SubwayCharacter(
+    id: 'char_denizkizi',
+    name: 'OKYANUS PERİSİ',
+    title: 'Okyanus Dalga Şarkıcısı 🧜‍♀️',
+    avatarEmoji: '🧜‍♀️',
+    gradientColors: [Color(0xFF26C6DA), Color(0xFF0097A7), Color(0xFF006064)],
+    ability: 'Mercan Melodisi & Akıcı Nefes 🌊',
+  ),
+  SubwayCharacter(
+    id: 'char_itfaiye',
+    name: 'HIZLI İTFAİYECİ',
+    title: 'Hızlı Siren İtfaiyecisi 👨‍🚒',
+    avatarEmoji: '👨‍🚒',
+    gradientColors: [Color(0xFFEF5350), Color(0xFFC62828), Color(0xFF8E0000)],
+    ability: 'Güçlü Nefes Püskürtme & Cesur Ses 🚒',
+  ),
+  SubwayCharacter(
+    id: 'char_cicek',
+    name: 'BAHAR PERİSİ',
+    title: 'Bahar Bahçesi Neşesi 🌸',
+    avatarEmoji: '🧚‍♀️',
+    gradientColors: [Color(0xFFF06292), Color(0xFFC2185B), Color(0xFF880E4F)],
+    ability: 'Papatya Tozu & Tatlı Hece Ritmi 🌺',
+  ),
+  SubwayCharacter(
+    id: 'char_canavar',
+    name: 'SEVİMLİ CANAVAR',
+    title: 'Neşeli Orman Dostu 👾',
+    avatarEmoji: '👾',
+    gradientColors: [Color(0xFF7E57C2), Color(0xFF512DA8), Color(0xFF311B92)],
+    ability: 'Dev Kelime Yutma & Süper Enerji ⚡',
+  ),
+  SubwayCharacter(
+    id: 'char_muhendis',
+    name: 'RİTİM MÜHENDİSİ',
+    title: 'Ritim Makinesi Mucidi 🔧',
+    avatarEmoji: '👷',
+    gradientColors: [Color(0xFFFFCA28), Color(0xFFF9A825), Color(0xFFF57F17)],
+    ability: 'Dişli Çark Senkronu & Tam Vuruş ⚙️',
+  ),
+  SubwayCharacter(
+    id: 'char_ninni',
+    name: 'BİLGE BAYKUŞ',
+    title: 'Gece Okulu Rehberi 🦉',
+    avatarEmoji: '🦉',
+    gradientColors: [Color(0xFF8D6E63), Color(0xFF5D4037), Color(0xFF3E2723)],
+    ability: 'Dikkatli Dinleme & Keskin Kulak 🌙',
+  ),
+  SubwayCharacter(
+    id: 'char_aslan',
+    name: 'CESUR ASLAN',
+    title: 'Savana Ses Şampiyonu 🦁',
+    avatarEmoji: '🦁',
+    gradientColors: [Color(0xFFFFA726), Color(0xFFEF6C00), Color(0xFFE65100)],
+    ability: 'Altın Yele & Güçlü Ses Çıkışı 👑',
+  ),
+  SubwayCharacter(
+    id: 'char_pilot',
+    name: 'RÜZGAR PİLOTU',
+    title: 'Bulutların Üstünde ✈️',
+    avatarEmoji: '👨‍✈️',
+    gradientColors: [Color(0xFF42A5F5), Color(0xFF1565C0), Color(0xFF0D47A1)],
+    ability: 'Turbo Motor Titreşimi & Hızlı Uçuş 🛩️',
+  ),
+  SubwayCharacter(
+    id: 'char_yildiz',
+    name: 'SAHNE YILDIZI',
+    title: 'Sahne Işıklarının Yıldızı ⭐',
+    avatarEmoji: '🧑‍🎤',
+    gradientColors: [Color(0xFFEC407A), Color(0xFFAB47BC), Color(0xFF6A1B9A)],
+    ability: 'Sahne Mikrofonu & Kristal Ses Tonu 🎤',
+  ),
 ];
 
 /// Subway Surfers Tarzı Dev Karakter Açılış ve Ödül Ekranı
@@ -104,15 +200,22 @@ class SubwaySurfersUnlockDialog extends StatefulWidget {
     required this.onEquip,
   });
 
-  static SubwayCharacter getCharacterForLevel(int stageLevel, {String? phoneme}) {
+  static SubwayCharacter getCharacterForLevel(
+    int stageLevel, {
+    String? phoneme,
+    Set<String>? unlockedIds,
+  }) {
     const soundOrder = [
       'p', 'b', 't', 'd', 'k', 'g', 'f', 'v', 's', 'z',
       'ş', 'j', 'h', 'ç', 'c', 'm', 'n', 'l', 'r', 'y',
     ];
     final cleanP = (phoneme ?? '').replaceAll('/', '').trim().toLowerCase();
-    final soundOffset = cleanP.isNotEmpty ? soundOrder.indexOf(cleanP).clamp(0, 19) : 0;
-    final idx = (soundOffset + (stageLevel - 1)) % kSubwayCharacters.length;
-    return kSubwayCharacters[idx];
+    final idx = cleanP.isNotEmpty ? soundOrder.indexOf(cleanP) : -1;
+    if (idx >= 0) {
+      // Her ses için sabit ve tek bir karakter (aynı ses tekrar oynansa da farklı karakter vermez)
+      return kSubwayCharacters[idx % kSubwayCharacters.length];
+    }
+    return kSubwayCharacters[(stageLevel - 1) % kSubwayCharacters.length];
   }
 
   @override

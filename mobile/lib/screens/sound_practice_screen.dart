@@ -228,15 +228,27 @@ class _SoundPracticeScreenState extends State<SoundPracticeScreen>
             stageLevel,
             phoneme: widget.stage.soundLetter,
           );
-          _rewardState.unlockCharacter(char.id);
-          _rewardState.addReward(earnedStars: 2 + stageLevel, earnedXp: 40 * stageLevel, earnedGems: 15 * stageLevel);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('🎉 Tebrikler! ${char.name} KİLİDİ AÇILDI! Vitrinde seni bekliyor! ⭐'),
-              backgroundColor: const Color(0xFF2E7D32),
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
+          final alreadyOwned = _rewardState.unlockedCharacters.contains(char.id);
+          if (!alreadyOwned) {
+            _rewardState.unlockCharacter(char.id);
+            _rewardState.addReward(earnedStars: 2 + stageLevel, earnedXp: 40 * stageLevel, earnedGems: 15 * stageLevel);
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('🎉 Tebrikler! ${char.name} KİLİDİ AÇILDI! Vitrinde seni bekliyor! ⭐'),
+                backgroundColor: const Color(0xFF2E7D32),
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+          } else {
+            _rewardState.addReward(earnedStars: 3, earnedXp: 50, earnedGems: 35);
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text('⭐ ${char.name} zaten açık! Ustalık bonusu: +3 ⭐ ve +35 💎 kazandın!'),
+                backgroundColor: const Color(0xFF1565C0),
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+          }
         },
       ),
     );
@@ -470,6 +482,7 @@ class _SoundPracticeScreenState extends State<SoundPracticeScreen>
       position: activePos,
       isCorrect: result.isMatched,
     );
+    _rewardState.recordPracticeToday();
     if (result.isMatched) {
       setState(() {
         _completedWordsInSession.add(result.targetText.trim());
@@ -875,88 +888,77 @@ class _SoundPracticeScreenState extends State<SoundPracticeScreen>
         backgroundColor: primaryColor,
         elevation: 0,
         centerTitle: false,
-        titleSpacing: 10,
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.18),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Text(
-                '${stage.emoji}  ${stage.phoneme}',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w900,
-                  fontSize: 16,
-                  color: Colors.white,
-                  letterSpacing: 0.5,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            InkWell(
-              borderRadius: BorderRadius.circular(20),
-              onTap: () {
-                _audioService.speakTurkish(
-                  stage.soundLetter,
-                  phoneme: stage.soundLetter,
-                  mode: 'phoneme',
-                );
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    duration: const Duration(seconds: 2),
-                    backgroundColor: const Color(0xFF1E88E5),
-                    content: Text('Terapist "${stage.phoneme}" sesini canlı seslendiriyor! Dinle ve tekrar et 🎯'),
-                  ),
-                );
-              },
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+        titleSpacing: 4,
+        title: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          physics: const BouncingScrollPhysics(),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.15),
-                      blurRadius: 4,
-                      offset: const Offset(0, 1),
-                    ),
-                  ],
+                  color: Colors.black.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(14),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.volume_up_rounded, color: primaryColor, size: 16),
-                    const SizedBox(width: 4),
-                    Text(
-                      'Dinle',
-                      style: TextStyle(
-                        color: primaryColor,
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  '${stage.emoji}  ${stage.phoneme}',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 16,
+                    color: Colors.white,
+                    letterSpacing: 0.5,
+                  ),
                 ),
               ),
-            ),
-          ],
-        ),
-        actions: [
-          Builder(
-            builder: (ctx) {
-              final screenW = MediaQuery.of(ctx).size.width;
-              final maxActionsW = screenW > 600 ? screenW * 0.70 : screenW - 130;
-              return ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: maxActionsW.clamp(140.0, 1000.0)),
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  physics: const BouncingScrollPhysics(),
+              const SizedBox(width: 8),
+              InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: () {
+                  _audioService.speakTurkish(
+                    stage.soundLetter,
+                    phoneme: stage.soundLetter,
+                    mode: 'phoneme',
+                  );
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      duration: const Duration(seconds: 2),
+                      backgroundColor: const Color(0xFF1E88E5),
+                      content: Text('Terapist "${stage.phoneme}" sesini canlı seslendiriyor! Dinle ve tekrar et 🎯'),
+                    ),
+                  );
+                },
+                child: Container(
+                  margin: const EdgeInsets.only(right: 6),
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.15),
+                        blurRadius: 4,
+                        offset: const Offset(0, 1),
+                      ),
+                    ],
+                  ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      Icon(Icons.volume_up_rounded, color: primaryColor, size: 16),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Dinle',
+                        style: TextStyle(
+                          color: primaryColor,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
           // 🐢 Kaplumbağa Yavaş & Tane Tane Modu Butonu
           InkWell(
             onTap: () {
@@ -1122,6 +1124,10 @@ class _SoundPracticeScreenState extends State<SoundPracticeScreen>
               );
             },
           ),
+            ],
+          ),
+        ),
+        actions: [
           // Çocuğun Kuşandığı Subway Surfers Avatarı
           ListenableBuilder(
             listenable: _rewardState,
@@ -1156,12 +1162,6 @@ class _SoundPracticeScreenState extends State<SoundPracticeScreen>
                       Text(_rewardState.activeAvatar, style: const TextStyle(fontSize: 20)),
                       const SizedBox(width: 4),
                       const Icon(Icons.star_rounded, color: Colors.amber, size: 16),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
                     ],
                   ),
                 ),

@@ -348,36 +348,45 @@ class _MouthAnatomyWidgetState extends State<MouthAnatomyWidget>
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFFFF3E0),
-                      shape: BoxShape.circle,
+              Expanded(
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFFFF3E0),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Text('🎬', style: TextStyle(fontSize: 18)),
                     ),
-                    child: const Text('🎬', style: TextStyle(fontSize: 18)),
-                  ),
-                  const SizedBox(width: 8),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _getHeaderTitle(cleanP),
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 13.5,
-                          color: Color(0xFFE65100),
-                        ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _getHeaderTitle(cleanP),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 13,
+                              color: Color(0xFFE65100),
+                            ),
+                          ),
+                          Text(
+                            _getHeaderSubtitle(cleanP),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Colors.grey[700]),
+                          ),
+                        ],
                       ),
-                      Text(
-                        _getHeaderSubtitle(cleanP),
-                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Colors.grey[700]),
-                      ),
-                    ],
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
+              const SizedBox(width: 6),
 
               // Yavaş Çekim (0.5x Slow-Motion)
               InkWell(

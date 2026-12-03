@@ -128,12 +128,55 @@ class _AnimatedDancingCharacterState extends State<AnimatedDancingCharacter>
           final t = _idleController.value;
           final tapProgress = _tapReactionController.value;
 
-          // 1. Ritmik Dans: Yaylanma & Sağa-Sola Gövde Salınımı (Groove Tilt & Sway)
-          final bounceY = math.sin(t * 2 * math.pi) * (s * 0.04);
-          final idleSwayX = math.cos(t * 2 * math.pi) * (s * 0.02);
-          final idleTilt = math.sin(t * 2 * math.pi) * 0.045;
-          final breathingScaleY = 1.0 + math.cos(t * 2 * math.pi) * 0.02;
-          final breathingScaleX = 1.0 - math.cos(t * 2 * math.pi) * 0.015;
+          // 1. Karaktere Özel Ritmik Dans & Hareket Profili
+          double bounceY = math.sin(t * 2 * math.pi) * (s * 0.04);
+          double idleSwayX = math.cos(t * 2 * math.pi) * (s * 0.02);
+          double idleTilt = math.sin(t * 2 * math.pi) * 0.045;
+          double breathingScaleY = 1.0 + math.cos(t * 2 * math.pi) * 0.02;
+          double breathingScaleX = 1.0 - math.cos(t * 2 * math.pi) * 0.015;
+
+          switch (widget.characterId) {
+            case 'char_sihirbaz':
+            case 'char_denizkizi':
+            case 'char_cicek':
+              // Havada süzülme ve akıcı sekiz çizme salınımı
+              bounceY = math.sin(t * 2 * math.pi) * (s * 0.065) - s * 0.02;
+              idleSwayX = math.sin(t * 4 * math.pi) * (s * 0.03);
+              idleTilt = math.cos(t * 2 * math.pi) * 0.06;
+              break;
+            case 'char_pilot':
+              // Uçak kanat yatırma (banking) ve süzülme
+              bounceY = math.sin(t * 2 * math.pi) * (s * 0.05);
+              idleSwayX = math.cos(t * 2 * math.pi) * (s * 0.05);
+              idleTilt = math.sin(t * 2 * math.pi) * 0.12;
+              break;
+            case 'char_ninni':
+              // Baykuş kanat çırpışlı çift zıplama
+              bounceY = -math.sin(t * 4 * math.pi).abs() * (s * 0.055);
+              idleSwayX = math.sin(t * 2 * math.pi) * (s * 0.025);
+              idleTilt = math.cos(t * 4 * math.pi) * 0.055;
+              break;
+            case 'char_canavar':
+            case 'char_aslan':
+              // Enerjik çift vuruşlu zıplama ve esneme (squash & stretch)
+              bounceY = -math.sin(t * 4 * math.pi).abs() * (s * 0.07);
+              idleSwayX = math.cos(t * 2 * math.pi) * (s * 0.035);
+              idleTilt = math.sin(t * 4 * math.pi) * 0.07;
+              breathingScaleY = 1.0 + math.cos(t * 4 * math.pi) * 0.045;
+              breathingScaleX = 1.0 - math.cos(t * 4 * math.pi) * 0.035;
+              break;
+            case 'char_dedektif':
+            case 'char_sef':
+            case 'char_itfaiye':
+            case 'char_muhendis':
+            case 'char_yildiz':
+              // Sahne / ritim adımı: belirgin sağ-sol adım ve tempo başı
+              bounceY = -math.sin(t * 4 * math.pi).abs() * (s * 0.045);
+              idleSwayX = math.sin(t * 2 * math.pi) * (s * 0.045);
+              idleTilt = math.sin(t * 2 * math.pi) * 0.085;
+              breathingScaleY = 1.0 + math.sin(t * 4 * math.pi) * 0.028;
+              break;
+          }
 
           // 2. Çoklu Akrobasi / Trick Hareketleri
           double jumpY = 0.0;
@@ -351,6 +394,42 @@ class _SymmetricCharacterPainter extends CustomPainter {
         break;
       case 'char_astronot':
         _drawKozmoAstronot(canvas, cx, w, h);
+        break;
+      case 'char_sihirbaz':
+        _drawSihirbaz(canvas, cx, w, h);
+        break;
+      case 'char_dedektif':
+        _drawDedektif(canvas, cx, w, h);
+        break;
+      case 'char_sef':
+        _drawUstaSef(canvas, cx, w, h);
+        break;
+      case 'char_denizkizi':
+        _drawOkyanusPerisi(canvas, cx, w, h);
+        break;
+      case 'char_itfaiye':
+        _drawItfaiyeci(canvas, cx, w, h);
+        break;
+      case 'char_cicek':
+        _drawBaharPerisi(canvas, cx, w, h);
+        break;
+      case 'char_canavar':
+        _drawSevimliCanavar(canvas, cx, w, h);
+        break;
+      case 'char_muhendis':
+        _drawMuhendis(canvas, cx, w, h);
+        break;
+      case 'char_ninni':
+        _drawBilgeBaykus(canvas, cx, w, h);
+        break;
+      case 'char_aslan':
+        _drawCesurAslan(canvas, cx, w, h);
+        break;
+      case 'char_pilot':
+        _drawRuzgarPilotu(canvas, cx, w, h);
+        break;
+      case 'char_yildiz':
+        _drawSahneYildizi(canvas, cx, w, h);
         break;
       case 'char_skater_can':
       default:
@@ -1823,6 +1902,478 @@ class _SymmetricCharacterPainter extends CustomPainter {
     final glarePath = Path();
     glarePath.addArc(Rect.fromCircle(center: Offset(cx, helmetY), radius: visorRadius * 0.85), -2.2, 1.4);
     canvas.drawPath(glarePath, glassGlare);
+  }
+
+  /// Yeni karakterler için ortak sallanan kol ve el çizici
+  void _drawAnimatedArms(
+    Canvas canvas, {
+    required double cx,
+    required double w,
+    required double h,
+    required double shoulderY,
+    required double offsetX,
+    required Color sleeveColor,
+    required Color handColor,
+    double armWidthFactor = 0.085,
+    double armHeightFactor = 0.18,
+    double swingAmplitude = 0.35,
+  }) {
+    final swing = math.sin(danceProgress * 2 * math.pi) * swingAmplitude;
+    final armW = w * armWidthFactor;
+    final armH = h * armHeightFactor;
+    for (final sign in [-1.0, 1.0]) {
+      canvas.save();
+      canvas.translate(cx + sign * offsetX, shoulderY);
+      canvas.rotate(sign * (0.22 + swing));
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(Rect.fromLTWH(-armW / 2, 0, armW, armH), Radius.circular(armW / 2)),
+        Paint()..color = sleeveColor,
+      );
+      canvas.drawCircle(Offset(0, armH + armW * 0.25), armW * 0.62, Paint()..color = handColor);
+      canvas.restore();
+    }
+  }
+
+  /// 1. SİHİRLİ BÜYÜCÜ (Sivri yıldızlı şapka, pelerin ve sallanan sihirli asa)
+  void _drawSihirbaz(Canvas canvas, double cx, double w, double h) {
+    final wave = math.sin(danceProgress * 2 * math.pi);
+    final robePaint = Paint()..color = const Color(0xFF7B1FA2);
+    final trimPaint = Paint()..color = const Color(0xFFFFD54F);
+    final skinPaint = Paint()..color = const Color(0xFFFFCC80);
+
+    _drawAnimatedArms(canvas, cx: cx, w: w, h: h, shoulderY: h * 0.46, offsetX: w * 0.16, sleeveColor: const Color(0xFF6A1B9A), handColor: const Color(0xFFFFCC80));
+
+    // Pelerin / Cübbe Gövde (Üçgenimsi akıcı etek)
+    final robePath = Path()
+      ..moveTo(cx - w * 0.16, h * 0.44)
+      ..lineTo(cx + w * 0.16, h * 0.44)
+      ..lineTo(cx + w * 0.25 + wave * 3, h * 0.86)
+      ..lineTo(cx - w * 0.25 + wave * 3, h * 0.86)
+      ..close();
+    canvas.drawPath(robePath, robePaint);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(cx, h * 0.62), width: w * 0.24, height: h * 0.05), const Radius.circular(6)),
+      trimPaint,
+    );
+
+    // Sihirli Asa (Sağ elinde sallanır + parlayan yıldız)
+    final wandAngle = -0.35 + wave * 0.35;
+    canvas.save();
+    canvas.translate(cx + w * 0.20, h * 0.54);
+    canvas.rotate(wandAngle);
+    canvas.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-3, -34, 6, 36), const Radius.circular(3)), Paint()..color = const Color(0xFF4A148C));
+    canvas.drawCircle(const Offset(0, -37), 8 + wave.abs() * 2, Paint()..color = const Color(0xFFFFEA00));
+    canvas.drawCircle(const Offset(0, -37), 4, Paint()..color = Colors.white);
+    canvas.restore();
+
+    // Uçuşan Sihir Parıltıları
+    for (int i = 0; i < 3; i++) {
+      final a = danceProgress * 2 * math.pi + i * 2.1;
+      final px = cx + math.cos(a) * w * 0.31;
+      final py = h * 0.34 + math.sin(a * 2) * h * 0.08;
+      canvas.drawCircle(Offset(px, py), 3.5, Paint()..color = const Color(0xFFFFEB3B).withAlpha(200));
+    }
+
+    // Kafa ve Yüz
+    canvas.drawCircle(Offset(cx, h * 0.35), w * 0.15, skinPaint);
+    _drawPixarEyes(canvas, cx, h * 0.34, 6.5, isWinking);
+    _drawHappyMouth(canvas, cx, h * 0.40, w * 0.12);
+
+    // Sivri Büyücü Şapkası
+    final hatBrim = Rect.fromCenter(center: Offset(cx, h * 0.24), width: w * 0.42, height: h * 0.06);
+    canvas.drawOval(hatBrim, Paint()..color = const Color(0xFF4A148C));
+    final hatCone = Path()
+      ..moveTo(cx - w * 0.14, h * 0.23)
+      ..lineTo(cx + wave * 4, h * 0.04)
+      ..lineTo(cx + w * 0.14, h * 0.23)
+      ..close();
+    canvas.drawPath(hatCone, Paint()..color = const Color(0xFF6A1B9A));
+    canvas.drawRect(Rect.fromCenter(center: Offset(cx, h * 0.21), width: w * 0.26, height: 5), trimPaint);
+  }
+
+  /// 2. GİZLİ DEDEKTİF (Trençkot, şapka ve sağa-sola tarayan büyüteç)
+  void _drawDedektif(Canvas canvas, double cx, double w, double h) {
+    final scan = math.sin(danceProgress * 2 * math.pi);
+    final coatPaint = Paint()..color = const Color(0xFFD7A86E);
+    final darkCoat = Paint()..color = const Color(0xFF8D6E63);
+    final skinPaint = Paint()..color = const Color(0xFFFFCC80);
+
+    // Bacaklar
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(cx - w * 0.11, h * 0.72, w * 0.08, h * 0.16), const Radius.circular(6)), darkCoat);
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(cx + w * 0.03, h * 0.72, w * 0.08, h * 0.16), const Radius.circular(6)), darkCoat);
+
+    // Trençkot Gövde + Yaka
+    _drawAnimatedArms(canvas, cx: cx, w: w, h: h, shoulderY: h * 0.47, offsetX: w * 0.17, sleeveColor: const Color(0xFFD7A86E), handColor: const Color(0xFFFFCC80));
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(cx, h * 0.58), width: w * 0.34, height: h * 0.30), const Radius.circular(14)), coatPaint);
+    canvas.drawRect(Rect.fromCenter(center: Offset(cx, h * 0.58), width: w * 0.34, height: 6), darkCoat);
+
+    // Kafa ve Dedektif Şapkası
+    canvas.drawCircle(Offset(cx, h * 0.33), w * 0.15, skinPaint);
+    _drawPixarEyes(canvas, cx + scan * 2, h * 0.32, 6.5, isWinking);
+    _drawHappyMouth(canvas, cx, h * 0.39, w * 0.10);
+
+    // Fedora Şapka
+    canvas.drawOval(Rect.fromCenter(center: Offset(cx, h * 0.22), width: w * 0.40, height: h * 0.055), darkCoat);
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(cx, h * 0.17), width: w * 0.26, height: h * 0.10), const Radius.circular(8)), Paint()..color = const Color(0xFFA1887F));
+    canvas.drawRect(Rect.fromCenter(center: Offset(cx, h * 0.20), width: w * 0.26, height: 4), Paint()..color = const Color(0xFFE65100));
+
+    // Hareketli Büyüteç
+    final magX = cx + scan * w * 0.18 + w * 0.08;
+    final magY = h * 0.52 + math.cos(danceProgress * 2 * math.pi) * 6;
+    canvas.drawLine(Offset(cx + w * 0.14, h * 0.60), Offset(magX, magY), Paint()..color = const Color(0xFF4E342E)..strokeWidth = 6..strokeCap = StrokeCap.round);
+    canvas.drawCircle(Offset(magX, magY), 14, Paint()..color = const Color(0xFF80DEEA).withAlpha(170));
+    canvas.drawCircle(Offset(magX, magY), 14, Paint()..color = const Color(0xFF37474F)..style = PaintingStyle.stroke..strokeWidth = 4);
+  }
+
+  /// 3. USTA ŞEF (Kabarık aşçı şapkası, kırmızı fular ve çırpma teli)
+  void _drawUstaSef(Canvas canvas, double cx, double w, double h) {
+    final stir = math.sin(danceProgress * 2 * math.pi);
+    final whitePaint = Paint()..color = Colors.white;
+    final coatBorder = Paint()..color = const Color(0xFFE0E0E0)..style = PaintingStyle.stroke..strokeWidth = 2;
+    final skinPaint = Paint()..color = const Color(0xFFFFCC80);
+
+    // Pantolon
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(cx - w * 0.11, h * 0.72, w * 0.08, h * 0.16), const Radius.circular(6)), Paint()..color = const Color(0xFF37474F));
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(cx + w * 0.03, h * 0.72, w * 0.08, h * 0.16), const Radius.circular(6)), Paint()..color = const Color(0xFF37474F));
+
+    // Beyaz Aşçı Ceketi + Düğmeler
+    _drawAnimatedArms(canvas, cx: cx, w: w, h: h, shoulderY: h * 0.47, offsetX: w * 0.17, sleeveColor: Colors.white, handColor: const Color(0xFFFFCC80));
+    final bodyRect = Rect.fromCenter(center: Offset(cx, h * 0.58), width: w * 0.34, height: h * 0.28);
+    canvas.drawRRect(RRect.fromRectAndRadius(bodyRect, const Radius.circular(14)), whitePaint);
+    canvas.drawRRect(RRect.fromRectAndRadius(bodyRect, const Radius.circular(14)), coatBorder);
+    canvas.drawCircle(Offset(cx - 5, h * 0.54), 3, Paint()..color = const Color(0xFFE64A19));
+    canvas.drawCircle(Offset(cx + 5, h * 0.54), 3, Paint()..color = const Color(0xFFE64A19));
+    canvas.drawCircle(Offset(cx - 5, h * 0.62), 3, Paint()..color = const Color(0xFFE64A19));
+    canvas.drawCircle(Offset(cx + 5, h * 0.62), 3, Paint()..color = const Color(0xFFE64A19));
+
+    // Kırmızı Fular
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(cx, h * 0.45), width: w * 0.20, height: 10), const Radius.circular(5)), Paint()..color = const Color(0xFFE53935));
+
+    // Kafa ve Kabarık Aşçı Şapkası
+    canvas.drawCircle(Offset(cx, h * 0.34), w * 0.145, skinPaint);
+    _drawPixarEyes(canvas, cx, h * 0.33, 6.5, isWinking);
+    _drawHappyMouth(canvas, cx, h * 0.39, w * 0.12);
+
+    canvas.drawCircle(Offset(cx - w * 0.08, h * 0.14), w * 0.09, whitePaint);
+    canvas.drawCircle(Offset(cx + w * 0.08, h * 0.14), w * 0.09, whitePaint);
+    canvas.drawCircle(Offset(cx, h * 0.11), w * 0.11, whitePaint);
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(cx, h * 0.20), width: w * 0.24, height: h * 0.06), const Radius.circular(4)), whitePaint);
+
+    // Sallanan Kaşık / Kepçe
+    canvas.save();
+    canvas.translate(cx + w * 0.21, h * 0.56);
+    canvas.rotate(-0.4 + stir * 0.45);
+    canvas.drawLine(Offset.zero, const Offset(0, -30), Paint()..color = const Color(0xFF90A4AE)..strokeWidth = 5..strokeCap = StrokeCap.round);
+    canvas.drawOval(Rect.fromCenter(center: const Offset(0, -34), width: 14, height: 18), Paint()..color = const Color(0xFFB0BEC5));
+    canvas.restore();
+  }
+
+  /// 4. OKYANUS PERİSİ (Sallanan turkuaz deniz kızı kuyruğu, taç ve baloncuklar)
+  void _drawOkyanusPerisi(Canvas canvas, double cx, double w, double h) {
+    final sway = math.sin(danceProgress * 2 * math.pi);
+    final tailPaint = Paint()..color = const Color(0xFF00ACC1);
+    final finPaint = Paint()..color = const Color(0xFF80DEEA);
+    final skinPaint = Paint()..color = const Color(0xFFFFCC80);
+
+    // Kuyruk Yüzgeci (Sağa-sola dalgalanır)
+    final finX = cx + sway * w * 0.08;
+    final tailPath = Path()
+      ..moveTo(cx - w * 0.12, h * 0.58)
+      ..quadraticBezierTo(cx, h * 0.76, finX, h * 0.84)
+      ..quadraticBezierTo(cx + w * 0.06, h * 0.72, cx + w * 0.12, h * 0.58)
+      ..close();
+    canvas.drawPath(tailPath, tailPaint);
+    canvas.drawOval(Rect.fromCenter(center: Offset(finX - 9, h * 0.86), width: 18, height: 11), finPaint);
+    canvas.drawOval(Rect.fromCenter(center: Offset(finX + 9, h * 0.86), width: 18, height: 11), finPaint);
+
+    // Üst Gövde & Mercan Detay
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(cx, h * 0.50), width: w * 0.24, height: h * 0.17), const Radius.circular(12)), Paint()..color = const Color(0xFFFF7043));
+
+    // Saç ve Yüz
+    canvas.drawCircle(Offset(cx, h * 0.34), w * 0.17, Paint()..color = const Color(0xFF00838F));
+    canvas.drawCircle(Offset(cx, h * 0.34), w * 0.14, skinPaint);
+    _drawPixarEyes(canvas, cx, h * 0.33, 6.2, isWinking);
+    _drawHappyMouth(canvas, cx, h * 0.39, w * 0.11);
+
+    // İnci Taç
+    canvas.drawCircle(Offset(cx, h * 0.19), 5, Paint()..color = const Color(0xFFFFF59D));
+    canvas.drawCircle(Offset(cx - 10, h * 0.21), 3.5, Paint()..color = Colors.white);
+    canvas.drawCircle(Offset(cx + 10, h * 0.21), 3.5, Paint()..color = Colors.white);
+
+    // Yükselen Su Baloncukları
+    for (int i = 0; i < 3; i++) {
+      final bProgress = (danceProgress + i * 0.33) % 1.0;
+      final bx = cx + (i.isEven ? -1 : 1) * w * 0.26;
+      final by = h * 0.75 - bProgress * h * 0.5;
+      canvas.drawCircle(Offset(bx, by), 4.5, Paint()..color = const Color(0xFFB2EBF2).withAlpha(180));
+    }
+  }
+
+  /// 5. HIZLI İTFAİYECİ (Kırmızı kask, reflektör çizgili mont ve su hortumu)
+  void _drawItfaiyeci(Canvas canvas, double cx, double w, double h) {
+    final spray = math.sin(danceProgress * 2 * math.pi);
+    final redPaint = Paint()..color = const Color(0xFFD32F2F);
+    final yellowPaint = Paint()..color = const Color(0xFFFFEB3B);
+    final skinPaint = Paint()..color = const Color(0xFFFFCC80);
+
+    // Çizmeler
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(cx - w * 0.11, h * 0.72, w * 0.08, h * 0.16), const Radius.circular(6)), Paint()..color = const Color(0xFF212121));
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(cx + w * 0.03, h * 0.72, w * 0.08, h * 0.16), const Radius.circular(6)), Paint()..color = const Color(0xFF212121));
+
+    // İtfaiye Montu + Sarı Reflektör Şeritler
+    _drawAnimatedArms(canvas, cx: cx, w: w, h: h, shoulderY: h * 0.47, offsetX: w * 0.17, sleeveColor: const Color(0xFFD32F2F), handColor: const Color(0xFFFFEB3B));
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(cx, h * 0.58), width: w * 0.34, height: h * 0.28), const Radius.circular(14)), redPaint);
+    canvas.drawRect(Rect.fromCenter(center: Offset(cx, h * 0.56), width: w * 0.34, height: 6), yellowPaint);
+    canvas.drawRect(Rect.fromCenter(center: Offset(cx, h * 0.65), width: w * 0.34, height: 6), yellowPaint);
+
+    // Kafa ve Kırmızı İtfaiye Kaskı
+    canvas.drawCircle(Offset(cx, h * 0.34), w * 0.14, skinPaint);
+    _drawPixarEyes(canvas, cx, h * 0.33, 6.2, isWinking);
+    _drawHappyMouth(canvas, cx, h * 0.39, w * 0.11);
+
+    canvas.drawArc(Rect.fromCenter(center: Offset(cx, h * 0.26), width: w * 0.32, height: h * 0.20), math.pi, math.pi, true, redPaint);
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(cx, h * 0.26), width: w * 0.36, height: 7), const Radius.circular(4)), redPaint);
+    canvas.drawCircle(Offset(cx, h * 0.20), 6, yellowPaint);
+
+    // Su Hortumu & Püsküren Su Damlaları
+    final nozzleY = h * 0.55 + spray * 5;
+    canvas.drawLine(Offset(cx + w * 0.15, h * 0.60), Offset(cx + w * 0.26, nozzleY), Paint()..color = const Color(0xFF455A64)..strokeWidth = 6..strokeCap = StrokeCap.round);
+    canvas.drawCircle(Offset(cx + w * 0.32, nozzleY - 4), 4, Paint()..color = const Color(0xFF29B6F6));
+    canvas.drawCircle(Offset(cx + w * 0.36, nozzleY + 4), 3, Paint()..color = const Color(0xFF81D4FA));
+  }
+
+  /// 6. BAHAR PERİSİ (Çırpınan kelebek kanatları, çiçek tacı ve yaprak etek)
+  void _drawBaharPerisi(Canvas canvas, double cx, double w, double h) {
+    final flap = math.sin(danceProgress * 4 * math.pi);
+    final wingW = w * (0.16 + flap * 0.04);
+    final wingPaint = Paint()..color = const Color(0xFFF48FB1).withAlpha(200);
+    final dressPaint = Paint()..color = const Color(0xFFE91E63);
+    final skinPaint = Paint()..color = const Color(0xFFFFCC80);
+
+    // Çırpınan Peri Kanatları
+    canvas.drawOval(Rect.fromCenter(center: Offset(cx - w * 0.20, h * 0.48), width: wingW, height: h * 0.24), wingPaint);
+    canvas.drawOval(Rect.fromCenter(center: Offset(cx + w * 0.20, h * 0.48), width: wingW, height: h * 0.24), wingPaint);
+
+    // Çiçek Etek
+    _drawAnimatedArms(canvas, cx: cx, w: w, h: h, shoulderY: h * 0.46, offsetX: w * 0.13, sleeveColor: const Color(0xFFFFCC80), handColor: const Color(0xFFFFCC80), armWidthFactor: 0.065, armHeightFactor: 0.15);
+    final skirt = Path()
+      ..moveTo(cx - w * 0.12, h * 0.45)
+      ..lineTo(cx + w * 0.12, h * 0.45)
+      ..lineTo(cx + w * 0.22, h * 0.74)
+      ..lineTo(cx - w * 0.22, h * 0.74)
+      ..close();
+    canvas.drawPath(skirt, dressPaint);
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(cx - w * 0.08, h * 0.73, w * 0.05, h * 0.13), const Radius.circular(4)), skinPaint);
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(cx + w * 0.03, h * 0.73, w * 0.05, h * 0.13), const Radius.circular(4)), skinPaint);
+
+    // Yüz ve Çiçek Tacı
+    canvas.drawCircle(Offset(cx, h * 0.34), w * 0.14, skinPaint);
+    _drawPixarEyes(canvas, cx, h * 0.33, 6.2, isWinking);
+    _drawHappyMouth(canvas, cx, h * 0.39, w * 0.11);
+
+    for (int i = -1; i <= 1; i++) {
+      canvas.drawCircle(Offset(cx + i * 11.0, h * 0.21), 6, Paint()..color = const Color(0xFFFF80AB));
+      canvas.drawCircle(Offset(cx + i * 11.0, h * 0.21), 2.5, Paint()..color = const Color(0xFFFFEB3B));
+    }
+  }
+
+  /// 7. SEVİMLİ CANAVAR (Tombul mor gövde, zıplayan antenler ve neşeli dişler)
+  void _drawSevimliCanavar(Canvas canvas, double cx, double w, double h) {
+    final chomp = math.sin(danceProgress * 4 * math.pi).abs();
+    final furPaint = Paint()..color = const Color(0xFF7E57C2);
+    final bellyPaint = Paint()..color = const Color(0xFFB39DDB);
+
+    // Tombul Ayaklar
+    canvas.drawOval(Rect.fromCenter(center: Offset(cx - w * 0.11, h * 0.82), width: w * 0.14, height: h * 0.09), Paint()..color = const Color(0xFF512DA8));
+    canvas.drawOval(Rect.fromCenter(center: Offset(cx + w * 0.11, h * 0.82), width: w * 0.14, height: h * 0.09), Paint()..color = const Color(0xFF512DA8));
+
+    // Yuvarlak Canavar Gövdesi
+    _drawAnimatedArms(canvas, cx: cx, w: w, h: h, shoulderY: h * 0.46, offsetX: w * 0.21, sleeveColor: const Color(0xFF7E57C2), handColor: const Color(0xFF00E676), armWidthFactor: 0.095, armHeightFactor: 0.17, swingAmplitude: 0.45);
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(cx, h * 0.52), width: w * 0.44, height: h * 0.56), const Radius.circular(36)), furPaint);
+    canvas.drawOval(Rect.fromCenter(center: Offset(cx, h * 0.62), width: w * 0.28, height: h * 0.26), bellyPaint);
+
+    // Zıplayan Antenler / Boynuzlar
+    final antY = h * 0.17 - chomp * 5;
+    canvas.drawLine(Offset(cx - w * 0.10, h * 0.26), Offset(cx - w * 0.14, antY), Paint()..color = const Color(0xFF512DA8)..strokeWidth = 5..strokeCap = StrokeCap.round);
+    canvas.drawLine(Offset(cx + w * 0.10, h * 0.26), Offset(cx + w * 0.14, antY), Paint()..color = const Color(0xFF512DA8)..strokeWidth = 5..strokeCap = StrokeCap.round);
+    canvas.drawCircle(Offset(cx - w * 0.14, antY), 6, Paint()..color = const Color(0xFF00E676));
+    canvas.drawCircle(Offset(cx + w * 0.14, antY), 6, Paint()..color = const Color(0xFF00E676));
+
+    // Gözler ve Dişli Gülümseme
+    _drawPixarEyes(canvas, cx, h * 0.37, 7.5, isWinking);
+    final mouthH = 12 + chomp * 8;
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(cx, h * 0.47), width: w * 0.20, height: mouthH), const Radius.circular(8)), Paint()..color = const Color(0xFF311B92));
+    canvas.drawCircle(Offset(cx - 7, h * 0.47 - mouthH * 0.35), 3, Paint()..color = Colors.white);
+    canvas.drawCircle(Offset(cx + 7, h * 0.47 - mouthH * 0.35), 3, Paint()..color = Colors.white);
+  }
+
+  /// 8. RİTİM MÜHENDİSİ (Sarı baret, tulum, dönen dişli ve sallanan anahtar)
+  void _drawMuhendis(Canvas canvas, double cx, double w, double h) {
+    final spin = danceProgress * 2 * math.pi;
+    final overallPaint = Paint()..color = const Color(0xFF1E88E5);
+    final hatPaint = Paint()..color = const Color(0xFFFFCA28);
+    final skinPaint = Paint()..color = const Color(0xFFFFCC80);
+
+    // Tulum & Bacaklar
+    _drawAnimatedArms(canvas, cx: cx, w: w, h: h, shoulderY: h * 0.47, offsetX: w * 0.17, sleeveColor: const Color(0xFFFFB300), handColor: const Color(0xFFFFCC80));
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(cx - w * 0.11, h * 0.72, w * 0.08, h * 0.16), const Radius.circular(6)), overallPaint);
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(cx + w * 0.03, h * 0.72, w * 0.08, h * 0.16), const Radius.circular(6)), overallPaint);
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(cx, h * 0.58), width: w * 0.34, height: h * 0.28), const Radius.circular(14)), Paint()..color = const Color(0xFFFFB300));
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(cx, h * 0.61), width: w * 0.26, height: h * 0.22), const Radius.circular(10)), overallPaint);
+
+    // Göğüste Dönen Dişli Çark
+    canvas.save();
+    canvas.translate(cx, h * 0.60);
+    canvas.rotate(spin);
+    canvas.drawCircle(Offset.zero, 10, Paint()..color = const Color(0xFFFFEE58));
+    for (int i = 0; i < 6; i++) {
+      canvas.rotate(math.pi / 3);
+      canvas.drawRect(const Rect.fromLTWH(-2, -13, 4, 5), Paint()..color = const Color(0xFFFFEE58));
+    }
+    canvas.drawCircle(Offset.zero, 4, overallPaint);
+    canvas.restore();
+
+    // Kafa ve Sarı Baret
+    canvas.drawCircle(Offset(cx, h * 0.34), w * 0.14, skinPaint);
+    _drawPixarEyes(canvas, cx, h * 0.33, 6.2, isWinking);
+    _drawHappyMouth(canvas, cx, h * 0.39, w * 0.11);
+    canvas.drawArc(Rect.fromCenter(center: Offset(cx, h * 0.26), width: w * 0.32, height: h * 0.19), math.pi, math.pi, true, hatPaint);
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(cx, h * 0.26), width: w * 0.36, height: 6), const Radius.circular(3)), hatPaint);
+  }
+
+  /// 9. BİLGE BAYKUŞ (Kanat çırpan kahverengi baykuş, gaga ve büyük altın gözler)
+  void _drawBilgeBaykus(Canvas canvas, double cx, double w, double h) {
+    final flap = math.sin(danceProgress * 4 * math.pi);
+    final brownPaint = Paint()..color = const Color(0xFF6D4C41);
+    final chestPaint = Paint()..color = const Color(0xFFD7CCC8);
+
+    // Çırpılan Kanatlar
+    canvas.save();
+    canvas.translate(cx - w * 0.18, h * 0.52);
+    canvas.rotate(-0.35 + flap * 0.35);
+    canvas.drawOval(Rect.fromCenter(center: const Offset(-6, 12), width: w * 0.14, height: h * 0.24), brownPaint);
+    canvas.restore();
+    canvas.save();
+    canvas.translate(cx + w * 0.18, h * 0.52);
+    canvas.rotate(0.35 - flap * 0.35);
+    canvas.drawOval(Rect.fromCenter(center: const Offset(6, 12), width: w * 0.14, height: h * 0.24), brownPaint);
+    canvas.restore();
+
+    // Baykuş Gövde & Karın
+    canvas.drawOval(Rect.fromCenter(center: Offset(cx, h * 0.52), width: w * 0.38, height: h * 0.48), brownPaint);
+    canvas.drawOval(Rect.fromCenter(center: Offset(cx, h * 0.58), width: w * 0.24, height: h * 0.28), chestPaint);
+
+    // Kulak Tüyleri
+    final leftEar = Path()..moveTo(cx - w * 0.14, h * 0.32)..lineTo(cx - w * 0.19, h * 0.20)..lineTo(cx - w * 0.06, h * 0.28)..close();
+    final rightEar = Path()..moveTo(cx + w * 0.14, h * 0.32)..lineTo(cx + w * 0.19, h * 0.20)..lineTo(cx + w * 0.06, h * 0.28)..close();
+    canvas.drawPath(leftEar, brownPaint);
+    canvas.drawPath(rightEar, brownPaint);
+
+    // Göz Halkaları & Gaga
+    canvas.drawCircle(Offset(cx - 12, h * 0.36), 12, Paint()..color = const Color(0xFFFFECB3));
+    canvas.drawCircle(Offset(cx + 12, h * 0.36), 12, Paint()..color = const Color(0xFFFFECB3));
+    _drawPixarEyes(canvas, cx, h * 0.36, 7.0, isWinking);
+    final beak = Path()..moveTo(cx - 6, h * 0.41)..lineTo(cx + 6, h * 0.41)..lineTo(cx, h * 0.47)..close();
+    canvas.drawPath(beak, Paint()..color = const Color(0xFFFFB300));
+  }
+
+  /// 10. CESUR ASLAN (Altın yele halkası, yuvarlak kulaklar ve sallanan kuyruk)
+  void _drawCesurAslan(Canvas canvas, double cx, double w, double h) {
+    final roar = math.sin(danceProgress * 4 * math.pi);
+    final manePaint = Paint()..color = const Color(0xFFE65100);
+    final furPaint = Paint()..color = const Color(0xFFFFB74D);
+
+    // Sallanan Kuyruk
+    final tailPath = Path()
+      ..moveTo(cx + w * 0.15, h * 0.68)
+      ..quadraticBezierTo(cx + w * 0.30, h * 0.62 + roar * 10, cx + w * 0.33, h * 0.48 + roar * 10);
+    canvas.drawPath(tailPath, Paint()..color = const Color(0xFFFFB74D)..style = PaintingStyle.stroke..strokeWidth = 5..strokeCap = StrokeCap.round);
+    canvas.drawCircle(Offset(cx + w * 0.33, h * 0.48 + roar * 10), 6, manePaint);
+
+    // Gövde & Bacaklar
+    _drawAnimatedArms(canvas, cx: cx, w: w, h: h, shoulderY: h * 0.47, offsetX: w * 0.16, sleeveColor: const Color(0xFFFFB74D), handColor: const Color(0xFFE65100));
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(cx - w * 0.11, h * 0.72, w * 0.08, h * 0.15), const Radius.circular(6)), furPaint);
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(cx + w * 0.03, h * 0.72, w * 0.08, h * 0.15), const Radius.circular(6)), furPaint);
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(cx, h * 0.58), width: w * 0.32, height: h * 0.26), const Radius.circular(18)), furPaint);
+
+    // Kabarık Yele
+    canvas.save();
+    canvas.translate(cx, h * 0.33);
+    canvas.rotate(roar * 0.08);
+    for (int i = 0; i < 10; i++) {
+      final a = (i / 10) * 2 * math.pi;
+      canvas.drawCircle(Offset(math.cos(a) * w * 0.16, math.sin(a) * w * 0.16), w * 0.075, manePaint);
+    }
+    canvas.restore();
+
+    // Aslan Yüzü & Kulaklar
+    canvas.drawCircle(Offset(cx - w * 0.11, h * 0.21), 7, furPaint);
+    canvas.drawCircle(Offset(cx + w * 0.11, h * 0.21), 7, furPaint);
+    canvas.drawCircle(Offset(cx, h * 0.33), w * 0.14, furPaint);
+    _drawPixarEyes(canvas, cx, h * 0.31, 6.2, isWinking);
+    canvas.drawOval(Rect.fromCenter(center: Offset(cx, h * 0.36), width: 10, height: 7), Paint()..color = const Color(0xFF5D4037));
+    _drawHappyMouth(canvas, cx, h * 0.40, w * 0.11);
+  }
+
+  /// 11. RÜZGAR PİLOTU (Pilot gözlüğü, uçuşan atkı ve uçak kanatları)
+  void _drawRuzgarPilotu(Canvas canvas, double cx, double w, double h) {
+    final bank = math.sin(danceProgress * 2 * math.pi);
+    final jacketPaint = Paint()..color = const Color(0xFF1565C0);
+    final wingPaint = Paint()..color = const Color(0xFF90CAF9);
+    final skinPaint = Paint()..color = const Color(0xFFFFCC80);
+
+    // İki Yana Açık Uçuş Kanatları
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(cx, h * 0.56), width: w * 0.72, height: h * 0.08), const Radius.circular(8)), wingPaint);
+
+    // Bacaklar & Pilot Ceketi
+    _drawAnimatedArms(canvas, cx: cx, w: w, h: h, shoulderY: h * 0.47, offsetX: w * 0.16, sleeveColor: const Color(0xFF1565C0), handColor: const Color(0xFFFFCC80));
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(cx - w * 0.11, h * 0.72, w * 0.08, h * 0.15), const Radius.circular(6)), Paint()..color = const Color(0xFF0D47A1));
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(cx + w * 0.03, h * 0.72, w * 0.08, h * 0.15), const Radius.circular(6)), Paint()..color = const Color(0xFF0D47A1));
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(cx, h * 0.58), width: w * 0.32, height: h * 0.27), const Radius.circular(14)), jacketPaint);
+
+    // Rüzgarda Dalgalanan Beyaz Atkı
+    final scarfPath = Path()
+      ..moveTo(cx + w * 0.06, h * 0.46)
+      ..quadraticBezierTo(cx + w * 0.24, h * 0.42 + bank * 10, cx + w * 0.36, h * 0.48 - bank * 10);
+    canvas.drawPath(scarfPath, Paint()..color = Colors.white..style = PaintingStyle.stroke..strokeWidth = 7..strokeCap = StrokeCap.round);
+
+    // Pilot Kaskı ve Gözlüğü
+    canvas.drawCircle(Offset(cx, h * 0.33), w * 0.15, Paint()..color = const Color(0xFF4E342E));
+    canvas.drawCircle(Offset(cx, h * 0.34), w * 0.13, skinPaint);
+    _drawPixarEyes(canvas, cx, h * 0.34, 6.0, isWinking);
+    _drawHappyMouth(canvas, cx, h * 0.40, w * 0.10);
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(cx - 9, h * 0.25), width: 15, height: 10), const Radius.circular(4)), Paint()..color = const Color(0xFF81D4FA));
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(cx + 9, h * 0.25), width: 15, height: 10), const Radius.circular(4)), Paint()..color = const Color(0xFF81D4FA));
+  }
+
+  /// 12. SAHNE YILDIZI (Neon ceket, yıldız gözlük ve sallanan mikrofon)
+  void _drawSahneYildizi(Canvas canvas, double cx, double w, double h) {
+    final groove = math.sin(danceProgress * 2 * math.pi);
+    final jacketPaint = Paint()..color = const Color(0xFFEC407A);
+    final skinPaint = Paint()..color = const Color(0xFFFFCC80);
+
+    // Sahne Pantolonu
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(cx - w * 0.11, h * 0.72, w * 0.08, h * 0.16), const Radius.circular(6)), Paint()..color = const Color(0xFF6A1B9A));
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(cx + w * 0.03, h * 0.72, w * 0.08, h * 0.16), const Radius.circular(6)), Paint()..color = const Color(0xFF6A1B9A));
+
+    // Neon Ceket + Yıldız Amblem
+    _drawAnimatedArms(canvas, cx: cx, w: w, h: h, shoulderY: h * 0.47, offsetX: w * 0.17, sleeveColor: const Color(0xFFEC407A), handColor: const Color(0xFFFFCC80));
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(cx, h * 0.58), width: w * 0.34, height: h * 0.28), const Radius.circular(14)), jacketPaint);
+    canvas.drawCircle(Offset(cx, h * 0.58), 11, Paint()..color = const Color(0xFFFFEB3B));
+
+    // Kafa ve Renkli Saç
+    canvas.drawCircle(Offset(cx, h * 0.28), w * 0.15, Paint()..color = const Color(0xFF8E24AA));
+    canvas.drawCircle(Offset(cx, h * 0.34), w * 0.14, skinPaint);
+    _drawPixarEyes(canvas, cx, h * 0.33, 6.2, isWinking);
+    _drawHappyMouth(canvas, cx, h * 0.40, w * 0.12);
+
+    // Sahne Mikrofonu (Elinde sallanır)
+    canvas.save();
+    canvas.translate(cx + w * 0.20, h * 0.56);
+    canvas.rotate(-0.4 + groove * 0.35);
+    canvas.drawLine(Offset.zero, const Offset(0, -24), Paint()..color = const Color(0xFF263238)..strokeWidth = 5..strokeCap = StrokeCap.round);
+    canvas.drawCircle(const Offset(0, -28), 7, Paint()..color = const Color(0xFFB0BEC5));
+    canvas.restore();
   }
 
   @override

@@ -6,6 +6,7 @@ import '../services/audio_speech_service.dart';
 import '../services/sound_effects_service.dart';
 import '../models/reward_state.dart';
 import 'subway_surfers_unlock_dialog.dart';
+import 'animated_dancing_character.dart';
 
 /// 🦁 SES CANAVARI: BÜYÜYEN KELİME AVI OYUNU
 /// Orijinal Klinik Artikülasyon Oyunu
@@ -53,7 +54,8 @@ class _SoundMiniGameDialogState extends State<SoundMiniGameDialog>
   int _score = 0;
   int _lives = 3;
   int _collectedCount = 0;
-  final int _targetGoal = 4; // 4 adımda devasa mega avatar olur!
+  final int _targetGoal = 8; // Karakter kazanımı için 8 doğru kelime yemeli!
+  SubwayCharacter? _wonCharacter;
 
   String _lastFeedback = '';
   Color _feedbackColor = Colors.transparent;
@@ -292,14 +294,18 @@ class _SoundMiniGameDialogState extends State<SoundMiniGameDialog>
           _audioService.speakTurkish(orb.word, phoneme: widget.phoneme, mode: 'game');
 
           if (_collectedCount >= _targetGoal) {
-            // 4 DOĞRU YENDİ ➔ KOCA DEV MEGA AVATAR KAZANILDI!
+            // 8 DOĞRU YENDİ ➔ BU SESİN KARAKTERİ KAZANILDI!
+            _wonCharacter = SubwaySurfersUnlockDialog.getCharacterForLevel(
+              widget.stageLevel,
+              phoneme: widget.phoneme,
+            );
             _sfx.playVictoryFanfare();
             setState(() {
               _isGameWon = true;
             });
             _gameTimer?.cancel();
             _audioService.speakTurkish(
-              'Tebrikler! 4 kelimeyi yedin, dev gibi büyüdün ve Efsanevi Avatarı kazandın!',
+              'Tebrikler! 8 kelimeyi başarıyla yedin ve dev gibi büyüdün!',
               phoneme: widget.phoneme,
               mode: 'game',
             );
@@ -1071,10 +1077,11 @@ class _SoundMiniGameDialogState extends State<SoundMiniGameDialog>
 
   /// 🏆 KAZANINCA DİREKT AÇILAN DEV KOCA AVATAR KARTI
   Widget _buildGiantAvatarUnlockScreen() {
-    final char = SubwaySurfersUnlockDialog.getCharacterForLevel(
-      widget.stageLevel,
-      phoneme: widget.phoneme,
-    );
+    final char = _wonCharacter ??
+        SubwaySurfersUnlockDialog.getCharacterForLevel(
+          widget.stageLevel,
+          phoneme: widget.phoneme,
+        );
 
     return Dialog(
       backgroundColor: Colors.transparent,
@@ -1172,9 +1179,12 @@ class _SoundMiniGameDialogState extends State<SoundMiniGameDialog>
                         ],
                       ),
                       alignment: Alignment.center,
-                      child: Text(
-                        char.avatarEmoji,
-                        style: const TextStyle(fontSize: 82),
+                      child: AnimatedDancingCharacter(
+                        characterId: char.id,
+                        size: 115,
+                        isDancing: true,
+                        showPedestal: false,
+                        showShadow: true,
                       ),
                     ),
 

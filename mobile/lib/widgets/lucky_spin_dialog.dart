@@ -151,21 +151,17 @@ class _LuckySpinDialogState extends State<LuckySpinDialog>
 
     final isFree = _rewardState.isDailyFreeSpinAvailable;
     if (!isFree) {
-      if (_rewardState.gems < 25) {
-        _sfx.playPopSound();
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('⚠️ Yetersiz elmas! Tekrar çevirmek için 25 💎 gerekir. Pratik yaparak elmas toplayabilirsin 🎯'),
-            backgroundColor: Color(0xFFD32F2F),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-        return;
-      }
-      _rewardState.spendGemsForSpin(25);
-    } else {
-      _rewardState.recordDailyFreeSpin();
+      _sfx.playPopSound();
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('⏳ Bugünkü şans çarkı hakkını kullandın! Yarın tekrar çevirebilirsin 🎡'),
+          backgroundColor: Color(0xFF455A64),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
     }
+    _rewardState.recordDailyFreeSpin();
 
     _sfx.playPopSound();
     final int targetIndex = _rnd.nextInt(_slices.length);
@@ -392,22 +388,22 @@ class _LuckySpinDialogState extends State<LuckySpinDialog>
                     width: double.infinity,
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: _isSpinning
+                        backgroundColor: (_isSpinning || !isFree)
                             ? Colors.grey
-                            : (isFree ? const Color(0xFFFF9800) : const Color(0xFF00C853)),
+                            : const Color(0xFFFF9800),
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
                         elevation: 4,
                       ),
-                      icon: Text(isFree ? '🎁' : '🎲', style: const TextStyle(fontSize: 20)),
+                      icon: Text(isFree ? '🎁' : '⏳', style: const TextStyle(fontSize: 20)),
                       label: Text(
                         _isSpinning
                             ? 'ÇARK DÖNÜYOR... 💫'
-                            : (isFree ? 'GÜNLÜK ÜCRETSİZ ÇEVİR! ⚡' : '25 💎 İLE TEKRAR ÇEVİR 🎡'),
+                            : (isFree ? 'GÜNLÜK ÜCRETSİZ ÇEVİR! ⚡' : 'BUGÜNKÜ HAKKIN DOLDU (Yarın Gel)'),
                         style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13.5, letterSpacing: 0.5),
                       ),
-                      onPressed: _isSpinning ? null : _spinWheel,
+                      onPressed: (_isSpinning || !isFree) ? null : _spinWheel,
                     ),
                   ),
                 ],

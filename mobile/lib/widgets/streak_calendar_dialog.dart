@@ -148,29 +148,6 @@ class StreakCalendarDialog extends StatelessWidget {
             ),
             const SizedBox(height: 20),
 
-            // Klinik Alışkanlık İpucu
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFE8F5E9),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFF81C784)),
-              ),
-              child: const Row(
-                children: [
-                  Text('🧠', style: TextStyle(fontSize: 22)),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Günde sadece 10 dakika pratik yapmak, dil ve dudak kas hafızasının 3 kat daha kalıcı olmasını sağlar!',
-                      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF1B5E20), height: 1.3),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-
             ElevatedButton(
               style: ElevatedButton.styleFrom(
                 backgroundColor: const Color(0xFFFF9800),

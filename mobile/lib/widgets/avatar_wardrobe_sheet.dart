@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../models/reward_state.dart';
 import '../services/sound_effects_service.dart';
 import 'interactive_avatar_widget.dart';
+import 'animated_dancing_character.dart';
+import 'subway_surfers_unlock_dialog.dart';
 
 class _ShopItem {
   final String id;
@@ -91,16 +93,16 @@ class _AvatarWardrobeSheetState extends State<AvatarWardrobeSheet> {
     _ShopItem(id: 'pet_penguin', category: 'pet', name: 'Neşeli Penguen', emoji: '🐧', gemPrice: 85),
   ];
 
-  final List<_ShopItem> _characters = [
-    _ShopItem(id: 'char_skater_can', category: 'avatar', name: 'Ses Kaşifi', emoji: '👦', gemPrice: 0),
-    _ShopItem(id: 'char_ece', category: 'avatar', name: 'Ritim Kaşifi', emoji: '👧', gemPrice: 0),
-    _ShopItem(id: 'char_robo_b', category: 'avatar', name: 'Ses Robotu', emoji: '🤖', gemPrice: 120),
-    _ShopItem(id: 'char_ninja', category: 'avatar', name: 'Ritim Ninjası', emoji: '🥷', gemPrice: 50),
-    _ShopItem(id: 'char_prenses', category: 'avatar', name: 'Melodi Prensesi', emoji: '👸', gemPrice: 90),
-    _ShopItem(id: 'char_superhero', category: 'avatar', name: 'Süper Konuşmacı', emoji: '🦸', gemPrice: 80),
-    _ShopItem(id: 'char_dino', category: 'avatar', name: 'Neşeli Dino', emoji: '🦖', gemPrice: 110),
-    _ShopItem(id: 'char_astro', category: 'avatar', name: 'Uzay Kaşifi', emoji: '🧑‍🚀', gemPrice: 100),
-  ];
+  List<_ShopItem> get _characters => [
+        for (int i = 0; i < kSubwayCharacters.length; i++)
+          _ShopItem(
+            id: kSubwayCharacters[i].id,
+            category: 'avatar',
+            name: kSubwayCharacters[i].name,
+            emoji: kSubwayCharacters[i].avatarEmoji,
+            gemPrice: i == 0 ? 0 : 40 + (i * 10),
+          ),
+      ];
 
   @override
   Widget build(BuildContext context) {
@@ -421,7 +423,23 @@ class _AvatarWardrobeSheetState extends State<AvatarWardrobeSheet> {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Text(item.emoji, style: const TextStyle(fontSize: 32)),
+                            if (item.category == 'avatar')
+                              SizedBox(
+                                width: 54,
+                                height: 54,
+                                child: FittedBox(
+                                  fit: BoxFit.contain,
+                                  child: AnimatedDancingCharacter(
+                                    characterId: item.id,
+                                    size: 100,
+                                    isDancing: true,
+                                    showPedestal: false,
+                                    showShadow: false,
+                                  ),
+                                ),
+                              )
+                            else
+                              Text(item.emoji, style: const TextStyle(fontSize: 32)),
                             const SizedBox(height: 4),
                             Text(
                               item.name,

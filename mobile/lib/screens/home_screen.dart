@@ -879,7 +879,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       Text('🦜', style: TextStyle(fontSize: 18)),
                       SizedBox(width: 5),
                       Text(
-                        'Ses Yolunda',
+                        'Ses Yolunda Eğlence',
                         style: TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.w900,
@@ -1009,7 +1009,12 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                           Text(_rewardState.activeAvatar, style: const TextStyle(fontSize: 16)),
                           const SizedBox(width: 5),
                           Text(
-                            _rewardState.studentName,
+                            (_therapistState.isLoggedIn &&
+                                    (_rewardState.studentName.trim().isEmpty ||
+                                        _rewardState.studentName.trim().toLowerCase() ==
+                                            _therapistState.email.split('@').first.toLowerCase()))
+                                ? _therapistState.therapistName
+                                : _rewardState.studentName,
                             style: const TextStyle(
                               fontWeight: FontWeight.w900,
                               fontSize: 12.5,

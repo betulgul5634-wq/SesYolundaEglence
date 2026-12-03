@@ -62,7 +62,7 @@ class _OwlRiddleGameDialogState extends State<OwlRiddleGameDialog> {
     // B
     _RiddleItem(
       phoneme: 'B',
-      riddle: 'Suda yüzer, pulları vardır, hiç konuşmaz. Bu kimdir?',
+      riddle: 'Suda yüzer, pulları ve yüzgeçleri vardır. Bu kimdir?',
       answer: 'Balık',
       answerEmoji: '🐟',
       options: [
@@ -246,7 +246,7 @@ class _OwlRiddleGameDialogState extends State<OwlRiddleGameDialog> {
     // Z
     _RiddleItem(
       phoneme: 'Z',
-      riddle: 'Siyah beyaz çizgili pijaması varmış gibi görünen at hangisidir?',
+      riddle: 'Siyah beyaz çizgili pijaması varmış gibi görünen hayvan hangisidir?',
       answer: 'Zebra',
       answerEmoji: '🦓',
       options: [
@@ -684,7 +684,14 @@ class _OwlRiddleGameDialogState extends State<OwlRiddleGameDialog> {
                         ),
                         child: Column(
                           children: [
-                            Text(e, style: const TextStyle(fontSize: 34)),
+                            if (w == 'Nar')
+                              const _PomegranateIcon(size: 38)
+                            else if (w == 'Masa')
+                              const _TableIcon(size: 38)
+                            else if (w == 'Halı')
+                              const _RugIcon(size: 38)
+                            else
+                              Text(e, style: const TextStyle(fontSize: 34)),
                             const SizedBox(height: 6),
                             Text(w, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
                           ],
@@ -728,4 +735,165 @@ class _OwlRiddleGameDialogState extends State<OwlRiddleGameDialog> {
       ),
     );
   }
+}
+
+class _PomegranateIcon extends StatelessWidget {
+  final double size;
+  const _PomegranateIcon({this.size = 38});
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: Size(size, size),
+      painter: _PomegranatePainter(),
+    );
+  }
+}
+
+class _PomegranatePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final cx = w / 2;
+
+    // Taç (nar tepesi)
+    final crown = Path()
+      ..moveTo(cx - w * 0.16, h * 0.24)
+      ..lineTo(cx - w * 0.14, h * 0.08)
+      ..lineTo(cx - w * 0.05, h * 0.16)
+      ..lineTo(cx, h * 0.06)
+      ..lineTo(cx + w * 0.05, h * 0.16)
+      ..lineTo(cx + w * 0.14, h * 0.08)
+      ..lineTo(cx + w * 0.16, h * 0.24)
+      ..close();
+    canvas.drawPath(crown, Paint()..color = const Color(0xFFB71C1C));
+
+    // Gövde
+    canvas.drawCircle(
+      Offset(cx, h * 0.57),
+      w * 0.36,
+      Paint()..color = const Color(0xFFD32F2F),
+    );
+    // Parlama
+    canvas.drawCircle(
+      Offset(cx - w * 0.13, h * 0.45),
+      w * 0.08,
+      Paint()..color = Colors.white.withAlpha(90),
+    );
+
+    // Açık kesik pencere + kırmızı nar taneleri
+    canvas.drawCircle(
+      Offset(cx + w * 0.10, h * 0.62),
+      w * 0.16,
+      Paint()..color = const Color(0xFFFFCDD2),
+    );
+    final seedPaint = Paint()..color = const Color(0xFF9B0000);
+    for (final offset in [
+      Offset(cx + w * 0.05, h * 0.57),
+      Offset(cx + w * 0.14, h * 0.56),
+      Offset(cx + w * 0.09, h * 0.64),
+      Offset(cx + w * 0.16, h * 0.65),
+      Offset(cx + w * 0.04, h * 0.66),
+    ]) {
+      canvas.drawCircle(offset, w * 0.036, seedPaint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _TableIcon extends StatelessWidget {
+  final double size;
+  const _TableIcon({this.size = 38});
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: Size(size, size),
+      painter: _TablePainter(),
+    );
+  }
+}
+
+class _TablePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final topPaint = Paint()..color = const Color(0xFFD97706);
+    final legPaint = Paint()..color = const Color(0xFF92400E);
+
+    // Arka 2 ayak
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.22, h * 0.45, w * 0.08, h * 0.38), const Radius.circular(2)), legPaint);
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.70, h * 0.45, w * 0.08, h * 0.38), const Radius.circular(2)), legPaint);
+
+    // Ön 2 ayak
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.14, h * 0.48, w * 0.09, h * 0.42), const Radius.circular(2)), Paint()..color = const Color(0xFFB45309));
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.77, h * 0.48, w * 0.09, h * 0.42), const Radius.circular(2)), Paint()..color = const Color(0xFFB45309));
+
+    // Masa üst tablası (perspektif trapez + kenar kalınlığı)
+    final top = Path()
+      ..moveTo(w * 0.16, h * 0.28)
+      ..lineTo(w * 0.84, h * 0.28)
+      ..lineTo(w * 0.92, h * 0.46)
+      ..lineTo(w * 0.08, h * 0.46)
+      ..close();
+    canvas.drawPath(top, topPaint);
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.08, h * 0.44, w * 0.84, h * 0.08), const Radius.circular(3)), Paint()..color = const Color(0xFFB45309));
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _RugIcon extends StatelessWidget {
+  final double size;
+  const _RugIcon({this.size = 38});
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: Size(size, size),
+      painter: _RugPainter(),
+    );
+  }
+}
+
+class _RugPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    // Püsküller (sol ve sağ)
+    final fringePaint = Paint()..color = const Color(0xFFE2E8F0)..strokeWidth = 2;
+    for (int i = 0; i < 4; i++) {
+      final y = h * (0.34 + i * 0.10);
+      canvas.drawLine(Offset(w * 0.05, y), Offset(w * 0.13, y), fringePaint);
+      canvas.drawLine(Offset(w * 0.87, y), Offset(w * 0.95, y), fringePaint);
+    }
+
+    // Ana halı dikdörtgeni
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.12, h * 0.26, w * 0.76, h * 0.48), const Radius.circular(4)),
+      Paint()..color = const Color(0xFFDC2626),
+    );
+    // İç çerçeve ve desen
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.19, h * 0.33, w * 0.62, h * 0.34), const Radius.circular(2)),
+      Paint()..color = const Color(0xFFF59E0B)..style = PaintingStyle.stroke..strokeWidth = 2,
+    );
+    final diamond = Path()
+      ..moveTo(w * 0.50, h * 0.38)
+      ..lineTo(w * 0.63, h * 0.50)
+      ..lineTo(w * 0.50, h * 0.62)
+      ..lineTo(w * 0.37, h * 0.50)
+      ..close();
+    canvas.drawPath(diamond, Paint()..color = const Color(0xFF1E3A8A));
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

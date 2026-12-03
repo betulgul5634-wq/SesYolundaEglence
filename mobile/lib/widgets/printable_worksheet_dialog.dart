@@ -231,22 +231,25 @@ class _PrintableWorksheetDialogState extends State<PrintableWorksheetDialog> {
                     children: [
                       // Başlık & Öğrenci Bilgisi
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'SES YOLUNDA EĞLENCE • KLİNİK TERAPİ ÖDEVİ',
-                                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Colors.grey[800]),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'Konu: [${stage.phoneme}] Sesi Artikülasyon & Fonoloji Ev Çalışması',
-                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.blueGrey),
-                              ),
-                            ],
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'SES YOLUNDA EĞLENCE • KLİNİK TERAPİ ÖDEVİ',
+                                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: Colors.grey[800]),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Konu: [${stage.phoneme}] Sesi Artikülasyon & Fonoloji Ev Çalışması',
+                                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.blueGrey),
+                                ),
+                              ],
+                            ),
                           ),
+                          const SizedBox(width: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
                             decoration: BoxDecoration(
@@ -470,17 +473,22 @@ class _PrintableWorksheetDialogState extends State<PrintableWorksheetDialog> {
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(color: const Color(0xFFA5D6A7)),
                         ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceAround,
-                          children: const [
-                            _WeeklyDayBox(day: 'Pzt'),
-                            _WeeklyDayBox(day: 'Sal'),
-                            _WeeklyDayBox(day: 'Çar'),
-                            _WeeklyDayBox(day: 'Per'),
-                            _WeeklyDayBox(day: 'Cum'),
-                            _WeeklyDayBox(day: 'Cmt'),
-                            _WeeklyDayBox(day: 'Paz'),
-                          ],
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: Wrap(
+                            alignment: WrapAlignment.center,
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: const [
+                              _WeeklyDayBox(day: 'Pzt'),
+                              _WeeklyDayBox(day: 'Sal'),
+                              _WeeklyDayBox(day: 'Çar'),
+                              _WeeklyDayBox(day: 'Per'),
+                              _WeeklyDayBox(day: 'Cum'),
+                              _WeeklyDayBox(day: 'Cmt'),
+                              _WeeklyDayBox(day: 'Paz'),
+                            ],
+                          ),
                         ),
                       ),
                       const SizedBox(height: 12),

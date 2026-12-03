@@ -1793,33 +1793,36 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        // 3 KPI KARTI (Tamamen dinamik ve gerçek)
-        Row(
-          children: [
-            _buildKpiCard(
-              'Kayıtlı Danışanlar',
-              '${_students.length}',
-              _students.isEmpty ? 'Kayıt Bekleniyor' : 'Aktif Takipte',
-              Icons.people_alt_rounded,
-              const Color(0xFF1E88E5),
-            ),
-            const SizedBox(width: 14),
-            _buildKpiCard(
-              'Tamamlanan Seanslar',
-              '$totalSessions Seans',
-              totalSessions == 0 ? 'Henüz Seans Yok' : 'Gerçekleşen Terapi',
-              Icons.check_circle_rounded,
-              const Color(0xFF5E35B1),
-            ),
-            const SizedBox(width: 14),
-            _buildKpiCard(
-              'Ortalama Başarı',
-              '%$avgAccStr',
-              accCount == 0 ? 'Veri Bekleniyor' : 'Genel Artikülasyon',
-              Icons.auto_graph_rounded,
-              const Color(0xFF2E7D32),
-            ),
-          ],
+        // 3 KPI KARTI (Tamamen dinamik, gerçek ve mobil uyumlu)
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildKpiCard(
+                'Kayıtlı Danışanlar',
+                '${_students.length}',
+                _students.isEmpty ? 'Kayıt Bekleniyor' : 'Aktif Takipte',
+                Icons.people_alt_rounded,
+                const Color(0xFF1E88E5),
+              ),
+              const SizedBox(width: 8),
+              _buildKpiCard(
+                'Tamamlanan Seanslar',
+                '$totalSessions Seans',
+                totalSessions == 0 ? 'Henüz Seans Yok' : 'Gerçekleşen Terapi',
+                Icons.check_circle_rounded,
+                const Color(0xFF5E35B1),
+              ),
+              const SizedBox(width: 8),
+              _buildKpiCard(
+                'Ortalama Başarı',
+                '%$avgAccStr',
+                accCount == 0 ? 'Veri Bekleniyor' : 'Genel Artikülasyon',
+                Icons.auto_graph_rounded,
+                const Color(0xFF2E7D32),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 24),
 
@@ -1960,26 +1963,44 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
   Widget _buildKpiCard(String title, String val, String sub, IconData icon, Color col) {
     return Expanded(
       child: Container(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(18),
           border: Border.all(color: const Color(0xFFE2E8F0)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF64748B))),
-                Icon(icon, size: 20, color: col),
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF64748B), height: 1.2),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                Icon(icon, size: 18, color: col),
               ],
             ),
             const SizedBox(height: 8),
-            Text(val, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFF0F172A))),
-            const SizedBox(height: 2),
-            Text(sub, style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: col)),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(val, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: Color(0xFF0F172A))),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              sub,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: col, height: 1.2),
+            ),
           ],
         ),
       ),
@@ -2137,19 +2158,23 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
                 ),
               )
             : Expanded(
-                child: GridView.builder(
-                  padding: const EdgeInsets.all(24),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 3,
-                    crossAxisSpacing: 16,
-                    mainAxisSpacing: 16,
-                    childAspectRatio: 1.35,
-                  ),
-                  itemCount: filtered.length,
-                  itemBuilder: (ctx, i) {
+                child: LayoutBuilder(
+                  builder: (ctx, constraints) {
+                    final maxW = constraints.maxWidth;
+                    final int cols = maxW < 560 ? 1 : (maxW < 900 ? 2 : 3);
+                    return GridView.builder(
+                      padding: EdgeInsets.all(maxW < 560 ? 14 : 24),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: cols,
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 12,
+                        mainAxisExtent: maxW < 560 ? 185 : 210,
+                      ),
+                      itemCount: filtered.length,
+                      itemBuilder: (ctx, i) {
                     final std = filtered[i];
                     return Container(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
@@ -2194,10 +2219,10 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(std['name'], style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
+                        Text(std['name'], maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14)),
                         Text('Yaş: ${std['age']} • ${std['diagnosis']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, color: Colors.grey)),
                         const SizedBox(height: 2),
-                        Text('Hedef: ${std['target_phonemes']}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF1E88E5))),
+                        Text('Hedef: ${std['target_phonemes']}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF1E88E5))),
                       ],
                     ),
                     Row(
@@ -2206,12 +2231,12 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
                           child: OutlinedButton.icon(
                             onPressed: () => _showStudentCodeDialog(std),
                             icon: const Icon(Icons.vpn_key_rounded, size: 14),
-                            label: const Text('Kodu Gör', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                            label: const Text('Kodu Gör', maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
                             style: OutlinedButton.styleFrom(
                               foregroundColor: const Color(0xFF2E7D32),
                               side: const BorderSide(color: Color(0xFFA5D6A7)),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                              padding: EdgeInsets.zero,
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                             ),
                           ),
                         ),
@@ -2222,9 +2247,9 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xFF1E88E5),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                              padding: EdgeInsets.zero,
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
                             ),
-                            child: const Text('Raporu Gör', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white)),
+                            child: const Text('Raporu Gör', maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Colors.white)),
                           ),
                         ),
                       ],
@@ -2233,8 +2258,10 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
                 ),
               );
             },
-          ),
-        ),
+          );
+                  },
+                ),
+              ),
       ],
     );
   }
@@ -2860,52 +2887,54 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
               BoxShadow(color: Color(0x08000000), blurRadius: 8, offset: Offset(0, 2)),
             ],
           ),
-          child: Row(
-            children: [
-              const Text('👶 Danışan Seç:', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: Color(0xFF1E293B))),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                const Text('Danışan Seç:', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: Color(0xFF1E293B))),
+                const SizedBox(width: 12),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: _students.map((st) {
                     final isSel = st['id'] == _selectedReportStudentId;
-                    return InkWell(
-                      onTap: () {
-                        setState(() => _selectedReportStudentId = st['id']);
-                        _sfx.playPopSound();
-                      },
-                      borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: isSel ? const Color(0xFF0F766E) : const Color(0xFFF1F5F9),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: isSel ? const Color(0xFF0F766E) : const Color(0xFFCBD5E1),
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(st['avatar'] ?? '👦', style: const TextStyle(fontSize: 14)),
-                            const SizedBox(width: 6),
-                            Text(
-                              st['name'],
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w800,
-                                color: isSel ? Colors.white : const Color(0xFF334155),
-                              ),
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: InkWell(
+                        onTap: () {
+                          setState(() => _selectedReportStudentId = st['id']);
+                          _sfx.playPopSound();
+                        },
+                        borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: isSel ? const Color(0xFF0F766E) : const Color(0xFFF1F5F9),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: isSel ? const Color(0xFF0F766E) : const Color(0xFFCBD5E1),
                             ),
-                          ],
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(st['avatar'] ?? '👦', style: const TextStyle(fontSize: 14)),
+                              const SizedBox(width: 6),
+                              Text(
+                                st['name'],
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w800,
+                                  color: isSel ? Colors.white : const Color(0xFF334155),
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     );
                   }).toList(),
                 ),
-              ),
-              const SizedBox(width: 12),
+                const SizedBox(width: 4),
               // Yazdır / PDF Butonu
               ElevatedButton.icon(
                 onPressed: () => _printFullStudentReport(currentStudent),
@@ -2985,6 +3014,7 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
                 ),
               ),
             ],
+            ),
           ),
         ),
         const SizedBox(height: 18),
@@ -3072,19 +3102,26 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: const Color(0xFFE2E8F0)),
                 ),
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(currentStudent['avatar'] ?? '👦', style: const TextStyle(fontSize: 28)),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(currentStudent['name'], style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: Color(0xFF0F172A))),
-                          Text('Yaş: ${currentStudent['age']} • Klinik Tanı: ${currentStudent['diagnosis']}', style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569), fontWeight: FontWeight.w600)),
-                        ],
-                      ),
+                    Row(
+                      children: [
+                        Text(currentStudent['avatar'] ?? '👦', style: const TextStyle(fontSize: 28)),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(currentStudent['name'], style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: Color(0xFF0F172A))),
+                              const SizedBox(height: 2),
+                              Text('Yaş: ${currentStudent['age']} • Klinik Tanı: ${currentStudent['diagnosis']}', style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569), fontWeight: FontWeight.w600)),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
+                    const SizedBox(height: 10),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
@@ -3099,62 +3136,91 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
               const SizedBox(height: 20),
 
               // Özet Skor Kartları
-              Row(
-                children: [
-                  Expanded(
-                    child: Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF0FDF4),
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: const Color(0xFF86EFAC)),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text('Genel Başarı', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF166534))),
-                              Text('🎯', style: TextStyle(fontSize: 18)),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          Text('%$overallAcc', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Color(0xFF15803D))),
-                          const SizedBox(height: 2),
-                          Text('$totalSuccess / $totalAttempts Doğru Sesletim', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF166534))),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFFBEB),
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: const Color(0xFFFDE68A)),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text('Toplanan Yıldız & Süreklilik', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF92400E))),
-                              Text('🏆', style: TextStyle(fontSize: 18)),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          Text('$stars ⭐', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Color(0xFFB45309))),
-                          const SizedBox(height: 2),
-                          Text('$streak Günlük Çalışma Serisi 🔥', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF92400E))),
-                        ],
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF0FDF4),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: const Color(0xFF86EFAC)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'Genel Başarı',
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF166534)),
+                                  ),
+                                ),
+                                SizedBox(width: 4),
+                                Text('🎯', style: TextStyle(fontSize: 18)),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text('%$overallAcc', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: Color(0xFF15803D))),
+                            ),
+                            const SizedBox(height: 2),
+                            Text('$totalSuccess / $totalAttempts Doğru Sesletim', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Color(0xFF166534))),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFFBEB),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: const Color(0xFFFDE68A)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    'Toplanan Yıldız & Süreklilik',
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold, color: Color(0xFF92400E)),
+                                  ),
+                                ),
+                                SizedBox(width: 4),
+                                Text('🏆', style: TextStyle(fontSize: 18)),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text('$stars ⭐', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: Color(0xFFB45309))),
+                            ),
+                            const SizedBox(height: 2),
+                            Text('$streak Günlük Çalışma Serisi 🔥', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: Color(0xFF92400E))),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 24),
 
@@ -3184,109 +3250,6 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
               ),
               const SizedBox(height: 24),
 
-              // Fonem Bazlı Detaylı Değerlendirme
-              const Text(
-                '🔤 Fonem (Ses) Bazlı Klinik Artikülasyon İlerlemesi:',
-                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFF1E293B)),
-              ),
-              const SizedBox(height: 10),
-              if (stats.isEmpty)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 20),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF8FAFC),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                  ),
-                  child: const Column(
-                    children: [
-                      Text('🌱', style: TextStyle(fontSize: 42)),
-                      SizedBox(height: 12),
-                      Text(
-                        'Henüz Telaffuz & Sesletim Kaydı Bulunmuyor',
-                        style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, color: Color(0xFF1E293B)),
-                      ),
-                      SizedBox(height: 6),
-                      Text(
-                        'Danışan haritadaki sesleri veya kelimeleri mikrofona söyledikçe, kelime içi pozisyon analizleri (Başta, Ortada, Sonda) ve artikülasyon başarı grafikleri anlık olarak burada listelenecektir.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 12, color: Color(0xFF64748B), height: 1.4),
-                      ),
-                    ],
-                  ),
-                )
-              else
-                ...stats.map((s) {
-                final acc = s.accuracyPercentage;
-                final Color barColor = acc >= 80 ? const Color(0xFF16A34A) : (acc >= 60 ? const Color(0xFF0284C7) : const Color(0xFFE11D48));
-
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                  ),
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: barColor.withAlpha(25),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Text(
-                              '/${s.phoneme.toLowerCase()}/ Sesi',
-                              style: TextStyle(fontWeight: FontWeight.w900, color: barColor, fontSize: 13),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              '/${s.phoneme.toLowerCase()}/ Sesi Artikülasyonu',
-                              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: Color(0xFF1E293B)),
-                            ),
-                          ),
-                          Text(
-                            '%$acc',
-                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: barColor),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(6),
-                        child: LinearProgressIndicator(
-                          value: (acc / 100).clamp(0.0, 1.0),
-                          minHeight: 8,
-                          backgroundColor: const Color(0xFFF1F5F9),
-                          valueColor: AlwaysStoppedAnimation<Color>(barColor),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'Toplam: ${s.totalAttempts} deneme (${s.correctAttempts} başarılı)',
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
-                          ),
-                          Text(
-                            'Baş: %${s.initialAccuracy} | Orta: %${s.medialAccuracy} | Son: %${s.finalAccuracy}',
-                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                );
-              }),
-              const SizedBox(height: 20),
-
               // Terapist Klinik Değerlendirmesi
               Container(
                 padding: const EdgeInsets.all(16),
@@ -3299,10 +3262,16 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Icon(Icons.verified_rounded, color: Color(0xFF16A34A), size: 20),
                         SizedBox(width: 8),
-                        Text('Uzman Terapist Klinik Değerlendirmesi & Öneri', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: Color(0xFF166534))),
+                        Expanded(
+                          child: Text(
+                            'Uzman Terapist Klinik Değerlendirmesi & Öneri',
+                            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: Color(0xFF166534)),
+                          ),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 8),

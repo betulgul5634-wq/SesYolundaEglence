@@ -280,19 +280,21 @@ class _MemoryMatchGameDialogState extends State<MemoryMatchGameDialog> {
             ),
             const SizedBox(height: 14),
 
-            // KARTLAR IZGARASI (4 x 2)
-            SizedBox(
-              height: 280,
-              child: GridView.builder(
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: _cards.length,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 4,
-                  crossAxisSpacing: 10,
-                  mainAxisSpacing: 10,
-                  childAspectRatio: 0.85,
-                ),
-                itemBuilder: (ctx, i) {
+            // KARTLAR IZGARASI (Mobilde 2x4, Masaüstünde 4x2)
+            Builder(
+              builder: (ctx) {
+                final isNarrow = MediaQuery.of(ctx).size.width < 520;
+                return GridView.builder(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: _cards.length,
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: isNarrow ? 2 : 4,
+                    crossAxisSpacing: 10,
+                    mainAxisSpacing: 10,
+                    childAspectRatio: isNarrow ? 1.55 : 0.90,
+                  ),
+                  itemBuilder: (ctx, i) {
                   final card = _cards[i];
                   final isOpen = card.isFlipped || card.isMatched;
 
@@ -319,7 +321,7 @@ class _MemoryMatchGameDialogState extends State<MemoryMatchGameDialog> {
                       ),
                       child: isOpen
                           ? Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 4),
+                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
@@ -329,23 +331,18 @@ class _MemoryMatchGameDialogState extends State<MemoryMatchGameDialog> {
                                   ),
                                   const SizedBox(height: 3),
                                   Flexible(
-                                    child: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: SizedBox(
-                                        width: 110,
-                                        child: Text(
-                                          card.word,
-                                          textAlign: TextAlign.center,
-                                          softWrap: true,
-                                          style: TextStyle(
-                                            fontSize: card.word.length > 18 ? 13.5 : 17,
-                                            height: 1.12,
-                                            fontWeight: FontWeight.w900,
-                                            color: card.isMatched
-                                                ? const Color(0xFF2E7D32)
-                                                : const Color(0xFF311B92),
-                                          ),
-                                        ),
+                                    child: Text(
+                                      card.word,
+                                      textAlign: TextAlign.center,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: card.word.length > 18 ? 14 : 18,
+                                        height: 1.15,
+                                        fontWeight: FontWeight.w900,
+                                        color: card.isMatched
+                                            ? const Color(0xFF2E7D32)
+                                            : const Color(0xFF311B92),
                                       ),
                                     ),
                                   ),
@@ -360,7 +357,7 @@ class _MemoryMatchGameDialogState extends State<MemoryMatchGameDialog> {
                                 Text(
                                   widget.phoneme,
                                   style: const TextStyle(
-                                    fontSize: 13,
+                                    fontSize: 16,
                                     fontWeight: FontWeight.w900,
                                     color: Colors.white,
                                   ),
@@ -370,7 +367,8 @@ class _MemoryMatchGameDialogState extends State<MemoryMatchGameDialog> {
                     ),
                   );
                 },
-              ),
+                );
+              },
             ),
             const SizedBox(height: 12),
 

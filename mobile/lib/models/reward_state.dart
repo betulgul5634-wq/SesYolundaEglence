@@ -299,6 +299,9 @@ class RewardState extends ChangeNotifier {
           }
         }
       }
+      if (_lastPracticeDate != null && _lastPracticeDate!.isNotEmpty) {
+        _practicedDates.add(_lastPracticeDate!);
+      }
       _checkStreakContinuity();
       if (storage.containsKey('sye_stars')) {
         _totalStars = int.tryParse(storage['sye_stars'] ?? '') ?? _totalStars;
@@ -445,6 +448,14 @@ class RewardState extends ChangeNotifier {
         }
       }
       _checkDailyQuestsReset();
+      // Eğer gerçek pratik ve harita ilerlemesi sıfırsa eski sahte 80 yıldızı ve önbellek rozetlerini temizle
+      if (totalPracticedAttempts == 0 && completedStagesCount == 0 && _questMiniGamesCount == 0) {
+        if (_totalStars == 80) {
+          _totalStars = 0;
+          storage['sye_stars'] = '0';
+        }
+        _unlockedBadges.clear();
+      }
       // Yıldız sayısı 15'ten azsa eski önbellekten kalan Yıldız Koleksiyoncusu rozetini temizle
       if (_totalStars < 15) {
         _unlockedBadges.remove('yildiz_koleksiyoncusu');
@@ -533,7 +544,7 @@ class RewardState extends ChangeNotifier {
 
   int _gems = 300;             // Mücevherler/Elmaslar
   int _hearts = 5;             // Canlar (Maks: 5)
-  int _streakDays = 1;         // Günlük seri (gün)
+  int _streakDays = 0;         // Günlük seri (gün)
   String? _lastPracticeDate;
   String? _lastSpinDate;
   final Set<String> _practicedDates = {};
@@ -741,7 +752,7 @@ class RewardState extends ChangeNotifier {
     if (_unlockedStickers.length >= 12) set.add('buyuk_album');
     if (_xp >= 150) set.add('lig_sampiyonu');
     if (_xp >= 400) set.add('lig_efsanesi');
-    if (_gems >= 250) set.add('elmas_zengini');
+    if (_gems >= 250 && (_totalStars > 0 || effectivePracticedWords > 0)) set.add('elmas_zengini');
     return set;
   }
 
@@ -760,49 +771,38 @@ class RewardState extends ChangeNotifier {
   Set<String> get unlockedCharacters => _unlockedCharacters;
   Map<String, PhonemeStat> get phonemeStats => _phonemeStats;
 
-  void _checkStreakContinuity() {
-    if (_lastPracticeDate == null || _lastPracticeDate!.isEmpty) return;
-    try {
-      final now = DateTime.now();
-      final lastDate = DateTime.tryParse(_lastPracticeDate!);
-      if (lastDate != null) {
-        final diffDays = DateTime(now.year, now.month, now.day)
-            .difference(DateTime(lastDate.year, lastDate.month, lastDate.day))
-            .inDays;
-        if (diffDays > 1) {
-          _streakDays = 0;
-          _saveToLocalStorage();
-        }
+  int _calculateStreakFromDates() {
+    if (_practicedDates.isEmpty) return 0;
+    final now = DateTime.now();
+    DateTime cursor = DateTime(now.year, now.month, now.day);
+    if (!_practicedDates.contains(_formatDate(cursor))) {
+      cursor = cursor.subtract(const Duration(days: 1));
+      if (!_practicedDates.contains(_formatDate(cursor))) {
+        return 0;
       }
-    } catch (_) {}
+    }
+    int count = 0;
+    while (_practicedDates.contains(_formatDate(cursor))) {
+      count++;
+      cursor = cursor.subtract(const Duration(days: 1));
+    }
+    return count;
+  }
+
+  void _checkStreakContinuity() {
+    final calculated = _calculateStreakFromDates();
+    if (_streakDays != calculated) {
+      _streakDays = calculated;
+      _saveToLocalStorage();
+    }
   }
 
   void recordPracticeToday() {
     final now = DateTime.now();
-    final todayStr = '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')}';
+    final todayStr = _formatDate(now);
     _practicedDates.add(todayStr);
-
-    if (_lastPracticeDate == null || _lastPracticeDate!.isEmpty) {
-      _streakDays = 1;
-      _lastPracticeDate = todayStr;
-    } else if (_lastPracticeDate == todayStr) {
-      if (_streakDays == 0) _streakDays = 1;
-    } else {
-      final lastDate = DateTime.tryParse(_lastPracticeDate!);
-      if (lastDate != null) {
-        final diffDays = DateTime(now.year, now.month, now.day)
-            .difference(DateTime(lastDate.year, lastDate.month, lastDate.day))
-            .inDays;
-        if (diffDays == 1) {
-          _streakDays++;
-        } else {
-          _streakDays = 1;
-        }
-      } else {
-        _streakDays = 1;
-      }
-      _lastPracticeDate = todayStr;
-    }
+    _lastPracticeDate = todayStr;
+    _streakDays = _calculateStreakFromDates();
     _saveToLocalStorage();
     notifyListeners();
   }
@@ -939,7 +939,14 @@ class RewardState extends ChangeNotifier {
     _gems = 50;
     _hearts = 5;
     _streakDays = 0;
+    _lastPracticeDate = null;
     _practicedDates.clear();
+    if (kIsWeb) {
+      try {
+        html.window.localStorage.remove('sye_last_practice_date');
+        html.window.localStorage.remove('sye_practiced_dates');
+      } catch (_) {}
+    }
     _questWordsCount = 0;
     _questMiniGamesCount = 0;
     _questMirrorCount = 0;
@@ -1097,7 +1104,9 @@ class RewardState extends ChangeNotifier {
   void resetAllData() {
     _xp = 0;
     _totalStars = 0;
-    _streakDays = 1;
+    _streakDays = 0;
+    _lastPracticeDate = null;
+    _practicedDates.clear();
     _gems = 150;
     _phonemeStats.clear();
     _stageStars.clear();
