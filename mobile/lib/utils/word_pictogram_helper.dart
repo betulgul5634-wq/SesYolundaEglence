@@ -173,7 +173,7 @@ class WordPictogramHelper {
     'bilardo': '🎱',
     'bilek': '⌚',
     'bilet': '🎟️',
-    'bilezik': '💍',
+    'bilezik': '📿',
     'bilgisayar': '💻',
     'bin': '🔢',
     'bina': '🏢',

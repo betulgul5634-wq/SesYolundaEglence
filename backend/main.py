@@ -715,8 +715,8 @@ async def text_to_speech(
                 rate = "-3%"
                 pitch = "+4Hz"
         else:
-            # Normal kelimelerde canlı, enerjik çocuk terapisti tonu (L sesleri net ve duru)
-            if clean_p in ("j", "h", "l") or "l" in clean_syl or "h" in clean_syl:
+            # Normal kelimelerde canlı, enerjik çocuk terapisti tonu (L ve J sesleri net ve duru)
+            if clean_p in ("j", "h", "l") or "l" in clean_syl or "h" in clean_syl or "j" in clean_syl:
                 rate = "-8%"
                 pitch = "+4Hz"
             else:
@@ -740,7 +740,7 @@ async def text_to_speech(
     else:
         # Normal kelimeler için doğrudan net telaffuz
         speech_text = format_turkish_speech_text(trimmed_text)
-        if clean_p in ("j", "h", "l") or "l" in clean_syl or "h" in clean_syl:
+        if clean_p in ("j", "h", "l") or "l" in clean_syl or "h" in clean_syl or "j" in clean_syl:
             rate = "-8%"
             pitch = "+4Hz"
         else:
@@ -814,6 +814,92 @@ def _get_w2v2_ctc():
                 print("[Wav2Vec2-CTC] XLS-R-300M Turkish CTC phoneme/letter model ready!", flush=True)
     return _w2v2_processor, _w2v2_model
 
+def _trim_silence_16k(audio: np.ndarray) -> np.ndarray:
+    """Remove DC/low-freq room hum (<80Hz) and trim leading/trailing silence with 150ms margins."""
+    if len(audio) == 0:
+        return audio
+    audio = audio - float(np.mean(audio))
+    if len(audio) > 64:
+        try:
+            from scipy.signal import butter, sosfilt
+            sos = butter(2, 80.0 / 8000.0, btype="high", output="sos")
+            audio = sosfilt(sos, audio).astype(np.float32)
+        except Exception:
+            pass
+    if len(audio) <= 9600:  # <= 0.6s
+        return audio
+    win = 320  # 20ms @ 16kHz
+    n_frames = len(audio) // win
+    if n_frames < 5:
+        return audio
+    frames = np.sqrt(np.mean(audio[: n_frames * win].reshape(n_frames, win) ** 2, axis=1))
+    nf = float(np.percentile(frames, 25))
+    pk = float(np.max(frames))
+    thr = max(nf * 1.4, pk * 0.10)
+    active = np.where(frames >= thr)[0]
+    if len(active) == 0:
+        return audio
+    s = max(0, int(active[0]) * win - 3200)
+    e = min(len(audio), (int(active[-1]) + 1) * win + 3200)
+    return audio[s:e] if (e - s) >= 3200 else audio
+
+def _normalize_audio_16k(audio: np.ndarray) -> np.ndarray:
+    """Percentile-based gain normalization so a single mic click/pop never crushes soft child speech."""
+    if len(audio) == 0:
+        return audio
+    ref = float(np.percentile(np.abs(audio), 99.5))
+    if ref > 1e-4:
+        gain = min(0.85 / ref, 15.0)
+        return np.clip(audio * gain, -0.95, 0.95).astype(np.float32)
+    return audio
+
+# Türkçe konuşma terapisinde her hedef ünsüz için çocukların en sık yerine koyduğu (karıştırdığı) sesler
+PHONEME_CONFUSION_PAIRS: dict[str, list[str]] = {
+    "p": ["b", "f", "m", "t"],
+    "b": ["p", "m", "v", "d"],
+    "t": ["d", "k", "s", "ç"],
+    "d": ["t", "g", "n", "z"],
+    "k": ["t", "g", "d"],
+    "g": ["d", "k", "t", "y"],
+    "f": ["p", "v", "s", "t"],
+    "v": ["b", "f", "y"],
+    "s": ["t", "ş", "z", "ç"],
+    "z": ["d", "s", "j", "c"],
+    "ş": ["s", "ç", "t", "j"],
+    "j": ["z", "ş", "c", "d"],
+    "h": ["k", "f", "y"],
+    "ç": ["t", "ş", "c", "s"],
+    "c": ["d", "ç", "j", "z"],
+    "m": ["b", "n", "p"],
+    "n": ["d", "m", "l"],
+    "l": ["y", "n", "r"],
+    "r": ["y", "l", "v"],
+    "y": ["l", "r"],
+}
+
+PHONEME_CLINICAL_HINTS: dict[str, str] = {
+    "p": "Dudaklarını sıkıca birbirine bastır, ses tellerini titreştirmeden havayı 'puf' diye patlat!",
+    "b": "Dudaklarını kapatıp açarken boğazındaki ses tellerini hafifçe titreştir!",
+    "t": "Dilinin ucunu üst dişlerinin arkasına daya, ses tellerini titreştirmeden patlat!",
+    "d": "Dilinin ucunu üst diş arkasına koy ve boğazını titreştirerek yumuşakça patlat!",
+    "k": "Dilinin ucunu aşağıda tut, dilinin arkasını damağına kaldırıp bırak!",
+    "g": "Dilinin arkasını damağına daya ve ses tellerini titreştirerek çıkar!",
+    "f": "Üst dişlerini alt dudağına hafifçe değdir ve aradan hava üfle (dudaklarını kapatma)!",
+    "v": "Üst dişlerini alt dudağına değdirip ses tellerini titreştirerek hava ver!",
+    "s": "Dişlerini yaklaştır, dil ucunu aşağıda tut ve ince bir 'sss' havası üfle!",
+    "z": "Dişlerini yaklaştırıp ince hava üflerken boğazını vızıldat!",
+    "ş": "Dudaklarını hafifçe öne uzat, dilini geriye çekip geniş bir 'şşş' sesi çıkar!",
+    "j": "Dudaklarını öne uzatıp geniş hava verirken ses tellerini titreştir!",
+    "h": "Ağzını hafifçe aç ve boğazından sıcak bir nefes verir gibi 'hhh' de!",
+    "ç": "Dil ucunu damağa dayayıp sertçe 'tş' gibi patlatarak bırak!",
+    "c": "Dil ucunu damağa dayayıp ses tellerini titreştirerek yumuşakça bırak!",
+    "m": "Dudaklarını kapalı tut ve sesi burnundan 'mmm' diye çıkar!",
+    "n": "Dil ucunu üst diş arkasına daya ve sesi burnundan 'nnn' diye akıt!",
+    "l": "Dilinin ucunu üst diş etine daya, hava dilinin yanlarından aksın!",
+    "r": "Dilinin ucunu damağında motor gibi 'pırrr' diye titreştirmeyi dene!",
+    "y": "Dilinin ortasını damağına doğru kaldırıp akıcı şekilde çıkar!",
+}
+
 def _analyze_syllable_with_w2v2_ctc(wav_bytes: bytes, clean_target: str, p_clean: str) -> dict:
     """Pure acoustic Turkish Wav2Vec2-CTC (zero word dictionary) + GOP phoneme probability."""
     try:
@@ -834,6 +920,8 @@ def _analyze_syllable_with_w2v2_ctc(wav_bytes: bytes, clean_target: str, p_clean
         if sr_in != 16000:
             g = gcd(sr_in, 16000)
             audio = resample_poly(audio, 16000 // g, sr_in // g).astype(np.float32)
+        audio = _trim_silence_16k(audio)
+        audio = _normalize_audio_16k(audio)
         audio = np.pad(audio, (3200, 3200), mode="constant")
 
         processor, model = _get_w2v2_ctc()
@@ -856,16 +944,35 @@ def _analyze_syllable_with_w2v2_ctc(wav_bytes: bytes, clean_target: str, p_clean
         c_scores = sorted([(float(probs[:, vocab[c]].max()), c) for c in cons], reverse=True)
         target_prob = float(probs[:, vocab[p_clean]].max()) if p_clean in vocab else 0.0
         top_prob, top_cons = c_scores[0] if c_scores else (0.0, "")
-        print(f"[Wav2Vec2-CTC] Target: '{clean_target}' (/{p_clean}/) -> decoded='{decoded}', P(/{p_clean}/)={target_prob:.3f}, top=/{top_cons}/({top_prob:.3f})", flush=True)
+        conf_list = [c for c in PHONEME_CONFUSION_PAIRS.get(p_clean, []) if c in vocab]
+        conf_scores = sorted([(float(probs[:, vocab[c]].max()), c) for c in conf_list], reverse=True)
+        confused_prob, confused_cons = conf_scores[0] if conf_scores else (0.0, "")
+        # CVC hecelerinde (ör. 'büb', 'püp', 'kak') hem başta hem sonda hedef ünsüz olmalı;
+        # ilk yarıda ikame ses çıkıp sadece sonda hedef ses çıkarsa ('püb' gibi) yakala!
+        if (
+            p_clean in vocab
+            and len(clean_target) == 3
+            and clean_target[0] == p_clean
+            and clean_target[2] == p_clean
+            and len(probs) >= 6
+        ):
+            mid = len(probs) // 2
+            p_start = float(probs[:mid, vocab[p_clean]].max())
+            p_end = float(probs[mid:, vocab[p_clean]].max())
+            if min(p_start, p_end) < 0.25 and confused_prob >= 0.50:
+                target_prob = min(p_start, p_end)
+        print(f"[Wav2Vec2-CTC] Target: '{clean_target}' (/{p_clean}/) -> decoded='{decoded}', P(/{p_clean}/)={target_prob:.3f}, top=/{top_cons}/({top_prob:.3f}), conf=/{confused_cons}/({confused_prob:.3f})", flush=True)
         return {
             "decoded": decoded,
             "target_prob": target_prob,
             "top_consonant": top_cons,
             "top_prob": top_prob,
+            "confused_consonant": confused_cons,
+            "confused_prob": confused_prob,
         }
     except Exception as e:
         print(f"[Wav2Vec2-CTC Error] {e}", flush=True)
-        return {"decoded": "", "target_prob": 0.0, "top_consonant": "", "top_prob": 0.0}
+        return {"decoded": "", "target_prob": 0.0, "top_consonant": "", "top_prob": 0.0, "confused_consonant": "", "confused_prob": 0.0}
 
 def _get_whisper_model():
     global _whisper_model
@@ -892,10 +999,12 @@ def _preload_whisper_bg():
 threading.Thread(target=_preload_whisper_bg, daemon=True).start()
 
 def _build_contrastive_syllable_prompt(clean_target: str, p_clean: str) -> str:
-    """Balanced contrastive Turkish syllable prompt so Whisper hears syllables without bias."""
+    """Balanced contrastive Turkish syllable prompt prioritizing clinically confused pairs."""
     vowels = [c for c in clean_target if c in "aeıioöuü"]
     v = vowels[0] if vowels else "a"
-    consonants = ["p", "b", "t", "d", "k", "g", "f", "v", "s", "z", "ş", "j", "h", "ç", "c", "m", "n", "l", "r", "y"]
+    base_cons = ["p", "b", "t", "d", "k", "g", "f", "v", "s", "z", "ş", "j", "h", "ç", "c", "m", "n", "l", "r", "y"]
+    priority = [c for c in ([p_clean] + PHONEME_CONFUSION_PAIRS.get(p_clean, [])) if c in base_cons]
+    consonants = priority + [c for c in base_cons if c not in priority]
     if len(clean_target) >= 2 and clean_target.startswith(p_clean) and not clean_target.endswith(p_clean):
         items = [f"{c}{v}" for c in consonants]
     elif len(clean_target) >= 2 and clean_target.endswith(p_clean) and not clean_target.startswith(p_clean):
@@ -928,19 +1037,22 @@ def _transcribe_with_whisper(wav_bytes: bytes, clean_target: str, p_clean: str, 
         if sr_in != 16000:
             g = gcd(sr_in, 16000)
             audio = resample_poly(audio, 16000 // g, sr_in // g).astype(np.float32)
+        audio = _trim_silence_16k(audio)
+        audio = _normalize_audio_16k(audio)
         # 0.25s silence padding on both sides prevents short-syllable hallucination
         audio = np.pad(audio, (4000, 4000), mode="constant")
         model = _get_whisper_model()
+        syl_prompt = _build_contrastive_syllable_prompt(clean_target, p_clean) if is_syllable else None
         segs, _ = model.transcribe(
             audio,
             language="tr",
-            beam_size=2,
+            beam_size=5,
             temperature=0.0,
-            repetition_penalty=1.3,
-            no_speech_threshold=0.6,
-            initial_prompt=None,
+            repetition_penalty=1.25,
+            no_speech_threshold=0.70,
+            initial_prompt=syl_prompt,
             max_new_tokens=6 if is_syllable else None,
-            vad_filter=False,
+            vad_filter=not is_syllable,
             condition_on_previous_text=False,
         )
         text = " ".join(s.text.strip() for s in segs).strip().strip(" .,!?;:\"'")
@@ -950,9 +1062,13 @@ def _transcribe_with_whisper(wav_bytes: bytes, clean_target: str, p_clean: str, 
         if is_syllable and (any(bad in lower_txt for bad in bad_phrases) or (lower_txt == "tamam" and p_clean != "t")):
             print(f"[Whisper STT] Filtered hallucination: '{text}'", flush=True)
             return ""
-        # For syllables, keep only the first spoken token (never a comma-separated list)
-        if is_syllable and ("," in text or len(text.split()) > 2):
-            text = re.split(r"[,;\s]+", text)[0].strip(" .,!?;:\"'")
+        # Çocuk duraksayıp ("ııı büb") veya iki kez tekrarlayıp ("büb büb") söylediyse hedef/son anlamlı heceyi al
+        if is_syllable:
+            syl_tokens = [t.strip(" .,!?;:\"'") for t in re.split(r"[,;\s]+", text) if t.strip(" .,!?;:\"'")]
+            if len(syl_tokens) > 1:
+                clean_toks = [(t, re.sub(r'[^\wğüşıöç]', '', t.lower())) for t in syl_tokens]
+                matched_t = next((orig for orig, cl in clean_toks if cl == clean_target), "")
+                text = matched_t if matched_t else syl_tokens[-1]
         print(f"[Whisper STT] Target: '{clean_target}' (syl={is_syllable}) -> '{text}'", flush=True)
         return text
     except Exception as e:
@@ -1104,6 +1220,8 @@ def _is_syllable_phonetic_match(clean_target: str, clean_cand: str, p_clean: str
     if len(clean_target) <= 3 and " " not in clean_target:
         if len(clean_target) == 1:
             return p_clean in clean_cand and len(clean_cand) <= 4
+        if len(clean_target) == 3 and clean_target[0] not in "aeıioöuü" and clean_target[2] not in "aeıioöuü":
+            return clean_cand.startswith(clean_target[0]) and clean_cand.endswith(clean_target[2]) and len(clean_cand) <= 5
         if clean_target.startswith(p_clean):
             return clean_cand.startswith(p_clean) and len(clean_cand) <= 5
         if clean_target.endswith(p_clean):
@@ -1163,7 +1281,7 @@ def _finalize_eval_result(
     # Katmanlı oturum hata oranları (Hedef Başarı %, Yer Değiştirme %, Ort. Akustik Benzerlik %)
     tkey = f"{student_key or 'default'}::{p_clean}"
     st = _phoneme_session_tracker.setdefault(
-        tkey, {"attempts": 0, "correct": 0, "substitutions": 0, "sim_sum": 0.0}
+        tkey, {"attempts": 0, "correct": 0, "substitutions": 0, "sim_sum": 0.0, "sub_counts": {}}
     )
     if res.error_type != "Ses Girişi Yok":
         st["attempts"] += 1
@@ -1171,6 +1289,10 @@ def _finalize_eval_result(
             st["correct"] += 1
         if res.is_substitution:
             st["substitutions"] += 1
+            det_c = re.sub(r'[/ -]', '', (res.detected_phoneme or "").lower()).strip()
+            if det_c and det_c != p_clean:
+                sc = st.setdefault("sub_counts", {})
+                sc[det_c] = sc.get(det_c, 0) + 1
         st["sim_sum"] += float(res.acoustic_similarity_score)
 
     att = max(1, st["attempts"])
@@ -1256,20 +1378,77 @@ def _evaluate_audio_core(
     acoustics = analyze_audio_acoustics(file_bytes) if file_bytes else {"valid": False, "has_voice": False}
     print(f"[evaluate_audio] Target: '{target_text}', Spoken: '{spoken_text}', FileBytes: {len(file_bytes)}, HasVoice: {acoustics.get('has_voice')}, RMS: {acoustics.get('rms', 0):.1f}, Peak: {acoustics.get('peak', 0)}")
 
-    # Kısa hecelerde her zaman Wav2Vec2-CTC GOP olasılığı ölç (0.15sn, 0 halüsinasyon!); tarayıcı metni boşsa decoded metni kullan.
-    # Uzun kelimelerde tarayıcı metni boşsa: Whisper STT!
+    # Kısa hecelerde ve tek kelimelerde her zaman Wav2Vec2-CTC GOP olasılığı ölç (0 halüsinasyon!).
+    # Uzun kelimelerde/cümlelerde tarayıcı metnine körü körüne güvenme; gerçek ses dosyasından Whisper STT çalıştır.
     ctc_result = None
     if file_bytes and len(file_bytes) > 200 and acoustics.get("has_voice"):
-        if is_syllable:
+        if len(clean_target) <= 28:
             ctc_result = _analyze_syllable_with_w2v2_ctc(file_bytes, clean_target, p_clean)
             ctc_holder["res"] = ctc_result
-            if not recognized and ctc_result.get("decoded"):
-                recognized = ctc_result["decoded"]
-        elif not recognized:
+        if is_syllable:
+            ctc_dec = (ctc_result or {}).get("decoded", "")
+            ctc_top = (ctc_result or {}).get("top_consonant", "")
+            ctc_top_prob = (ctc_result or {}).get("top_prob", 0.0)
+            browser_clean = re.sub(r'[^\w\sğüşıöç]', '', recognized.lower()).strip()
+            # Tarayıcı STT anlamsız heceleri ("püp"->"Küp", "büb"->"Tüp") sözlükteki gerçek kelimelere zorlar;
+            # ayrıca tarayıcı son sesi yutup ("But"->"Bu") CTC tam 3 harfi ("buf") yakaladıysa CTC'yi tercih et!
+            ctc_has_more_struct = (len(browser_clean) < len(clean_target) and len(ctc_dec) == len(clean_target) and ctc_dec.startswith(p_clean))
+            if ctc_dec and (not recognized or ctc_has_more_struct or (ctc_top != p_clean and len(ctc_dec) <= 4 and ctc_top_prob >= 0.75 and ctc_top in ctc_dec and browser_clean != clean_target)):
+                recognized = ctc_dec
+        else:
+            browser_clean = re.sub(r'[^\w\sğüşıöç]', '', recognized.lower()).strip()
             whisper_recognized = _transcribe_with_whisper(file_bytes, clean_target, p_clean, False)
-            if whisper_recognized:
+            whisper_clean = re.sub(r'[^\w\sğüşıöç]', '', whisper_recognized.lower()).strip() if whisper_recognized else ""
+            min_ctc_word = 0.35 if p_clean in ("f", "p", "t", "k") else 0.45
+            ctc_confirms_target = (ctc_result is None) or (ctc_result.get("target_prob", 0.0) >= min_ctc_word)
+            ctc_dec_word = (ctc_result or {}).get("decoded", "")
+            _vpair = {"z": "s", "s": "z", "b": "p", "p": "b", "d": "t", "t": "d", "g": "k", "k": "g", "v": "f", "f": "v", "c": "ç", "ç": "c", "j": "ş", "ş": "j"}
+            _phon_pairs = {
+                **{k: [v] for k, v in _vpair.items()},
+                "s": ["z", "ş", "t"],
+                "ş": ["j", "s", "ç"],
+                "r": ["y", "l"],
+                "l": ["y", "r"],
+                "k": ["g", "t"],
+                "g": ["k", "d"],
+                "m": ["n", "b"],
+                "n": ["m", "d"],
+                "y": ["l"],
+            }
+            ctc_voicing_diff = bool(
+                ctc_dec_word
+                and abs(len(ctc_dec_word) - len(clean_target)) <= 1
+                and ctc_dec_word != clean_target
+                and any(
+                    tc != sc and sc in _phon_pairs.get(tc, [])
+                    for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, clean_target, ctc_dec_word).get_opcodes()
+                    if tag == "replace"
+                    for tc, sc in zip(clean_target[i1:i2], ctc_dec_word[j1:j2])
+                )
+            )
+            # Tarayıcı ("Lamba") kelimeyi sözlüğe yuvarlarken hem Whisper ("yamma") hem CTC ("yambah") aynı farklı sesi duyduysa tarayıcıya güvenme
+            both_hear_other = bool(
+                whisper_clean
+                and whisper_clean != clean_target
+                and ctc_dec_word
+                and any(
+                    (c in whisper_clean and c in ctc_dec_word and c not in clean_target)
+                    for c in _phon_pairs.keys()
+                )
+            )
+            if ctc_voicing_diff:
+                recognized = ctc_dec_word
+            elif both_hear_other:
+                recognized = ctc_dec_word if difflib.SequenceMatcher(None, clean_target, ctc_dec_word).ratio() >= difflib.SequenceMatcher(None, clean_target, whisper_clean).ratio() else whisper_recognized
+            elif whisper_clean == clean_target and ctc_confirms_target:
                 recognized = whisper_recognized
-            else:
+            elif browser_clean == clean_target and ctc_confirms_target:
+                pass  # Tarayıcı + akustik doğrulama hedefle uyumlu
+            elif not ctc_confirms_target and ctc_dec_word and len(ctc_dec_word) >= 3 and " " not in clean_target:
+                recognized = ctc_dec_word
+            elif whisper_recognized:
+                recognized = whisper_recognized
+            elif not recognized:
                 try:
                     r = sr.Recognizer()
                     with sr.AudioFile(io.BytesIO(file_bytes)) as source:
@@ -1280,6 +1459,8 @@ def _evaluate_audio_core(
                     print("[AI Backend STT] Google STT kelimeyi sözlükte bulamadı.")
                 except Exception as e:
                     print(f"[AI Backend STT Hatası]: {e}")
+                if not recognized and ctc_result and ctc_result.get("decoded"):
+                    recognized = ctc_result["decoded"]
 
     spoken = recognized.strip()
     clean_spoken = re.sub(r'[^\w\sğüşıöç]', '', spoken.lower()).strip()
@@ -1356,8 +1537,61 @@ def _evaluate_audio_core(
             pass
     all_candidates = [spoken] + [a for a in alt_candidates if a != spoken]
 
+    used_raw_ctc = bool(ctc_result and ctc_result.get("decoded") and not (spoken_text or "").strip())
+    ctc_dec = (ctc_result or {}).get("decoded", "")
+    ctc_conf_cons = (ctc_result or {}).get("confused_consonant", "")
+    ctc_conf_prob = (ctc_result or {}).get("confused_prob", 0.0)
+    ctc_target_prob = (ctc_result or {}).get("target_prob", 0.0)
+    # Çocuğun önceki denemelerinde sık yaptığı ikame sesine karşı adaptif duyarlılık eşiği
+    s_key = f"{(student_name or '').strip().lower() or 'default'}::{p_clean}"
+    prior_subs = _phoneme_session_tracker.get(s_key, {}).get("sub_counts", {})
+    sub_threshold = 0.40 if (ctc_conf_cons and prior_subs.get(ctc_conf_cons, 0) >= 1) else 0.48
+    pos_substitution = bool(
+        ctc_dec
+        and clean_target.startswith(p_clean)
+        and ctc_dec[0] in PHONEME_CONFUSION_PAIRS.get(p_clean, [])
+        and ctc_target_prob < 0.65
+    )
+    voicing_pair_map = {"z": "s", "s": "z", "b": "p", "p": "b", "d": "t", "t": "d", "g": "k", "k": "g", "v": "f", "f": "v", "c": "ç", "ç": "c", "j": "ş", "ş": "j"}
+    phon_twin_map = {**{k: [v] for k, v in voicing_pair_map.items()}, "s": ["z", "ş", "t"], "ş": ["j", "s", "ç"], "r": ["y", "l"], "l": ["y", "r"], "k": ["g", "t"], "g": ["k", "d"], "m": ["n", "b"], "n": ["m", "d"]}
+    matched_twin = next((tw for tw in phon_twin_map.get(p_clean, []) if tw in ctc_dec), "")
+    voicing_ctc_sub = bool(
+        ctc_dec
+        and matched_twin
+        and p_clean not in ctc_dec
+        and ctc_conf_prob >= 0.40
+        and ctc_conf_prob >= ctc_target_prob * 0.90
+    )
+    has_strong_substitution = bool(
+        ctc_result
+        and (
+            (
+                ctc_conf_cons
+                and (ctc_conf_cons not in clean_target or ctc_target_prob < 0.45)
+                and ctc_conf_prob >= sub_threshold
+                and ctc_conf_prob > ctc_target_prob * 1.15
+            )
+            or pos_substitution
+            or voicing_ctc_sub
+        )
+    )
+    if voicing_ctc_sub and not ctc_conf_cons:
+        ctc_conf_cons = matched_twin
+    if pos_substitution and not ctc_conf_cons:
+        ctc_conf_cons = ctc_dec[0]
+    if has_strong_substitution and ctc_dec and len(ctc_dec) <= max(4, len(clean_target) + 2):
+        # 2-of-3 uzlaşı hakemi: CTC ikame şüphesi verdiyse ve tarayıcı hedefi duyduysa Whisper ile doğrula
+        browser_clean_pre = re.sub(r'[^\w\sğüşıöç]', '', (spoken_text or "").lower()).strip()
+        if is_syllable and browser_clean_pre == clean_target and file_bytes:
+            w_tie = _transcribe_with_whisper(file_bytes, clean_target, p_clean, True)
+            w_tie_clean = re.sub(r'[^\w\sğüşıöç]', '', w_tie.lower()).strip() if w_tie else ""
+            if w_tie_clean == clean_target or _is_syllable_phonetic_match(clean_target, w_tie_clean, p_clean):
+                has_strong_substitution = False
+        if has_strong_substitution:
+            spoken = ctc_dec
+            clean_spoken = re.sub(r'[^\w\sğüşıöç]', '', spoken.lower()).strip()
     # 3. Tam Başarılı / Alternatif Eşleşme / Hece Fonetik Eşleşmesi
-    for cand_raw in all_candidates:
+    for cand_raw in ([] if has_strong_substitution else all_candidates):
         cand_clean = re.sub(r'[^\w\sğüşıöç]', '', cand_raw.lower()).strip()
         if not cand_clean:
             continue
@@ -1373,7 +1607,7 @@ def _evaluate_audio_core(
                 error_detail="Tüm sesletim organları (dudak, dil, damak) doğru pozisyonda çalıştı.",
                 articulatory_correction="Harika devam et!",
                 therapist_audio_instruction="Aferin sana, mükemmel söyledin!",
-                recognized_text=cand_raw or target_text,
+                recognized_text=target_text if (is_syllable or used_raw_ctc) else (cand_raw or target_text),
                 stars_earned=3,
                 letter_analysis=letter_analysis
             )
@@ -1389,7 +1623,7 @@ def _evaluate_audio_core(
                 error_detail="Hedef fonem doğru şekilde telaffuz edildi.",
                 articulatory_correction="Çok iyi, böyle devam et!",
                 therapist_audio_instruction="Harikasın, çok güzel söyledin!",
-                recognized_text=cand_raw or target_text,
+                recognized_text=target_text if (is_syllable or used_raw_ctc) else (cand_raw or target_text),
                 stars_earned=3,
                 letter_analysis=letter_analysis
             )
@@ -1405,7 +1639,7 @@ def _evaluate_audio_core(
                 error_detail="Hedef hece ve ünsüz fonem doğru algılandı.",
                 articulatory_correction="Çok güzel, böyle devam et!",
                 therapist_audio_instruction="Aferin sana, harika söyledin!",
-                recognized_text=cand_raw or target_text,
+                recognized_text=target_text,
                 stars_earned=3,
                 letter_analysis=letter_analysis
             )
@@ -1413,11 +1647,22 @@ def _evaluate_audio_core(
     # 3b. Wav2Vec2-CTC GOP (Goodness of Pronunciation) fonem olasılık doğrulaması:
     # Sadece çözümlenen metin başka bir baskın ünsüzle başlamıyorsa (ör. 'ta'/'de' dediyse ASLA geçirme!) ve P(hedef) yüksekse onayla.
     top_cons = (ctc_result or {}).get("top_consonant", "")
+    is_cvc_two_cons = (
+        len(clean_target) == 3
+        and clean_target[0] not in "aeıioöuü"
+        and clean_target[2] not in "aeıioöuü"
+    )
+    has_end_cons = (not is_cvc_two_cons) or (
+        clean_target[2] in clean_spoken or clean_target[2] in ctc_dec
+    )
+    gop_min_prob = 0.38 if p_clean in ("f", "p", "t", "k") else 0.50
     if (
         is_syllable
+        and not has_strong_substitution
+        and has_end_cons
         and ctc_result
-        and ctc_result.get("target_prob", 0.0) >= 0.55
-        and (top_cons == p_clean or p_clean in clean_spoken)
+        and ctc_result.get("target_prob", 0.0) >= gop_min_prob
+        and (top_cons == p_clean or p_clean in clean_spoken or (p_clean in ("f", "t", "p", "k") and p_clean in ctc_dec))
     ):
         gop_score = min(96, int(75 + ctc_result["target_prob"] * 22))
         return EvaluationResult(
@@ -1431,39 +1676,173 @@ def _evaluate_audio_core(
             error_detail=f"Wav2Vec2-CTC fonem olasılığı P(/{p_clean}/) = {ctc_result['target_prob']:.2f} ile doğrulandı.",
             articulatory_correction="Çok güzel, bu netlikle devam et!",
             therapist_audio_instruction="Aferin sana, harika söyledin!",
-            recognized_text=ctc_result.get("decoded") or target_text,
+            recognized_text=target_text,
+            stars_earned=3,
+            letter_analysis=letter_analysis
+        )
+
+    # Ham CTC çıktısı hece hatalıysa kullanıcıya 'bodu'/'ibıubu' yerine anlamlı STT/fonem göster
+    # (Ancak 3c kuralı ham CTC üzerinde zaten hedef sesi + kelime yapısını doğruluyorsa Whisper'a ezdirme!)
+    pre_3c_ok = (
+        len(clean_target) >= 3
+        and not has_strong_substitution
+        and not (len(clean_target) == 3 and clean_target[0] == p_clean and clean_target[2] == p_clean)
+        and (not clean_target.startswith(p_clean) or clean_spoken.startswith(p_clean))
+        and (not clean_target.endswith(p_clean) or clean_spoken.endswith(p_clean))
+        and (p_clean in clean_spoken)
+        and ((ctc_result is None) or (ctc_result.get("target_prob", 0.0) >= 0.55))
+        and len(clean_spoken) >= len(clean_target)
+        and difflib.SequenceMatcher(None, clean_target, clean_spoken).ratio() >= 0.65
+    )
+    if is_syllable and used_raw_ctc and not pre_3c_ok:
+        whisper_syl = _transcribe_with_whisper(file_bytes, clean_target, p_clean, True) if file_bytes else ""
+        if whisper_syl:
+            spoken = whisper_syl
+            clean_spoken = re.sub(r'[^\w\sğüşıöç]', '', spoken.lower()).strip()
+            if not has_strong_substitution and (clean_spoken == clean_target or _is_syllable_phonetic_match(clean_target, clean_spoken, p_clean)):
+                return EvaluationResult(
+                    target_text=target_text,
+                    target_phoneme=target_phoneme,
+                    accuracy_score=92,
+                    error_percentage=8,
+                    is_correct=True,
+                    feedback_message=f"Harika! '{target_text}' hecesini net söyledin! 🌟",
+                    error_type="Whisper Hece Doğrulaması",
+                    error_detail="Hedef hece Whisper akustik modeli ile doğrulandı.",
+                    articulatory_correction="Çok güzel, bu netlikle devam et!",
+                    therapist_audio_instruction="Aferin sana, harika söyledin!",
+                    recognized_text=target_text,
+                    stars_earned=3,
+                    letter_analysis=letter_analysis
+                )
+        elif top_cons:
+            spoken = f"/{top_cons}/ sesi"
+    elif used_raw_ctc and top_cons and not pre_3c_ok:
+        spoken = f"/{top_cons}/ sesi"
+
+    # 3c. Klinik Terapi Kuralı: Çocuk hedef sesi (/b/ gibi) doğru pozisyonda ve kelimeden uzaklaşmadan üretip
+    # sadece henüz çalışılmayan başka bir seste hata yaptıysa (ör. "bal" -> "bar"), hedef ses için (+) ver!
+    # (Ancak "bot" -> "bo" gibi hece/ses düşürmelerini ASLA geçirme: len(clean_spoken) >= len(clean_target) şart!)
+    t_words = clean_target.split()
+    s_words = clean_spoken.split()
+    phrase_pos_ok = (
+        len(t_words) == len(s_words)
+        and all((p_clean not in tw) or (p_clean in sw) for tw, sw in zip(t_words, s_words))
+    )
+    target_pos_ok = (
+        (not clean_target.startswith(p_clean) or clean_spoken.startswith(p_clean))
+        and (not clean_target.endswith(p_clean) or clean_spoken.endswith(p_clean))
+        and (p_clean in clean_spoken)
+        and (phrase_pos_ok if " " in clean_target else True)
+    )
+    ctc_ok_for_word = (ctc_result is None) or (ctc_result.get("target_prob", 0.0) >= 0.45)
+    word_sim_ratio = difflib.SequenceMatcher(None, clean_target, clean_spoken).ratio() if clean_target and clean_spoken else 0.0
+    len_tgt_cmp = len(clean_target) if p_clean == "ğ" else len(clean_target.replace("ğ", ""))
+    len_spk_cmp = len(clean_spoken) if p_clean == "ğ" else len(clean_spoken.replace("ğ", ""))
+    if (
+        len(clean_target) >= 3
+        and not has_strong_substitution
+        and not (len(clean_target) == 3 and clean_target[0] == p_clean and clean_target[2] == p_clean)
+        and target_pos_ok
+        and ctc_ok_for_word
+        and len_spk_cmp >= len_tgt_cmp
+        and abs(len_spk_cmp - len_tgt_cmp) <= 2
+        and word_sim_ratio >= 0.65
+    ):
+        return EvaluationResult(
+            target_text=target_text,
+            target_phoneme=target_phoneme,
+            accuracy_score=88,
+            error_percentage=12,
+            is_correct=True,
+            feedback_message=f"Harika! '{target_text}' kelimesindeki hedef /{p_clean}/ sesini doğru çıkardın! 🌟",
+            error_type=f"Hedef Ses Başarılı (/{p_clean}/ Doğru)",
+            error_detail=f"'{spoken}' olarak duyuldu; hedef /{p_clean}/ sesi doğru üretildi, kelimedeki diğer sesler zamanla daha da netleşecek.",
+            articulatory_correction="Hedef sesi doğru çıkardın! Kelimenin tamamını tane tane söyleyerek devam et.",
+            therapist_audio_instruction=f"Aferin! {p_clean} sesini çok güzel çıkardın!",
+            recognized_text=spoken,
             stars_earned=3,
             letter_analysis=letter_analysis
         )
 
     # 4. Hata Teşhisi ve Klinik Sınıflandırma
-    # Fonolojik hata teşhisi
+    # Çoklu fonem ikame ve atlama tarayıcısı (çocuk aynı kelimede birden fazla sesi değiştirdi/atladıysa hepsini yakala)
+    turkish_cons_set = set(PHONEME_CONFUSION_PAIRS.keys())
+    all_word_subs: list[tuple[str, str]] = []
+    all_word_omits: list[str] = []
+    if clean_target and clean_spoken and len(clean_target) >= 3:
+        for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, clean_target, clean_spoken).get_opcodes():
+            if tag == "replace":
+                for k in range(min(i2 - i1, j2 - j1)):
+                    tc = clean_target[i1 + k]
+                    sc = clean_spoken[j1 + k]
+                    if tc in turkish_cons_set and sc in turkish_cons_set and tc != sc:
+                        if (tc, sc) not in all_word_subs:
+                            all_word_subs.append((tc, sc))
+            elif tag == "delete":
+                for k in range(i1, i2):
+                    tc = clean_target[k]
+                    if tc in turkish_cons_set and tc not in all_word_omits:
+                        all_word_omits.append(tc)
+
+    # Fonolojik hata teşhisi (tüm 20 ünsüz için klinik karışım çiftleri + akustik CTC tespiti)
     has_target_phoneme = p_clean in clean_spoken
-    if p_clean in ["p", "b", "t", "d", "k", "g"] and any(f in clean_spoken for f in ["s", "ş", "z"]):
+    detected_sub = next(
+        (c for c in PHONEME_CONFUSION_PAIRS.get(p_clean, []) if c in clean_spoken and (c not in clean_target or not has_target_phoneme)),
+        ""
+    )
+    if not detected_sub and has_strong_substitution:
+        detected_sub = ctc_conf_cons
+    default_hint = PHONEME_CLINICAL_HINTS.get(p_clean, f"Ağız pozisyonunu kontrol et ve /{p_clean}/ sesine odaklanarak tekrar dene.")
+
+    total_phoneme_errs = len(all_word_subs) + len(all_word_omits)
+    if total_phoneme_errs >= 2:
+        err_parts = [f"/{tc}/ ➔ /{sc}/" for tc, sc in all_word_subs[:3]] + [f"/{tc}/ atlandı" for tc in all_word_omits[:2]]
+        pairs_str = ", ".join(err_parts)
+        err_type = f"Çoklu Fonem Hatası ({pairs_str})"
+        err_detail = f"Sen '{spoken}' dedin. Kelimede birden fazla ses hatası algılandı ({pairs_str})."
+        art_corr = default_hint
+        acc = max(25, base_accuracy)
+    elif len(all_word_omits) == 1 and all_word_omits[0] == p_clean and not all_word_subs:
+        err_type = f"Fonem Atlama (/{p_clean}/ Söylenmedi)"
+        err_detail = f"Sen '{spoken}' dedin. Hedef /{p_clean}/ sesi kelimede atlandı."
+        art_corr = default_hint
+        acc = max(30, base_accuracy)
+    elif p_clean in ["p", "b", "t", "d", "k", "g"] and any(f in clean_spoken for f in ["s", "ş", "z"]):
         err_type = f"Sürtünmelileştirme Hatası (/{p_clean}/ ➔ /s/)"
-        err_detail = f"Sen '{spoken}' dedin. Hedef patlamalı /{p_clean}/ sesi yerine sürtünmeli /s/ sesi çıkardın. Dudaklar tamamen kapanmalı, dişlerin arasından hava sızmamalı!"
-        art_corr = "Dudaklarını sıkıca birbirine bastır, havayı içeride tut ve 'puf' diye patlat!"
+        err_detail = f"Sen '{spoken}' dedin. Hedef patlamalı /{p_clean}/ sesi yerine sürtünmeli /s/ sesi çıkardın."
+        art_corr = default_hint
         acc = 30
-    elif p_clean == "p" and "b" in clean_spoken:
-        err_type = "Ötümlülük Değişimi (/p/ ➔ /b/)"
-        err_detail = f"Hedef sessiz /p/ yerine ötümlü /b/ sesi çıkardın. Dudaklar kapandı ancak havayı puf diye patlatmak yerine boğazındaki ses tellerini titreştirdin."
-        art_corr = "Dudaklarını sıkıca birbirine bastır, nefesini içeride topla ve ses tellerini titreştirmeden birden puf diye patlat!"
+    elif p_clean in ["p", "t", "k", "f", "s", "ş", "ç"] and detected_sub in ["b", "d", "g", "v", "z", "j", "c"]:
+        err_type = f"Ötümlülük Değişimi (/{p_clean}/ ➔ /{detected_sub}/)"
+        err_detail = f"Hedef sessiz /{p_clean}/ yerine ses tellerini titreştirerek /{detected_sub}/ sesi çıkardın."
+        art_corr = default_hint
         acc = max(45, base_accuracy)
-    elif p_clean == "t" and "d" in clean_spoken:
-        err_type = "Ötümlülük Değişimi (/t/ ➔ /d/)"
-        err_detail = "Dil diş yuvasına doğru basıldı fakat ses telleri titreştirildi."
-        art_corr = "Dilinin ucunu üst diş arkasına koy, nefesini tut ve patlatarak bırak!"
+    elif p_clean in ["b", "d", "g", "v", "z", "j", "c"] and detected_sub in ["p", "t", "k", "f", "s", "ş", "ç"]:
+        err_type = f"Ötümsüzleşme Değişimi (/{p_clean}/ ➔ /{detected_sub}/)"
+        err_detail = f"Hedef sesli /{p_clean}/ yerine boğazını titreştirmeden /{detected_sub}/ sesi çıkardın."
+        art_corr = default_hint
         acc = max(45, base_accuracy)
-    elif p_clean == "k" and "t" in clean_spoken:
-        err_type = "Önleme Hatası (/k/ ➔ /t/)"
-        err_detail = "Dil arkası yerine dil ucunu kullandın."
-        art_corr = "Dilinin ucunu aşağıda tut, dilinin arkasını damağına kaldırıp bırak!"
+    elif p_clean in ["k", "g"] and detected_sub in ["t", "d"]:
+        err_type = f"Önleme Hatası (/{p_clean}/ ➔ /{detected_sub}/)"
+        err_detail = f"Dil arkası /{p_clean}/ sesi yerine dil ucu /{detected_sub}/ sesini kullandın."
+        art_corr = default_hint
         acc = max(40, base_accuracy)
-    elif p_clean == "r" and ("y" in clean_spoken or "l" in clean_spoken):
-        err_type = "Kayan / Sıvı Ses Değişimi (/r/ ➔ /y/ veya /l/)"
-        err_detail = "Dil ucunda titreşim (trill) oluşmadı."
-        art_corr = "Dilinin ucunu damağında motor gibi pırr diye titreştirmeyi dene!"
+    elif p_clean in ["r", "l"] and detected_sub in ["y", "l", "r"]:
+        err_type = f"Kayan / Sıvı Ses Değişimi (/{p_clean}/ ➔ /{detected_sub}/)"
+        err_detail = f"Hedef /{p_clean}/ sesi yerine /{detected_sub}/ sesi çıktı."
+        art_corr = default_hint
         acc = max(40, base_accuracy)
+    elif p_clean in ["f", "v", "s", "z", "ş", "ç", "c"] and detected_sub in ["p", "b", "t", "d"]:
+        err_type = f"Duraklama Hatası (/{p_clean}/ ➔ /{detected_sub}/)"
+        err_detail = f"Hedef sürtünmeli /{p_clean}/ sesi yerine patlamalı /{detected_sub}/ sesi çıkardın."
+        art_corr = default_hint
+        acc = max(40, base_accuracy)
+    elif detected_sub:
+        err_type = f"Fonem Değiştirme (/{p_clean}/ ➔ /{detected_sub}/)"
+        err_detail = f"Sen '{spoken}' dedin. Hedef /{p_clean}/ sesi yerine sık karıştırılan /{detected_sub}/ sesi algılandı."
+        art_corr = default_hint
+        acc = max(35, base_accuracy)
     elif has_target_phoneme:
         err_type = "Kısmi Hata (Fonem Doğru, Kelime Bütünlüğü Hatalı)"
         err_detail = f"Hedef olan /{p_clean}/ sesini doğru çıkardın ancak kelimenin diğer hecelerinde farklılık oldu."
@@ -1472,7 +1851,7 @@ def _evaluate_audio_core(
     else:
         err_type = f"Fonem Atlama / Değiştirme (Hedef /{p_clean}/ Eksik)"
         err_detail = f"Sen '{spoken}' dedin. Kelimede hedef /{p_clean}/ sesi tespit edilemedi."
-        art_corr = f"Ağız pozisyonunu kontrol et ve /{p_clean}/ sesine odaklanarak tekrar dene."
+        art_corr = default_hint
         acc = max(20, base_accuracy)
 
     error_percentage = 100 - acc
@@ -1483,7 +1862,7 @@ def _evaluate_audio_core(
         accuracy_score=acc,
         error_percentage=error_percentage,
         is_correct=False,
-        feedback_message=f"Sen '{spoken}' dedin. {err_detail}",
+        feedback_message=f"Çok yaklaştın! '{spoken}' gibi duydum. {art_corr}",
         error_type=err_type,
         error_detail=err_detail,
         articulatory_correction=art_corr,
@@ -1505,23 +1884,33 @@ async def evaluate_story(
 ):
     file_bytes = await audio_file.read() if audio_file else b""
     recognized = (spoken_text or "").strip()
+    p_clean = re.sub(r'[/ -]', '', target_phoneme.lower()).strip()
 
     acoustics = analyze_audio_acoustics(file_bytes) if file_bytes else {"valid": False, "has_voice": False}
 
-    # Eğer tarayıcı metni boşsa ve mikrofon ses dosyası geldiyse Google STT ile çözümle
-    if not recognized and file_bytes and len(file_bytes) > 200:
-        if acoustics.get("has_voice"):
+    # Eğer mikrofon ses dosyası geldiyse Whisper STT ile çözümle (tarayıcı metni yoksa veya daha iyi eşleşme sağlıyorsa kullan)
+    if file_bytes and len(file_bytes) > 200 and acoustics.get("has_voice"):
+        whisper_story = _transcribe_with_whisper(file_bytes, story_text, p_clean, False)
+        if whisper_story:
+            if not recognized:
+                recognized = whisper_story
+            else:
+                story_word_set = set(re.findall(r'[\wğüşıöç]+', story_text.lower()))
+                w_overlap = sum(1 for w in re.findall(r'[\wğüşıöç]+', whisper_story.lower()) if w in story_word_set)
+                b_overlap = sum(1 for w in re.findall(r'[\wğüşıöç]+', recognized.lower()) if w in story_word_set)
+                if w_overlap >= b_overlap:
+                    recognized = whisper_story
+        elif not recognized:
             try:
                 r = sr.Recognizer()
                 with sr.AudioFile(io.BytesIO(file_bytes)) as source:
                     audio_data = r.record(source)
                     recognized = r.recognize_google(audio_data, language="tr-TR").strip()
-                    print(f"[AI Backend Hikaye STT] Çözümlendi: '{recognized}'")
+                    print(f"[AI Backend Hikaye STT] Google fallback: '{recognized}'")
             except Exception as e:
                 print(f"[AI Backend Hikaye STT]: {e}")
 
     spoken = recognized.strip()
-    p_clean = re.sub(r'[/ -]', '', target_phoneme.lower()).strip()
 
     # Hikaye hedef kelimeleri
     raw_story_words = re.findall(r'[\wğüşıöç]+', story_text)
@@ -1569,7 +1958,7 @@ async def evaluate_story(
             recognized_text="(Ses algılanamadı)"
         )
 
-    # Akıllı kelime hizalama (SequenceMatcher)
+    # Akıllı global kelime hizalama (SequenceMatcher opcodes: kelime atlama/eklemede kayma yapmaz)
     target_lower = [w.lower() for w in raw_story_words]
     matcher = difflib.SequenceMatcher(None, target_lower, spoken_words)
 
@@ -1578,50 +1967,63 @@ async def evaluate_story(
     mispronounced_list: List[str] = []
     correct_count = 0
 
-    spoken_idx = 0
-    for target_word in raw_story_words:
-        t_low = target_word.lower()
-        has_p = p_clean in t_low
-
-        # Çocuk bu kelimeyi veya benzerini söyledi mi?
-        found_match = False
-        matched_spoken = ""
-        # Yakındaki kelimelere bak (pencere aralığı)
-        for cand in spoken_words[max(0, spoken_idx - 3):min(len(spoken_words), spoken_idx + 4)]:
-            ratio = difflib.SequenceMatcher(None, t_low, cand).ratio()
-            if ratio >= 0.72:
-                found_match = True
-                matched_spoken = cand
-                break
-
-        if found_match:
-            correct_count += 1
-            evaluations.append(StoryWordEvaluation(
-                word=target_word,
-                spoken_as=matched_spoken,
-                is_correct=True,
-                has_target_phoneme=has_p
-            ))
-            spoken_idx += 1
-        else:
-            evaluations.append(StoryWordEvaluation(
-                word=target_word,
-                spoken_as="",
-                is_correct=False,
-                has_target_phoneme=has_p
-            ))
-            if has_p:
-                if target_word not in target_phoneme_errors:
-                    target_phoneme_errors.append(target_word)
-            else:
-                if target_word not in mispronounced_list:
-                    mispronounced_list.append(target_word)
+    for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+        if tag == "equal":
+            for ti in range(i1, i2):
+                tw = raw_story_words[ti]
+                sw = spoken_words[j1 + (ti - i1)]
+                correct_count += 1
+                evaluations.append(StoryWordEvaluation(
+                    word=tw, spoken_as=sw, is_correct=True, has_target_phoneme=(p_clean in tw.lower())
+                ))
+        elif tag == "replace":
+            t_slice = raw_story_words[i1:i2]
+            s_slice = spoken_words[j1:j2]
+            for idx, tw in enumerate(t_slice):
+                t_low = tw.lower()
+                has_p = p_clean in t_low
+                cand = s_slice[idx] if idx < len(s_slice) else (s_slice[-1] if s_slice else "")
+                ratio = difflib.SequenceMatcher(None, t_low, cand).ratio() if cand else 0.0
+                same_target_ok = (
+                    has_p
+                    and cand
+                    and p_clean in cand
+                    and len(cand) >= len(t_low)
+                    and ratio >= 0.65
+                    and (not t_low.startswith(p_clean) or cand.startswith(p_clean))
+                )
+                is_ok = ((ratio >= 0.72) or same_target_ok) and not (has_p and p_clean not in cand)
+                if is_ok:
+                    correct_count += 1
+                    evaluations.append(StoryWordEvaluation(
+                        word=tw, spoken_as=cand, is_correct=True, has_target_phoneme=has_p
+                    ))
+                else:
+                    evaluations.append(StoryWordEvaluation(
+                        word=tw, spoken_as=cand, is_correct=False, has_target_phoneme=has_p
+                    ))
+                    if has_p and tw not in target_phoneme_errors:
+                        target_phoneme_errors.append(tw)
+                    elif not has_p and tw not in mispronounced_list:
+                        mispronounced_list.append(tw)
+        elif tag == "delete":
+            for ti in range(i1, i2):
+                tw = raw_story_words[ti]
+                has_p = p_clean in tw.lower()
+                evaluations.append(StoryWordEvaluation(
+                    word=tw, spoken_as="", is_correct=False, has_target_phoneme=has_p
+                ))
+                if has_p and tw not in target_phoneme_errors:
+                    target_phoneme_errors.append(tw)
+                elif not has_p and tw not in mispronounced_list:
+                    mispronounced_list.append(tw)
 
     total_words = len(raw_story_words)
     acc_score = int((correct_count / total_words) * 100) if total_words > 0 else 0
+    hint_p = PHONEME_CLINICAL_HINTS.get(p_clean, f"Hedef /{p_clean}/ sesini vurgulayarak yeniden deneyelim.")
 
     # Terapist geri bildirimi ve yıldız hesabı
-    if acc_score >= 80:
+    if acc_score >= 80 and not target_phoneme_errors:
         stars = 3
         msg = f"Harikasın! Hikayedeki kelimelerin çoğunu ve /{p_clean}/ seslerini çok başarılı okudun! 🏆"
         prompt = "Muhteşem bir okuma çıkardın, tebrikler!"
@@ -1629,12 +2031,12 @@ async def evaluate_story(
         stars = 2
         p_err_text = ", ".join(f"'{w}'" for w in target_phoneme_errors[:4])
         msg = f"Güzel bir deneme! Ancak /{p_clean}/ sesini içeren {p_err_text} kelimelerinde zorlandın. Gel bu kelimeleri birlikte düzeltelim!"
-        prompt = f"Şimdi /{p_clean}/ sesinin olduğu kelimelere odaklanarak tekrar edelim."
+        prompt = f"Şimdi /{p_clean}/ sesinin olduğu kelimelere odaklanalım: {hint_p}"
     else:
         stars = 1
         p_err_text = ", ".join(f"'{w}'" for w in target_phoneme_errors[:3])
         msg = f"Hikayeyi okumaya çalıştın. Özellikle /{p_clean}/ sesini içeren {p_err_text} kelimelerini dudak ve dil hareketine dikkat ederek tekrar çalışalım!"
-        prompt = f"Hedef /{p_clean}/ sesini vurgulayarak yeniden deneyelim."
+        prompt = hint_p
 
     return StoryEvaluationResult(
         accuracy_score=acc_score,

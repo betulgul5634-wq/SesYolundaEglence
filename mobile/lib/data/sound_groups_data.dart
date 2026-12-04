@@ -589,7 +589,6 @@ final List<SoundStage> kBookStages = [
         'Kulübe',
         'Sabunluk',
         'Fabrika',
-        'Tabanca',
         'Voleybol',
         'Mobilya',
         'Kaburga',

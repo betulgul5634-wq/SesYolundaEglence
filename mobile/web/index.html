@@ -341,23 +341,32 @@
       if (silenceTimer) clearTimeout(silenceTimer);
       if (vadCheckInterval) clearInterval(vadCheckInterval);
 
-      // TERTEMİZ, TAZE MİKROFON AKIŞI AL
-      try {
-        if (globalAudioStream) {
-          try { globalAudioStream.getTracks().forEach(t => t.stop()); } catch(e) {}
-          globalAudioStream = null;
-        }
+      // TERTEMİZ, TAZE MİKROFON AKIŞI AL (Mobil cihazda donanım serbest kalmamışsa 150ms bekleyip tekrar dene)
+      const acquireMic = async () => {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
           throw new Error('NotSupportedError: getUserMedia desteklenmiyor');
         }
         try {
           // echoCancellation/noiseSuppression kapalı (/p/, /t/, /k/ patlamalarını silmesin), autoGainControl açık (iPhone mikrofon seviyesi sağlıklı kalsın)
-          globalAudioStream = await navigator.mediaDevices.getUserMedia({ 
+          return await navigator.mediaDevices.getUserMedia({ 
             audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } 
           });
         } catch (constraintErr) {
           console.warn('Ham mikrofon akışı başarısız, temel audio:true deneniyor:', constraintErr);
-          globalAudioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          return await navigator.mediaDevices.getUserMedia({ audio: true });
+        }
+      };
+
+      try {
+        if (globalAudioStream) {
+          try { globalAudioStream.getTracks().forEach(t => t.stop()); } catch(e) {}
+          globalAudioStream = null;
+        }
+        try {
+          globalAudioStream = await acquireMic();
+        } catch (firstErr) {
+          await new Promise(r => setTimeout(r, 180));
+          globalAudioStream = await acquireMic();
         }
         window.hasMicPermission = true;
       } catch (err) {

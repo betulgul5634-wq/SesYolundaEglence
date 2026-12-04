@@ -607,10 +607,17 @@ class AudioSpeechService {
     }
 
     final cleanP = phoneme.toLowerCase().replaceAll(RegExp(r'[/ -]'), '').trim();
-    final bool isSyllable = cleanTarget.length <= 3 && !cleanTarget.contains(' ');
+    const vowels = 'aeıioöuü';
+    final bool isCvc = cleanTarget.length == 3 &&
+        !cleanTarget.contains(' ') &&
+        !vowels.contains(cleanTarget[0]) &&
+        !vowels.contains(cleanTarget[2]);
+    final bool isSyllable = cleanTarget.length <= 3 && !cleanTarget.contains(' ') && !isCvc;
     final bool isExactMatch = cleanRecognized == cleanTarget;
     final bool isTargetInSpoken = cleanRecognized.contains(cleanTarget);
-    final bool isSpokenInTarget = cleanTarget.contains(cleanRecognized) && cleanRecognized.length >= (cleanTarget.length * 0.85);
+    final bool isSpokenInTarget = cleanTarget.contains(cleanRecognized) &&
+        cleanRecognized.length >= (cleanTarget.length * 0.85) &&
+        !isCvc;
     final bool isSyllablePhoneticMatch = isSyllable &&
         cleanP.isNotEmpty &&
         cleanRecognized.contains(cleanP) &&
@@ -618,13 +625,34 @@ class AudioSpeechService {
             (cleanTarget.endsWith(cleanP) && (cleanRecognized.endsWith(cleanP) || cleanRecognized.length <= 4)) ||
             cleanRecognized.length <= 6);
 
-    if (isExactMatch || isTargetInSpoken || isSpokenInTarget || isSyllablePhoneticMatch) {
+    // Klinik kural (3c): Hedef ses doğru pozisyonda + kelime uzunluğu korunmuş ("bal" -> "bar", ama "bot" -> "bo" değil)
+    final lenTgt = cleanP == 'ğ' ? cleanTarget.length : cleanTarget.replaceAll('ğ', '').length;
+    final lenSpk = cleanP == 'ğ' ? cleanRecognized.length : cleanRecognized.replaceAll('ğ', '').length;
+    final bool targetPosOk = cleanP.isNotEmpty &&
+        cleanRecognized.contains(cleanP) &&
+        (!cleanTarget.startsWith(cleanP) || cleanRecognized.startsWith(cleanP)) &&
+        (!cleanTarget.endsWith(cleanP) || cleanRecognized.endsWith(cleanP));
+    int commonChars = 0;
+    for (int i = 0; i < cleanTarget.length && i < cleanRecognized.length; i++) {
+      if (cleanTarget[i] == cleanRecognized[i]) commonChars++;
+    }
+    final double simRatio = cleanTarget.isEmpty ? 0.0 : commonChars / (lenTgt > lenSpk ? lenTgt : lenSpk);
+    final bool isTargetPhonemePass = cleanTarget.length >= 3 &&
+        !(isCvc && cleanTarget[0] == cleanP && cleanTarget[2] == cleanP) &&
+        targetPosOk &&
+        lenSpk >= lenTgt &&
+        (lenSpk - lenTgt).abs() <= 2 &&
+        simRatio >= 0.65;
+
+    if (isExactMatch || isTargetInSpoken || isSpokenInTarget || isSyllablePhoneticMatch || isTargetPhonemePass) {
       return SpeechEvaluationResult(
-        recognizedText: recognized,
+        recognizedText: isSyllable ? target : recognized,
         targetText: target,
-        score: 96,
+        score: isTargetPhonemePass && !isExactMatch ? 88 : 96,
         isMatched: true,
-        feedback: 'Mükemmel! "$target" kelimesini ve "$phoneme" sesini harika söyledin! 🌟',
+        feedback: isTargetPhonemePass && !isExactMatch
+            ? 'Harika! "$target" kelimesindeki hedef /$cleanP/ sesini doğru çıkardın! 🌟'
+            : 'Mükemmel! "$target" kelimesini ve "$phoneme" sesini harika söyledin! 🌟',
       );
     }
 

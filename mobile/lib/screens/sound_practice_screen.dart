@@ -480,13 +480,25 @@ class _SoundPracticeScreenState extends State<SoundPracticeScreen>
       _rewardState.recordPracticeToday();
       _rewardState.recordQuestWord();
       _rewardState.gainHeart(1);
-      final prevStars = _rewardState.getStageStars(widget.stage.id);
-      final nextStars = (prevStars + 1).clamp(1, 3);
-      _rewardState.setStageStars(widget.stage.id, nextStars);
+      final c = widget.stage.content;
+      final allStageItems = <String>{
+        ...c.syllables,
+        ...c.wordsBeginning,
+        ...c.wordsMiddle,
+        ...c.wordsEnding,
+        ...c.phrases,
+        ...c.sentences,
+      }.map((e) => e.trim().toLowerCase()).where((e) => e.isNotEmpty).toSet();
+      final completedInStage = allStageItems.where((t) => _rewardState.isStickerUnlocked(t)).length;
+      final isEntireSoundFinished = allStageItems.isNotEmpty && completedInStage >= allStageItems.length;
+      final int earnedStageStars = isEntireSoundFinished
+          ? 3
+          : (allStageItems.isNotEmpty && completedInStage >= (allStageItems.length * 0.5).ceil() ? 2 : 1);
+      _rewardState.setStageStars(widget.stage.id, earnedStageStars);
       _rewardState.addReward(earnedStars: 3, earnedXp: 50, earnedGems: 25);
 
       SubwayCharacter? newlyUnlockedChar;
-      if (nextStars == 3) {
+      if (isEntireSoundFinished) {
         final soundChar = SubwaySurfersUnlockDialog.getCharacterForLevel(
           1,
           phoneme: widget.stage.soundLetter,
