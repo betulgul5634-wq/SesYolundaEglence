@@ -1654,13 +1654,28 @@ async def evaluate_story(
 # ═════════════════════════════════════════════════════════════════════════════
 import jwt
 from datetime import datetime, timedelta
-from fastapi import Header, HTTPException
+from fastapi import Depends, Header, HTTPException
 from fastapi.responses import HTMLResponse, FileResponse
-from backend.database import get_connection, hash_password, init_db
+from backend.database import get_connection, hash_password, verify_password, init_db
 
 init_db()
 
-JWT_SECRET_KEY = "ses_yolunda_eglence_istinye_secret_key"
+def _load_or_create_jwt_secret() -> str:
+    env_secret = os.environ.get("JWT_SECRET_KEY", "").strip()
+    if env_secret:
+        return env_secret
+    secret_file = os.path.join(os.path.dirname(__file__), ".jwt_secret")
+    if os.path.exists(secret_file):
+        with open(secret_file, "r", encoding="utf-8") as f:
+            val = f.read().strip()
+            if val:
+                return val
+    generated = secrets.token_hex(32)
+    with open(secret_file, "w", encoding="utf-8") as f:
+        f.write(generated)
+    return generated
+
+JWT_SECRET_KEY = _load_or_create_jwt_secret()
 JWT_ALGORITHM = "HS256"
 
 def create_access_token(data: dict, expires_delta: timedelta = timedelta(days=7)) -> str:
@@ -1669,15 +1684,30 @@ def create_access_token(data: dict, expires_delta: timedelta = timedelta(days=7)
     to_encode.update({"exp": expire})
     return jwt.encode(to_encode, JWT_SECRET_KEY, algorithm=JWT_ALGORITHM)
 
-def get_current_therapist_id(authorization: Optional[str] = Header(None)) -> int:
-    if not authorization:
-        return 1 # Demo varsayılan terapist
+def _decode_bearer_token(authorization: Optional[str], token_param: Optional[str] = None) -> dict:
+    raw = ""
+    if authorization and authorization.lower().startswith("bearer "):
+        raw = authorization[7:].strip()
+    elif token_param:
+        raw = token_param.strip()
+    if not raw:
+        raise HTTPException(status_code=401, detail="Oturum doğrulaması gerekli.")
     try:
-        token = authorization.replace("Bearer ", "").strip()
-        payload = jwt.decode(token, JWT_SECRET_KEY, algorithms=[JWT_ALGORITHM])
-        return payload.get("therapist_id", 1)
+        return jwt.decode(raw, JWT_SECRET_KEY, algorithms=[JWT_ALGORITHM])
     except Exception:
-        return 1
+        raise HTTPException(status_code=401, detail="Geçersiz veya süresi dolmuş oturum.")
+
+def require_auth(authorization: Optional[str] = Header(None)) -> dict:
+    return _decode_bearer_token(authorization)
+
+def require_therapist(authorization: Optional[str] = Header(None)) -> int:
+    payload = _decode_bearer_token(authorization)
+    if payload.get("role") != "therapist" or not payload.get("therapist_id"):
+        raise HTTPException(status_code=403, detail="Bu işlem için terapist yetkisi gereklidir.")
+    return int(payload["therapist_id"])
+
+def get_current_therapist_id(authorization: Optional[str] = Header(None)) -> int:
+    return require_therapist(authorization)
 
 class LoginPayload(BaseModel):
     email: str
@@ -1720,6 +1750,14 @@ class SyncStatsPayload(BaseModel):
     xp: Optional[int] = None
     gems: Optional[int] = None
     hearts: Optional[int] = None
+    streak_days: Optional[int] = None
+    last_active_date: Optional[str] = None
+    practiced_dates: Optional[List[str]] = None
+    stage_stars: Optional[dict] = None
+    unlocked_characters: Optional[List[str]] = None
+    unlocked_stickers: Optional[List[str]] = None
+    unlocked_badges: Optional[List[str]] = None
+    phoneme_stats: Optional[dict] = None
 
 class AddStudentPayload(BaseModel):
     full_name: str
@@ -1762,33 +1800,27 @@ def api_register_student(payload: StudentRegisterPayload):
     
     hashed = hash_password(payload.password)
     
-    # E-posta veya isimle var olan öğrenciyi ara
-    cur.execute("SELECT * FROM students WHERE LOWER(parent_email) = ? OR LOWER(full_name) = ?", (clean_email, clean_name.lower()))
+    # E-posta ile mevcut öğrenci kontrolü (başka kullanıcının üzerine yazmayı önle)
+    cur.execute("SELECT id FROM students WHERE LOWER(parent_email) = ?", (clean_email,))
     existing = cur.fetchone()
-    
     if existing:
-        cur.execute("""
-        UPDATE students
-        SET full_name = ?, parent_email = ?, password_hash = ?, avatar = ?, age = ?, therapist_code = ?
-        WHERE id = ?
-        """, (clean_name, clean_email, hashed, payload.avatar or "👦", payload.age or 6, clean_code, existing["id"]))
-        conn.commit()
-        s_id = existing["id"]
-    else:
-        # Terapist id tespiti
-        therapist_id = 1
-        if clean_code:
-            cur.execute("SELECT id FROM therapists WHERE UPPER(therapist_code) = ?", (clean_code,))
-            t_row = cur.fetchone()
-            if t_row:
-                therapist_id = t_row["id"]
-                
-        cur.execute("""
-        INSERT INTO students (therapist_id, full_name, age, avatar, parent_email, password_hash, therapist_code, total_stars, xp, gems, hearts, overall_accuracy)
-        VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, 50, 5, 0.0)
-        """, (therapist_id, clean_name, payload.age or 6, payload.avatar or "👦", clean_email, hashed, clean_code))
-        conn.commit()
-        s_id = cur.lastrowid
+        conn.close()
+        raise HTTPException(status_code=409, detail="Bu e-posta adresiyle zaten bir hesap kayıtlı. Lütfen giriş yapın.")
+
+    # Terapist id tespiti
+    therapist_id = 1
+    if clean_code:
+        cur.execute("SELECT id FROM therapists WHERE UPPER(therapist_code) = ?", (clean_code,))
+        t_row = cur.fetchone()
+        if t_row:
+            therapist_id = t_row["id"]
+
+    cur.execute("""
+    INSERT INTO students (therapist_id, full_name, age, avatar, parent_email, password_hash, therapist_code, total_stars, xp, gems, hearts, streak_days, overall_accuracy)
+    VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, 50, 5, 0, 0.0)
+    """, (therapist_id, clean_name, payload.age or 6, payload.avatar or "👦", clean_email, hashed, clean_code))
+    conn.commit()
+    s_id = cur.lastrowid
         
     cur.execute("SELECT * FROM students WHERE id = ?", (s_id,))
     s_row = cur.fetchone()
@@ -1924,7 +1956,10 @@ def api_login(payload: LoginPayload):
         cur.execute("SELECT * FROM therapists WHERE LOWER(email) = ?", (clean_input,))
         t_row = cur.fetchone()
         if t_row:
-            if t_row["password_hash"] == hashed:
+            if verify_password(payload.password, t_row["password_hash"]):
+                if not str(t_row["password_hash"]).startswith("pbkdf2$"):
+                    cur.execute("UPDATE therapists SET password_hash = ? WHERE id = ?", (hash_password(payload.password), t_row["id"]))
+                    conn.commit()
                 token = create_access_token({
                     "therapist_id": t_row["id"],
                     "email": t_row["email"],
@@ -1954,10 +1989,10 @@ def api_login(payload: LoginPayload):
     cur.execute("SELECT * FROM students WHERE LOWER(parent_email) = ? OR LOWER(full_name) = ?", (clean_input, clean_input))
     s_row = cur.fetchone()
     if s_row:
-        pwd_match = (not s_row["password_hash"]) or (s_row["password_hash"] == hashed)
+        pwd_match = bool(s_row["password_hash"]) and verify_password(payload.password, s_row["password_hash"])
         if pwd_match:
-            if not s_row["password_hash"]:
-                cur.execute("UPDATE students SET password_hash = ? WHERE id = ?", (hashed, s_row["id"]))
+            if not str(s_row["password_hash"]).startswith("pbkdf2$"):
+                cur.execute("UPDATE students SET password_hash = ? WHERE id = ?", (hash_password(payload.password), s_row["id"]))
                 conn.commit()
             if payload.therapist_code and payload.therapist_code.strip():
                 cur.execute("UPDATE students SET therapist_code = ? WHERE id = ?", (payload.therapist_code.strip().upper(), s_row["id"]))
@@ -1969,6 +2004,12 @@ def api_login(payload: LoginPayload):
                 "name": s_row["full_name"],
                 "role": "student"
             })
+            def _safe_json(col, default):
+                try:
+                    raw = s_row[col] if col in s_row.keys() else None
+                    return json.loads(raw) if raw else default
+                except Exception:
+                    return default
             student_info = {
                 "id": s_row["id"],
                 "full_name": s_row["full_name"],
@@ -1978,8 +2019,16 @@ def api_login(payload: LoginPayload):
                 "therapist_code": (payload.therapist_code or s_row["therapist_code"] or "").strip().upper(),
                 "total_stars": s_row["total_stars"] or 0,
                 "xp": s_row["xp"] or 0,
-                "gems": s_row["gems"] or 50,
+                "gems": s_row["gems"] or 0,
                 "hearts": s_row["hearts"] or 5,
+                "streak_days": s_row["streak_days"] if "streak_days" in s_row.keys() else 0,
+                "last_active_date": s_row["last_active_date"] if "last_active_date" in s_row.keys() else "",
+                "practiced_dates": _safe_json("practiced_dates", []),
+                "stage_stars": _safe_json("stage_stars", {}),
+                "unlocked_characters": _safe_json("unlocked_characters", []),
+                "unlocked_stickers": _safe_json("unlocked_stickers", []),
+                "unlocked_badges": _safe_json("unlocked_badges", []),
+                "phoneme_stats": _safe_json("phoneme_stats", {}),
                 "overall_accuracy": s_row["overall_accuracy"] or 0.0,
                 "target_phonemes": s_row["target_phonemes"] if "target_phonemes" in s_row.keys() else "",
             }
@@ -2029,17 +2078,21 @@ def api_verify_edevlet(payload: EdevletVerifyPayload):
     }
 
 @app.post("/api/students/sync-stats")
-def api_sync_student_stats(payload: SyncStatsPayload):
+def api_sync_student_stats(payload: SyncStatsPayload, auth: dict = Depends(require_auth)):
     clean_email = (payload.parent_email or "").strip().lower()
     clean_name = (payload.student_name or "").strip().lower()
     if not clean_email and not clean_name:
         raise HTTPException(status_code=400, detail="Öğrenci kimliği gerekli.")
     conn = get_connection()
     cur = conn.cursor()
-    cur.execute(
-        "SELECT id FROM students WHERE (LOWER(parent_email) = ? AND ? != '') OR (LOWER(full_name) = ? AND ? != '') LIMIT 1",
-        (clean_email, clean_email, clean_name, clean_name),
-    )
+    student_id_claim = auth.get("student_id")
+    if auth.get("role") == "student" and student_id_claim:
+        cur.execute("SELECT id FROM students WHERE id = ? LIMIT 1", (student_id_claim,))
+    else:
+        cur.execute(
+            "SELECT id FROM students WHERE (LOWER(parent_email) = ? AND ? != '') OR (LOWER(full_name) = ? AND ? != '') LIMIT 1",
+            (clean_email, clean_email, clean_name, clean_name),
+        )
     row = cur.fetchone()
     if not row:
         conn.close()
@@ -2058,6 +2111,30 @@ def api_sync_student_stats(payload: SyncStatsPayload):
     if payload.hearts is not None:
         updates.append("hearts = ?")
         params.append(payload.hearts)
+    if payload.streak_days is not None:
+        updates.append("streak_days = ?")
+        params.append(payload.streak_days)
+    if payload.last_active_date is not None:
+        updates.append("last_active_date = ?")
+        params.append(payload.last_active_date)
+    if payload.practiced_dates is not None:
+        updates.append("practiced_dates = ?")
+        params.append(json.dumps(payload.practiced_dates, ensure_ascii=False))
+    if payload.stage_stars is not None:
+        updates.append("stage_stars = ?")
+        params.append(json.dumps(payload.stage_stars, ensure_ascii=False))
+    if payload.unlocked_characters is not None:
+        updates.append("unlocked_characters = ?")
+        params.append(json.dumps(payload.unlocked_characters, ensure_ascii=False))
+    if payload.unlocked_stickers is not None:
+        updates.append("unlocked_stickers = ?")
+        params.append(json.dumps(payload.unlocked_stickers, ensure_ascii=False))
+    if payload.unlocked_badges is not None:
+        updates.append("unlocked_badges = ?")
+        params.append(json.dumps(payload.unlocked_badges, ensure_ascii=False))
+    if payload.phoneme_stats is not None:
+        updates.append("phoneme_stats = ?")
+        params.append(json.dumps(payload.phoneme_stats, ensure_ascii=False))
     if updates:
         params.append(row["id"])
         cur.execute(f"UPDATE students SET {', '.join(updates)} WHERE id = ?", params)
@@ -2067,30 +2144,10 @@ def api_sync_student_stats(payload: SyncStatsPayload):
 
 @app.post("/api/auth/forgot-password")
 def api_forgot_password(payload: ForgotPasswordPayload):
-    conn = get_connection()
-    cur = conn.cursor()
-    clean_email = payload.email.strip().lower()
-    hashed = hash_password(payload.new_password)
-    
-    updated = False
-    # Terapist kontrolü
-    cur.execute("SELECT id FROM therapists WHERE LOWER(email) = ?", (clean_email,))
-    if cur.fetchone():
-        cur.execute("UPDATE therapists SET password_hash = ? WHERE LOWER(email) = ?", (hashed, clean_email))
-        conn.commit()
-        updated = True
-        
-    # Öğrenci kontrolü
-    cur.execute("SELECT id FROM students WHERE LOWER(parent_email) = ? OR LOWER(full_name) = ?", (clean_email, clean_email))
-    if cur.fetchone():
-        cur.execute("UPDATE students SET password_hash = ? WHERE LOWER(parent_email) = ? OR LOWER(full_name) = ?", (hashed, clean_email, clean_email))
-        conn.commit()
-        updated = True
-        
-    conn.close()
-    if updated:
-        return {"status": "success", "message": "Şifreniz başarıyla güncellendi!"}
-    raise HTTPException(status_code=404, detail="Bu e-posta adresi ile kayıtlı kullanıcı bulunamadı.")
+    raise HTTPException(
+        status_code=403,
+        detail="Güvenlik nedeniyle doğrulamasız şifre sıfırlama devre dışıdır. Lütfen terapistiniz veya yönetici ile iletişime geçin.",
+    )
 
 import requests
 import urllib3
@@ -2296,8 +2353,7 @@ def get_leaderboard():
         return {"status": "error", "message": str(e), "leaderboard": []}
 
 @app.get("/api/therapist/dashboard")
-def get_therapist_dashboard(authorization: Optional[str] = Header(None)):
-    therapist_id = get_current_therapist_id(authorization)
+def get_therapist_dashboard(therapist_id: int = Depends(require_therapist)):
     conn = get_connection()
     cur = conn.cursor()
 
@@ -2366,8 +2422,7 @@ def get_therapist_dashboard(authorization: Optional[str] = Header(None)):
     }
 
 @app.get("/api/therapist/students")
-def get_students(therapist_code: Optional[str] = None, authorization: Optional[str] = Header(None)):
-    therapist_id = get_current_therapist_id(authorization)
+def get_students(therapist_code: Optional[str] = None, therapist_id: int = Depends(require_therapist)):
     conn = get_connection()
     cur = conn.cursor()
     if therapist_code and therapist_code.strip():
@@ -2409,8 +2464,7 @@ def get_students(therapist_code: Optional[str] = None, authorization: Optional[s
     return {"students": students}
 
 @app.post("/api/therapist/students")
-def add_student(payload: AddStudentPayload, authorization: Optional[str] = Header(None)):
-    therapist_id = get_current_therapist_id(authorization)
+def add_student(payload: AddStudentPayload, therapist_id: int = Depends(require_therapist)):
     conn = get_connection()
     cur = conn.cursor()
     cur.execute("""
@@ -2422,20 +2476,31 @@ def add_student(payload: AddStudentPayload, authorization: Optional[str] = Heade
     conn.close()
     return {"status": "success", "student_id": new_id, "message": "Öğrenci başarıyla eklendi."}
 
-@app.get("/api/therapist/students/{student_id}")
-def get_student_detail(student_id: int):
-    conn = get_connection()
-    cur = conn.cursor()
+def _assert_therapist_owns_student(cur, therapist_id: int, student_id: int) -> dict:
     cur.execute("SELECT * FROM students WHERE id = ?", (student_id,))
     student = cur.fetchone()
     if not student:
-        conn.close()
         raise HTTPException(status_code=404, detail="Öğrenci bulunamadı.")
+    cur.execute("SELECT therapist_code FROM therapists WHERE id = ?", (therapist_id,))
+    t_row = cur.fetchone()
+    t_code = (t_row["therapist_code"] if t_row and t_row["therapist_code"] else "").strip().upper()
+    s_code = (student["therapist_code"] if "therapist_code" in student.keys() and student["therapist_code"] else "").strip().upper()
+    if student["therapist_id"] != therapist_id and (not t_code or s_code != t_code):
+        raise HTTPException(status_code=403, detail="Bu danışana erişim yetkiniz yok.")
+    s_dict = dict(student)
+    s_dict.pop("password_hash", None)
+    return s_dict
+
+@app.get("/api/therapist/students/{student_id}")
+def get_student_detail(student_id: int, therapist_id: int = Depends(require_therapist)):
+    conn = get_connection()
+    cur = conn.cursor()
+    student_dict = _assert_therapist_owns_student(cur, therapist_id, student_id)
     
     cur.execute("SELECT * FROM therapy_sessions WHERE student_id = ? ORDER BY completed_at DESC", (student_id,))
     sessions = [dict(r) for r in cur.fetchall()]
     conn.close()
-    return {"student": dict(student), "sessions": sessions}
+    return {"student": student_dict, "sessions": sessions}
 
 class NotePayload(BaseModel):
     note: str
@@ -2444,16 +2509,17 @@ class TargetPhonemesPayload(BaseModel):
     target_phonemes: str
 
 @app.post("/api/therapist/students/{student_id}/target-phonemes")
-def update_student_target_phonemes(student_id: int, payload: TargetPhonemesPayload):
+def update_student_target_phonemes(student_id: int, payload: TargetPhonemesPayload, therapist_id: int = Depends(require_therapist)):
     conn = get_connection()
     cur = conn.cursor()
+    _assert_therapist_owns_student(cur, therapist_id, student_id)
     cur.execute("UPDATE students SET target_phonemes = ? WHERE id = ?", (payload.target_phonemes.strip(), student_id))
     conn.commit()
     conn.close()
     return {"status": "success", "target_phonemes": payload.target_phonemes.strip()}
 
 @app.get("/api/therapist/recordings")
-def list_student_recordings(student_name: Optional[str] = None):
+def list_student_recordings(student_name: Optional[str] = None, therapist_id: int = Depends(require_therapist)):
     rec_dir = os.path.join(os.path.dirname(__file__), "student_recordings")
     if not os.path.exists(rec_dir):
         return {"recordings": []}
@@ -2482,7 +2548,10 @@ def list_student_recordings(student_name: Optional[str] = None):
     return {"recordings": items}
 
 @app.get("/api/therapist/recordings/{filename}")
-def get_student_recording(filename: str):
+def get_student_recording(filename: str, token: Optional[str] = Query(None), authorization: Optional[str] = Header(None)):
+    payload = _decode_bearer_token(authorization, token)
+    if payload.get("role") != "therapist":
+        raise HTTPException(status_code=403, detail="Bu işlem için terapist yetkisi gereklidir.")
     safe_fn = os.path.basename(filename)
     rec_path = os.path.join(os.path.dirname(__file__), "student_recordings", safe_fn)
     if not os.path.exists(rec_path):
@@ -2494,9 +2563,10 @@ class AssessmentPayload(BaseModel):
     clinical_assessment: str = ""
 
 @app.post("/api/therapist/students/{student_id}/assessment")
-def save_student_assessment(student_id: int, payload: AssessmentPayload):
+def save_student_assessment(student_id: int, payload: AssessmentPayload, therapist_id: int = Depends(require_therapist)):
     conn = get_connection()
     cur = conn.cursor()
+    _assert_therapist_owns_student(cur, therapist_id, student_id)
     cur.execute(
         "UPDATE students SET clinical_assessment = ? WHERE id = ?",
         (payload.clinical_assessment.strip(), student_id),
@@ -2506,9 +2576,10 @@ def save_student_assessment(student_id: int, payload: AssessmentPayload):
     return {"status": "success", "clinical_assessment": payload.clinical_assessment.strip()}
 
 @app.post("/api/therapist/students/{student_id}/notes")
-def add_student_note(student_id: int, payload: NotePayload):
+def add_student_note(student_id: int, payload: NotePayload, therapist_id: int = Depends(require_therapist)):
     conn = get_connection()
     cur = conn.cursor()
+    _assert_therapist_owns_student(cur, therapist_id, student_id)
     cur.execute("""
     INSERT INTO therapy_sessions (student_id, phoneme, duration_minutes, words_attempted, words_correct, accuracy_score, therapist_note)
     VALUES (?, 'Klinik Not & Ödev', 0, 0, 0, 100.0, ?)
@@ -2518,9 +2589,10 @@ def add_student_note(student_id: int, payload: NotePayload):
     return {"status": "success", "message": "Klinik not/ödev başarıyla eklendi."}
 
 @app.delete("/api/therapist/students/{student_id}")
-def delete_student(student_id: int):
+def delete_student(student_id: int, therapist_id: int = Depends(require_therapist)):
     conn = get_connection()
     cur = conn.cursor()
+    _assert_therapist_owns_student(cur, therapist_id, student_id)
     cur.execute("DELETE FROM therapy_sessions WHERE student_id = ?", (student_id,))
     cur.execute("DELETE FROM students WHERE id = ?", (student_id,))
     conn.commit()

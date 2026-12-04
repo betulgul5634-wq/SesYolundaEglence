@@ -1263,21 +1263,13 @@ class _SoundMiniGameDialogState extends State<SoundMiniGameDialog>
                     elevation: 8,
                     shadowColor: Colors.orangeAccent.withValues(alpha: 0.7),
                   ),
-                  icon: const Text('👑', style: TextStyle(fontSize: 24)),
+                  icon: const Text('⭐', style: TextStyle(fontSize: 24)),
                   label: const Text(
-                    'HEMEN KUŞAN VE PARLA! 🚀',
+                    'HARİKA! OYUNA DÖN 🚀',
                     style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, letterSpacing: 0.8),
                   ),
                   onPressed: () {
-                    _rewardState.equipCharacter(char.id, char.name, char.avatarEmoji);
                     Navigator.pop(context);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('🎉 ${char.name} KUŞANILDI! Profilinde ve oyunlarda seninle! ⭐'),
-                        backgroundColor: const Color(0xFF2E7D32),
-                        behavior: SnackBarBehavior.floating,
-                      ),
-                    );
                   },
                 ),
               ),

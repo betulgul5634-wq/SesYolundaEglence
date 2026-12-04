@@ -83,19 +83,23 @@ class _AnimatedDancingCharacterState extends State<AnimatedDancingCharacter>
 
   void _handleTap() {
     if (_tapReactionController.isAnimating) return;
-    _trickIndex = (_trickIndex + 1) % 4;
+    _trickIndex = (_trickIndex + 1) % 8;
 
     switch (_trickIndex) {
       case 0:
+      case 4:
         _sfx.playSuccessDing();
         break;
       case 1:
+      case 6:
         _sfx.playVictoryFanfare();
         break;
       case 2:
+      case 5:
         _sfx.playPopSound();
         break;
       case 3:
+      case 7:
       default:
         _sfx.playPowerUpSound();
         break;
@@ -178,11 +182,14 @@ class _AnimatedDancingCharacterState extends State<AnimatedDancingCharacter>
               break;
           }
 
-          // 2. Çoklu Akrobasi / Trick Hareketleri
+          // 2. Çoklu Akrobasi / Trick Hareketleri (8 Farklı Hareket)
           double jumpY = 0.0;
           double spinAngle = 0.0;
           double trickTilt = 0.0;
           double trickScale = 1.0;
+          double trickSwayX = 0.0;
+          double trickScaleX = 1.0;
+          double trickScaleY = 1.0;
 
           if (tapProgress > 0) {
             switch (_trickIndex) {
@@ -200,9 +207,30 @@ class _AnimatedDancingCharacterState extends State<AnimatedDancingCharacter>
                 trickTilt = -math.sin(tapProgress * math.pi) * 0.14;
                 break;
               case 3: // Süper Roket Uçuşu & Asılı Kalma
-              default:
                 jumpY = -math.sin(tapProgress * math.pi) * (s * 0.46);
                 trickScale = 1.0 + math.sin(tapProgress * math.pi) * 0.16;
+                break;
+              case 4: // Moonwalk / Sağa-Sola Kayma Dansı
+                trickSwayX = math.sin(tapProgress * 4 * math.pi) * (s * 0.22);
+                trickTilt = -math.sin(tapProgress * 4 * math.pi) * 0.16;
+                jumpY = -math.sin(tapProgress * 4 * math.pi).abs() * (s * 0.10);
+                break;
+              case 5: // Çift Turbo Zıplama & Esneme (Squash & Stretch)
+                jumpY = -math.sin(tapProgress * 2 * math.pi).abs() * (s * 0.34);
+                trickScaleY = 1.0 + math.sin(tapProgress * 4 * math.pi) * 0.16;
+                trickScaleX = 1.0 - math.sin(tapProgress * 4 * math.pi) * 0.12;
+                break;
+              case 6: // 720° Süper Kasırga Dönüşü
+                jumpY = -math.sin(tapProgress * math.pi) * (s * 0.48);
+                spinAngle = tapProgress * 4 * math.pi;
+                trickScale = 1.0 + math.sin(tapProgress * math.pi) * 0.10;
+                break;
+              case 7: // Dalga & Ritmik Esneme Şovu
+              default:
+                trickSwayX = math.sin(tapProgress * 2 * math.pi) * (s * 0.16);
+                jumpY = -math.sin(tapProgress * 3 * math.pi).abs() * (s * 0.20);
+                trickTilt = math.cos(tapProgress * 4 * math.pi) * 0.22;
+                trickScale = 1.0 + math.sin(tapProgress * 2 * math.pi) * 0.12;
                 break;
             }
           }
@@ -258,12 +286,12 @@ class _AnimatedDancingCharacterState extends State<AnimatedDancingCharacter>
                 Positioned(
                   bottom: (widget.showPedestal ? s * 0.18 : s * 0.06) + bounceY + jumpY,
                   child: Transform.translate(
-                    offset: Offset(idleSwayX, 0),
+                    offset: Offset(idleSwayX + trickSwayX, 0),
                     child: Transform.rotate(
                       angle: finalAngle,
                       child: Transform.scale(
-                        scaleX: breathingScaleX * trickScale,
-                        scaleY: breathingScaleY * trickScale,
+                        scaleX: breathingScaleX * trickScaleX * trickScale,
+                        scaleY: breathingScaleY * trickScaleY * trickScale,
                         alignment: Alignment.bottomCenter,
                         child: SizedBox(
                           width: s * 0.95,
@@ -430,6 +458,9 @@ class _SymmetricCharacterPainter extends CustomPainter {
         break;
       case 'char_yildiz':
         _drawSahneYildizi(canvas, cx, w, h);
+        break;
+      case 'char_ejder':
+        _drawKristalEjderha(canvas, cx, w, h);
         break;
       case 'char_skater_can':
       default:
@@ -2374,6 +2405,60 @@ class _SymmetricCharacterPainter extends CustomPainter {
     canvas.drawLine(Offset.zero, const Offset(0, -24), Paint()..color = const Color(0xFF263238)..strokeWidth = 5..strokeCap = StrokeCap.round);
     canvas.drawCircle(const Offset(0, -28), 7, Paint()..color = const Color(0xFFB0BEC5));
     canvas.restore();
+  }
+
+  /// 13. KRİSTAL EJDERHA (Kanat çırpan ejderha, boynuzlar ve parlayan göğüs taşı)
+  void _drawKristalEjderha(Canvas canvas, double cx, double w, double h) {
+    final flap = math.sin(danceProgress * 4 * math.pi);
+    final bodyPaint = Paint()..color = const Color(0xFF00897B);
+    final bellyPaint = Paint()..color = const Color(0xFF80CBC4);
+    final wingPaint = Paint()..color = const Color(0xFF26A69A).withAlpha(220);
+
+    // Çırpılan Ejderha Kanatları
+    canvas.save();
+    canvas.translate(cx - w * 0.16, h * 0.50);
+    canvas.rotate(-0.35 + flap * 0.40);
+    final lw = Path()
+      ..moveTo(0, 0)
+      ..lineTo(-w * 0.24, -h * 0.14)
+      ..lineTo(-w * 0.20, h * 0.12)
+      ..close();
+    canvas.drawPath(lw, wingPaint);
+    canvas.restore();
+
+    canvas.save();
+    canvas.translate(cx + w * 0.16, h * 0.50);
+    canvas.rotate(0.35 - flap * 0.40);
+    final rw = Path()
+      ..moveTo(0, 0)
+      ..lineTo(w * 0.24, -h * 0.14)
+      ..lineTo(w * 0.20, h * 0.12)
+      ..close();
+    canvas.drawPath(rw, wingPaint);
+    canvas.restore();
+
+    // Kuyruk & Bacaklar
+    final tail = Path()
+      ..moveTo(cx + w * 0.10, h * 0.72)
+      ..quadraticBezierTo(cx + w * 0.28, h * 0.76 + flap * 6, cx + w * 0.34, h * 0.62 + flap * 6);
+    canvas.drawPath(tail, Paint()..color = const Color(0xFF00695C)..style = PaintingStyle.stroke..strokeWidth = 7..strokeCap = StrokeCap.round);
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(cx - w * 0.11, h * 0.72, w * 0.08, h * 0.15), const Radius.circular(6)), bodyPaint);
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(cx + w * 0.03, h * 0.72, w * 0.08, h * 0.15), const Radius.circular(6)), bodyPaint);
+
+    // Gövde & Kollar
+    _drawAnimatedArms(canvas, cx: cx, w: w, h: h, shoulderY: h * 0.48, offsetX: w * 0.16, sleeveColor: const Color(0xFF00897B), handColor: const Color(0xFFFFD54F));
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(cx, h * 0.58), width: w * 0.34, height: h * 0.28), const Radius.circular(16)), bodyPaint);
+    canvas.drawOval(Rect.fromCenter(center: Offset(cx, h * 0.60), width: w * 0.20, height: h * 0.18), bellyPaint);
+    canvas.drawCircle(Offset(cx, h * 0.58), 6, Paint()..color = const Color(0xFF00E5FF));
+
+    // Kafa & Boynuzlar
+    final lHorn = Path()..moveTo(cx - w * 0.09, h * 0.24)..lineTo(cx - w * 0.15, h * 0.11)..lineTo(cx - w * 0.03, h * 0.22)..close();
+    final rHorn = Path()..moveTo(cx + w * 0.09, h * 0.24)..lineTo(cx + w * 0.15, h * 0.11)..lineTo(cx + w * 0.03, h * 0.22)..close();
+    canvas.drawPath(lHorn, Paint()..color = const Color(0xFFFFB300));
+    canvas.drawPath(rHorn, Paint()..color = const Color(0xFFFFB300));
+    canvas.drawCircle(Offset(cx, h * 0.34), w * 0.15, bodyPaint);
+    _drawPixarEyes(canvas, cx, h * 0.33, 6.2, isWinking);
+    _drawHappyMouth(canvas, cx, h * 0.40, w * 0.11);
   }
 
   @override

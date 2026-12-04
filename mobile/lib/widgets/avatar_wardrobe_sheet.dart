@@ -296,21 +296,23 @@ class _AvatarWardrobeSheetState extends State<AvatarWardrobeSheet> {
 
               // ÜRÜN KARTLARI IZGARASI
               Expanded(
-                child: GridView.builder(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 3,
-                    childAspectRatio: 0.88,
-                    crossAxisSpacing: 10,
-                    mainAxisSpacing: 10,
-                  ),
-                  itemCount: currentItems.length,
-                  itemBuilder: (ctx, i) {
+                child: LayoutBuilder(
+                  builder: (ctx, constraints) {
+                    final cols = constraints.maxWidth < 400 ? 2 : 3;
+                    return GridView.builder(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: cols,
+                        childAspectRatio: cols == 2 ? 1.05 : 0.88,
+                        crossAxisSpacing: 10,
+                        mainAxisSpacing: 10,
+                      ),
+                      itemCount: currentItems.length,
+                      itemBuilder: (ctx, i) {
                     final item = currentItems[i];
-                    final isUnlocked = item.gemPrice == 0 ||
-                        (item.category == 'avatar'
-                            ? _rewardState.isCharacterUnlocked(item.id)
-                            : _rewardState.isAccessoryUnlocked(item.id));
+                    final isUnlocked = item.category == 'avatar'
+                        ? (item.id == 'char_skater_can' || _rewardState.isCharacterUnlocked(item.id))
+                        : (item.gemPrice == 0 || _rewardState.isAccessoryUnlocked(item.id));
                     
                     bool isEquipped = false;
                     if (item.category == 'hat') {
@@ -337,33 +339,14 @@ class _AvatarWardrobeSheetState extends State<AvatarWardrobeSheet> {
                             _rewardState.equipCharacter(item.id, item.name, item.emoji);
                             _sfx.playSuccessDing();
                           } else {
-                            final success = _rewardState.buyAndEquipCharacter(
-                              charId: item.id,
-                              name: item.name,
-                              emoji: item.emoji,
-                              gemCost: item.gemPrice,
+                            _sfx.playPopSound();
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('🔒 ${item.name} kilitli! İlgili ses aşamasını 3 yıldızla tamamlayarak açabilirsin.'),
+                                backgroundColor: const Color(0xFF334155),
+                                behavior: SnackBarBehavior.floating,
+                              ),
                             );
-                            if (success) {
-                              _sfx.playCoinChime();
-                            } else {
-                              _sfx.playPopSound();
-                              showDialog(
-                                context: context,
-                                builder: (dCtx) => AlertDialog(
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                                  title: const Text('💎 Yetersiz Elmas', style: TextStyle(fontWeight: FontWeight.w900)),
-                                  content: Text(
-                                    '${item.name} için ${item.gemPrice} 💎 gerekiyor.\nMevcut elmasın: ${_rewardState.gems} 💎\n\nKelimeleri çalışarak elmas toplayabilirsin!',
-                                  ),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () => Navigator.pop(dCtx),
-                                      child: const Text('Tamam', style: TextStyle(fontWeight: FontWeight.bold)),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            }
                           }
                           return;
                         }
@@ -480,6 +463,8 @@ class _AvatarWardrobeSheetState extends State<AvatarWardrobeSheet> {
                           ],
                         ),
                       ),
+                    );
+                  },
                     );
                   },
                 ),

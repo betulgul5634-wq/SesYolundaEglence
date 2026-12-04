@@ -162,15 +162,18 @@ class StickerAlbumDialog extends StatelessWidget {
                 ),
                 const Divider(height: 18),
                 Expanded(
-                  child: GridView.builder(
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 3,
-                      mainAxisSpacing: 12,
-                      crossAxisSpacing: 12,
-                      childAspectRatio: 0.84,
-                    ),
-                    itemCount: allStickers.length,
-                    itemBuilder: (ctx, i) {
+                  child: LayoutBuilder(
+                    builder: (ctx, constraints) {
+                      final cols = constraints.maxWidth < 380 ? 2 : 3;
+                      return GridView.builder(
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: cols,
+                          mainAxisSpacing: 12,
+                          crossAxisSpacing: 12,
+                          childAspectRatio: cols == 2 ? 1.0 : 0.84,
+                        ),
+                        itemCount: allStickers.length,
+                        itemBuilder: (ctx, i) {
                       final st = allStickers[i];
                       return InkWell(
                         onTap: () {
@@ -249,6 +252,8 @@ class StickerAlbumDialog extends StatelessWidget {
                             ],
                           ),
                         ),
+                      );
+                    },
                       );
                     },
                   ),

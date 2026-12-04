@@ -276,33 +276,6 @@ class _FlashPracticeDialogState extends State<FlashPracticeDialog> {
     _pool.shuffle(math.Random());
   }
 
-  int _calculateAccuracy(String spoken, String targetWord, String targetPhoneme) {
-    final s = spoken.toLowerCase().replaceAll(RegExp(r'[^a-zçğıöşü]'), '').trim();
-    final t = targetWord.toLowerCase().replaceAll(RegExp(r'[^a-zçğıöşü]'), '').trim();
-    final p = targetPhoneme.toLowerCase().replaceAll('/', '').trim();
-
-    if (s.isEmpty) return 0;
-    if (s == t) return 100;
-    if (s.contains(t) || t.contains(s)) return 94;
-
-    // Hedef ses kontrolü (Atlama ve Yer Değiştirme tespiti)
-    final bool containsPhoneme = s.contains(p);
-
-    int matches = 0;
-    final minLen = math.min(s.length, t.length);
-    for (int i = 0; i < minLen; i++) {
-      if (s[i] == t[i]) matches++;
-    }
-    int rawScore = ((matches / t.length) * 100).round();
-
-    // Klinik eşik: Hedef ses hiç söylenmediyse puan 40'ı geçemez!
-    if (!containsPhoneme) {
-      rawScore = math.min(rawScore, 38);
-    }
-
-    return rawScore.clamp(10, 98);
-  }
-
   void _listenAndEvaluate() async {
     if (_isListening || _isEvaluating) return;
 

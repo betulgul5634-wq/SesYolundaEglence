@@ -2385,51 +2385,52 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
 
         // Hasta Kimlik Kartı
         Container(
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(20),
             border: Border.all(color: const Color(0xFFE2E8F0)),
           ),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(std['avatar'] ?? '👦', style: const TextStyle(fontSize: 48)),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(std['name'], style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20)),
-                    const SizedBox(height: 4),
-                    Text('Yaş: ${std['age']} • Tanı: ${std['diagnosis']}', style: const TextStyle(fontSize: 12, color: Colors.grey)),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                          decoration: BoxDecoration(color: const Color(0xFFE3F2FD), borderRadius: BorderRadius.circular(8)),
-                          child: Text('Hedef: ${std['target_phonemes']}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF1976D2))),
-                        ),
-                        const SizedBox(width: 8),
-                        Text('⭐ ${std['total_stars']} Yıldız', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.amber)),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Row(
-                      children: [
-                        const Icon(Icons.email_outlined, size: 14, color: Color(0xFF1565C0)),
-                        const SizedBox(width: 4),
-                        Text('Veli Bildirim E-postası: ${std['parent_email'] ?? 'Kayıtlı değil'}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF1565C0))),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Genel Başarı', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey)),
-                  Text('%${std['accuracy']}', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900, color: Color(0xFF2E7D32))),
+                  Text(std['avatar'] ?? '👦', style: const TextStyle(fontSize: 38)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(std['name'], style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),
+                        const SizedBox(height: 2),
+                        Text('Yaş: ${std['age']} • Tanı: ${std['diagnosis']}', style: const TextStyle(fontSize: 11.5, color: Colors.grey)),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      const Text('Genel Başarı', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Colors.grey)),
+                      Text('%${std['accuracy']}', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: Color(0xFF2E7D32))),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(color: const Color(0xFFE3F2FD), borderRadius: BorderRadius.circular(8)),
+                    child: Text('Hedef: ${std['target_phonemes']}', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF1976D2))),
+                  ),
+                  Text('⭐ ${std['total_stars']} Yıldız', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.amber)),
                 ],
               ),
             ],
@@ -2497,6 +2498,8 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
                                 final req = html.HttpRequest();
                                 req.open('POST', '/api/therapist/students/${std['id']}/target-phonemes');
                                 req.setRequestHeader('Content-Type', 'application/json');
+                                final token = html.window.localStorage['sye_auth_token'] ?? '';
+                                if (token.isNotEmpty) req.setRequestHeader('Authorization', 'Bearer $token');
                                 req.send(jsonEncode({'target_phonemes': formatted}));
                               } catch (_) {}
                             }
@@ -2570,8 +2573,10 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       const Text('📊 Pozisyon Bazlı Hata & Başarı Analizi', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
                       Container(
@@ -2589,79 +2594,6 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
               ),
             );
           },
-        ),
-        const SizedBox(height: 16),
-
-        // 🎧 ÇOCUĞUN SES KAYITLARINI DİNLEME (İLK GÜN VS BUGÜN)
-        Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text('🎧 Çocuğun Ses Kayıtları (İlk Gün vs. Bugün)', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13)),
-                  TextButton.icon(
-                    onPressed: () async {
-                      if (!kIsWeb) return;
-                      try {
-                        final raw = await html.HttpRequest.getString('/api/therapist/recordings?student_name=${Uri.encodeComponent(std['name']?.toString() ?? '')}');
-                        final data = jsonDecode(raw) as Map<String, dynamic>;
-                        final list = (data['recordings'] as List<dynamic>? ?? []).map((e) => Map<String, dynamic>.from(e as Map)).toList();
-                        if (!mounted) return;
-                        setState(() {
-                          std['recordings'] = list;
-                        });
-                      } catch (_) {}
-                    },
-                    icon: const Icon(Icons.refresh_rounded, size: 16),
-                    label: const Text('Kayıtları Getir', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.bold)),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 6),
-              if (((std['recordings'] as List?) ?? []).isEmpty)
-                const Text(
-                  'Henüz ses kaydı yok veya listelemek için "Kayıtları Getir"e tıklayın.',
-                  style: TextStyle(fontSize: 11.5, color: Color(0xFF64748B)),
-                )
-              else
-                ...((std['recordings'] as List).take(5).map((rec) {
-                  final r = Map<String, dynamic>.from(rec as Map);
-                  return ListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    leading: const CircleAvatar(
-                      radius: 16,
-                      backgroundColor: Color(0xFFE0F2FE),
-                      child: Icon(Icons.graphic_eq_rounded, size: 16, color: Color(0xFF0284C7)),
-                    ),
-                    title: Text('${r['word']} (/${r['phoneme']}/)', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
-                    trailing: ElevatedButton.icon(
-                      onPressed: () {
-                        if (kIsWeb) {
-                          final audio = html.AudioElement(r['url']?.toString() ?? '');
-                          audio.play();
-                        }
-                      },
-                      icon: const Icon(Icons.play_arrow_rounded, size: 16, color: Colors.white),
-                      label: const Text('Dinle', style: TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.bold)),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF0284C7),
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        minimumSize: Size.zero,
-                      ),
-                    ),
-                  );
-                })),
-            ],
-          ),
         ),
         const SizedBox(height: 16),
 
@@ -2721,6 +2653,8 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
                             final req = html.HttpRequest();
                             req.open('POST', '/api/therapist/students/${std['id']}/notes');
                             req.setRequestHeader('Content-Type', 'application/json');
+                            final token = html.window.localStorage['sye_auth_token'] ?? '';
+                            if (token.isNotEmpty) req.setRequestHeader('Authorization', 'Bearer $token');
                             req.send(jsonEncode({'note': noteText}));
                           } catch (_) {}
                         }
@@ -3346,6 +3280,8 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
                                       final assessReq = html.HttpRequest();
                                       assessReq.open('POST', '/api/therapist/students/${currentStudent['id']}/assessment');
                                       assessReq.setRequestHeader('Content-Type', 'application/json');
+                                      final token = html.window.localStorage['sye_auth_token'] ?? '';
+                                      if (token.isNotEmpty) assessReq.setRequestHeader('Authorization', 'Bearer $token');
                                       assessReq.send(jsonEncode({'clinical_assessment': txt}));
                                     } catch (_) {}
                                   }

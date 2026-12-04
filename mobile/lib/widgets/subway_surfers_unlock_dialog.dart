@@ -185,6 +185,14 @@ const List<SubwayCharacter> kSubwayCharacters = [
     gradientColors: [Color(0xFFEC407A), Color(0xFFAB47BC), Color(0xFF6A1B9A)],
     ability: 'Sahne Mikrofonu & Kristal Ses Tonu 🎤',
   ),
+  SubwayCharacter(
+    id: 'char_ejder',
+    name: 'KRİSTAL EJDERHA',
+    title: 'Ateşli Nefes Ustası 🐉',
+    avatarEmoji: '🐉',
+    gradientColors: [Color(0xFF26A69A), Color(0xFF00796B), Color(0xFF004D40)],
+    ability: 'Kristal Alev & Güçlü Ses Çıkışı 🔥',
+  ),
 ];
 
 /// Subway Surfers Tarzı Dev Karakter Açılış ve Ödül Ekranı
@@ -211,11 +219,11 @@ class SubwaySurfersUnlockDialog extends StatefulWidget {
     ];
     final cleanP = (phoneme ?? '').replaceAll('/', '').trim().toLowerCase();
     final idx = cleanP.isNotEmpty ? soundOrder.indexOf(cleanP) : -1;
-    if (idx >= 0) {
-      // Her ses için sabit ve tek bir karakter (aynı ses tekrar oynansa da farklı karakter vermez)
-      return kSubwayCharacters[idx % kSubwayCharacters.length];
+    if (idx >= 0 && (idx + 1) < kSubwayCharacters.length) {
+      // Index 0 yeni kayıtlar için başlangıç kahramanı; 1..20 arası 20 sesin her biri için sabit tek karakter
+      return kSubwayCharacters[idx + 1];
     }
-    return kSubwayCharacters[(stageLevel - 1) % kSubwayCharacters.length];
+    return kSubwayCharacters.first;
   }
 
   @override

@@ -103,15 +103,15 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen>
     if (kIsWeb) {
       try {
         final storage = html.window.localStorage;
+        storage.remove('sye_remember_child_pass');
+        storage.remove('sye_remember_dkt_pass');
         if (storage['sye_remember_child'] == 'true') {
           _rememberChild = true;
           _loginChildEmailCtrl.text = storage['sye_remember_child_email'] ?? '';
-          _loginChildPassCtrl.text = storage['sye_remember_child_pass'] ?? '';
         }
         if (storage['sye_remember_dkt'] == 'true') {
           _rememberTherapist = true;
           _loginTherapistEmailCtrl.text = storage['sye_remember_dkt_email'] ?? '';
-          _loginTherapistPassCtrl.text = storage['sye_remember_dkt_pass'] ?? '';
         }
       } catch (_) {}
     }
@@ -857,6 +857,11 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen>
 
     _rewardState.resetSessionForLogout();
     _rewardState.setGuestMode(false);
+    if (kIsWeb && data['access_token'] != null) {
+      try {
+        html.window.localStorage['sye_auth_token'] = data['access_token'].toString();
+      } catch (_) {}
+    }
     _rewardState.setStudentName(name);
     _rewardState.setActiveAvatar(_selectedChildAvatar);
     if (email.isNotEmpty) {
@@ -1419,6 +1424,11 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen>
               }
 
               _rewardState.setGuestMode(false);
+              if (kIsWeb && data['access_token'] != null) {
+                try {
+                  html.window.localStorage['sye_auth_token'] = data['access_token'].toString();
+                } catch (_) {}
+              }
               _rewardState.setParentEmail(studentEmail);
               _rewardState.setStudentName(studentName);
               _rewardState.setActiveAvatar(studentAvatar);
@@ -1427,6 +1437,14 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen>
                 xp: (studentData['xp'] as num?)?.toInt(),
                 gems: (studentData['gems'] as num?)?.toInt(),
                 hearts: (studentData['hearts'] as num?)?.toInt(),
+                streakDays: (studentData['streak_days'] as num?)?.toInt(),
+                lastActiveDate: studentData['last_active_date']?.toString(),
+                practicedDates: (studentData['practiced_dates'] as List?)?.map((e) => e.toString()).toList(),
+                stageStars: (studentData['stage_stars'] as Map?)?.map((k, v) => MapEntry(k.toString(), (v as num).toInt())),
+                unlockedCharacters: (studentData['unlocked_characters'] as List?)?.map((e) => e.toString()).toList(),
+                unlockedStickers: (studentData['unlocked_stickers'] as List?)?.map((e) => e.toString()).toList(),
+                unlockedBadges: (studentData['unlocked_badges'] as List?)?.map((e) => e.toString()).toList(),
+                phonemeStats: studentData['phoneme_stats'] is Map ? Map<String, dynamic>.from(studentData['phoneme_stats'] as Map) : null,
               );
               _rewardState.setAssignedTargetPhonemes(studentData['target_phonemes']?.toString() ?? '');
               if (effectiveTherapistCode.isNotEmpty) {
@@ -1651,14 +1669,16 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen>
               if (kIsWeb) {
                 try {
                   final storage = html.window.localStorage;
+                  if (data['access_token'] != null) {
+                    storage['sye_auth_token'] = data['access_token'].toString();
+                  }
+                  storage.remove('sye_remember_dkt_pass');
                   if (_rememberTherapist) {
                     storage['sye_remember_dkt'] = 'true';
                     storage['sye_remember_dkt_email'] = email;
-                    storage['sye_remember_dkt_pass'] = pass;
                   } else {
                     storage.remove('sye_remember_dkt');
                     storage.remove('sye_remember_dkt_email');
-                    storage.remove('sye_remember_dkt_pass');
                   }
                 } catch (_) {}
               }

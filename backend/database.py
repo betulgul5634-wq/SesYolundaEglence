@@ -1,6 +1,8 @@
 import sqlite3
 import os
 import hashlib
+import hmac
+import secrets
 import json
 from datetime import datetime, timedelta
 
@@ -12,7 +14,22 @@ def get_connection():
     return conn
 
 def hash_password(password: str) -> str:
-    return hashlib.sha256(password.encode("utf-8")).hexdigest()
+    salt = secrets.token_hex(16)
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), bytes.fromhex(salt), 120_000)
+    return f"pbkdf2${salt}${dk.hex()}"
+
+def verify_password(password: str, stored_hash: str) -> bool:
+    if not stored_hash:
+        return False
+    if stored_hash.startswith("pbkdf2$"):
+        parts = stored_hash.split("$")
+        if len(parts) != 3:
+            return False
+        _, salt, expected_hex = parts
+        dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), bytes.fromhex(salt), 120_000)
+        return hmac.compare_digest(dk.hex(), expected_hex)
+    legacy_hash = hashlib.sha256(password.encode("utf-8")).hexdigest()
+    return hmac.compare_digest(legacy_hash, stored_hash)
 
 def init_db():
     conn = get_connection()
@@ -119,9 +136,15 @@ def init_db():
     ensure_column("students", "xp", "INTEGER DEFAULT 0")
     ensure_column("students", "gems", "INTEGER DEFAULT 50")
     ensure_column("students", "hearts", "INTEGER DEFAULT 5")
-    ensure_column("students", "streak_days", "INTEGER DEFAULT 1")
+    ensure_column("students", "streak_days", "INTEGER DEFAULT 0")
     ensure_column("students", "last_active_date", "TEXT DEFAULT ''")
     ensure_column("students", "clinical_assessment", "TEXT DEFAULT ''")
+    ensure_column("students", "practiced_dates", "TEXT DEFAULT '[]'")
+    ensure_column("students", "stage_stars", "TEXT DEFAULT '{}'")
+    ensure_column("students", "unlocked_characters", "TEXT DEFAULT '[]'")
+    ensure_column("students", "unlocked_stickers", "TEXT DEFAULT '[]'")
+    ensure_column("students", "unlocked_badges", "TEXT DEFAULT '[]'")
+    ensure_column("students", "phoneme_stats", "TEXT DEFAULT '{}'")
     ensure_column("therapists", "therapist_code", "TEXT DEFAULT 'DKT-BETUL'")
 
     # Sahte test kullanıcılarını temizle

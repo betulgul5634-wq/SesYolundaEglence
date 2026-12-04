@@ -28,7 +28,13 @@ class TherapistStateService extends ChangeNotifier {
     try {
       final code = _therapistCode.trim().toUpperCase();
       final query = code.isNotEmpty ? '?therapist_code=${Uri.encodeComponent(code)}' : '';
-      final respText = await html.HttpRequest.getString('/api/therapist/students$query');
+      final token = html.window.localStorage['sye_auth_token'] ?? '';
+      final req = await html.HttpRequest.request(
+        '/api/therapist/students$query',
+        method: 'GET',
+        requestHeaders: token.isNotEmpty ? {'Authorization': 'Bearer $token'} : null,
+      );
+      final respText = req.responseText ?? '{}';
       final decoded = jsonDecode(respText) as Map<String, dynamic>;
       final list = decoded['students'] as List<dynamic>? ?? [];
       _students.clear();
@@ -264,6 +270,10 @@ class TherapistStateService extends ChangeNotifier {
         final req = html.HttpRequest();
         req.open('POST', '/api/therapist/students');
         req.setRequestHeader('Content-Type', 'application/json');
+        final token = html.window.localStorage['sye_auth_token'] ?? '';
+        if (token.isNotEmpty) {
+          req.setRequestHeader('Authorization', 'Bearer $token');
+        }
         req.send(jsonEncode({
           'full_name': cleanName,
           'age': age,

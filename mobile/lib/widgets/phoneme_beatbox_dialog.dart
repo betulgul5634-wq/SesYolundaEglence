@@ -324,16 +324,19 @@ class _PhonemeBeatboxStudioDialogState extends State<PhonemeBeatboxStudioDialog>
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: GridView.builder(
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 4,
-                    crossAxisSpacing: 10,
-                    mainAxisSpacing: 10,
-                    childAspectRatio: 1.0,
-                  ),
-                  itemCount: _syllables.length,
-                  itemBuilder: (ctx, i) {
+                child: LayoutBuilder(
+                  builder: (ctx, constraints) {
+                    final cols = constraints.maxWidth < 340 ? 2 : 4;
+                    return GridView.builder(
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: cols,
+                        crossAxisSpacing: 10,
+                        mainAxisSpacing: 10,
+                        childAspectRatio: cols == 2 ? 1.5 : 1.0,
+                      ),
+                      itemCount: _syllables.length,
+                      itemBuilder: (ctx, i) {
                     final syl = _syllables[i];
                     final color = _padColors[i % _padColors.length];
                     final isHighlighted = (i == _highlightedTargetIndex);
@@ -384,6 +387,8 @@ class _PhonemeBeatboxStudioDialogState extends State<PhonemeBeatboxStudioDialog>
                           ],
                         ),
                       ),
+                    );
+                  },
                     );
                   },
                 ),

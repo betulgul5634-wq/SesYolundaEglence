@@ -339,17 +339,20 @@ class _StickerBookSheetState extends State<StickerBookSheet> {
 
               // 5. ÇIKARTMALAR SAYFASI IZGARASI
               Expanded(
-                child: GridView.builder(
-                  padding: const EdgeInsets.all(14),
-                  physics: const BouncingScrollPhysics(),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 3,
-                    childAspectRatio: 0.86,
-                    crossAxisSpacing: 10,
-                    mainAxisSpacing: 10,
-                  ),
-                  itemCount: currentStickers.length,
-                  itemBuilder: (ctx, i) {
+                child: LayoutBuilder(
+                  builder: (ctx, constraints) {
+                    final cols = constraints.maxWidth < 380 ? 2 : 3;
+                    return GridView.builder(
+                      padding: const EdgeInsets.all(14),
+                      physics: const BouncingScrollPhysics(),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: cols,
+                        childAspectRatio: cols == 2 ? 1.0 : 0.86,
+                        crossAxisSpacing: 10,
+                        mainAxisSpacing: 10,
+                      ),
+                      itemCount: currentStickers.length,
+                      itemBuilder: (ctx, i) {
                     final item = currentStickers[i];
                     final isUnlocked = _rewardState.isStickerUnlocked(item.id);
 
@@ -494,6 +497,8 @@ class _StickerBookSheetState extends State<StickerBookSheet> {
                           ],
                         ),
                       ),
+                    );
+                  },
                     );
                   },
                 ),

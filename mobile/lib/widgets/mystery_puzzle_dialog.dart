@@ -114,7 +114,7 @@ class _PhonemeMysteryPuzzleDialogState extends State<PhonemeMysteryPuzzleDialog>
       {'word': 'Süt', 'emoji': '🥛'},
       {'word': 'Saat', 'emoji': '⏰'},
       {'word': 'Süpürge', 'emoji': '🧹'},
-      {'word': 'Masa', 'emoji': '🪵'},
+      {'word': 'Masa', 'emoji': '🍽️'},
       {'word': 'Aslan', 'emoji': '🦁'},
     ],
     'Z': [
@@ -167,7 +167,7 @@ class _PhonemeMysteryPuzzleDialogState extends State<PhonemeMysteryPuzzleDialog>
     ],
     'M': [
       {'word': 'Maymun', 'emoji': '🐒'},
-      {'word': 'Masa', 'emoji': '🪵'},
+      {'word': 'Masa', 'emoji': '🍽️'},
       {'word': 'Mısır', 'emoji': '🌽'},
       {'word': 'Mantar', 'emoji': '🍄'},
       {'word': 'Elma', 'emoji': '🍎'},
@@ -177,7 +177,7 @@ class _PhonemeMysteryPuzzleDialogState extends State<PhonemeMysteryPuzzleDialog>
       {'word': 'Nar', 'emoji': '🍎'},
       {'word': 'Nokta', 'emoji': '🎯'},
       {'word': 'Nine', 'emoji': '👵'},
-      {'word': 'Nal', 'emoji': '🧲'},
+      {'word': 'Nal', 'emoji': '🐴'},
       {'word': 'Tren', 'emoji': '🚂'},
       {'word': 'Anne', 'emoji': '👩'},
     ],
@@ -235,33 +235,6 @@ class _PhonemeMysteryPuzzleDialogState extends State<PhonemeMysteryPuzzleDialog>
         emoji: item['emoji']!,
       );
     });
-  }
-
-  bool _checkTileWordMatch(String cleanSpoken, String cleanTarget, String cleanPhoneme) {
-    if (cleanSpoken.isEmpty || cleanTarget.isEmpty) return false;
-
-    // 1. Birebir tam eşleşme
-    if (cleanSpoken == cleanTarget) return true;
-
-    // 2. Alt metin olarak içeriyorsa (örn: çocuk "bu pasta" veya "pastaa" dediyse)
-    if (cleanSpoken.contains(cleanTarget)) return true;
-
-    // 3. Hedef kelime söylenen kelimenin içinde geçiyorsa (en az 3 karakterli)
-    if (cleanTarget.length >= 3 && cleanTarget.contains(cleanSpoken) && cleanSpoken.length >= (cleanTarget.length * 0.7).floor()) {
-      return true;
-    }
-
-    // 4. Karakter benzerliği (en az %70 benzer olmalı)
-    int matches = 0;
-    int minLen = cleanSpoken.length < cleanTarget.length ? cleanSpoken.length : cleanTarget.length;
-    for (int i = 0; i < minLen; i++) {
-      if (cleanSpoken[i] == cleanTarget[i]) matches++;
-    }
-    int maxLen = cleanSpoken.length > cleanTarget.length ? cleanSpoken.length : cleanTarget.length;
-    double ratio = matches / maxLen;
-    if (ratio >= 0.70) return true;
-
-    return false;
   }
 
   void _onTileTap(_PuzzleTile tile) async {
@@ -376,7 +349,11 @@ class _PhonemeMysteryPuzzleDialogState extends State<PhonemeMysteryPuzzleDialog>
                       color: Color(0xFFE1F5FE),
                       shape: BoxShape.circle,
                     ),
-                    child: Text(tile.emoji, style: const TextStyle(fontSize: 28)),
+                    child: tile.word == 'Nar'
+                        ? const _MiniPomegranateIcon(size: 30)
+                        : (tile.word == 'Masa'
+                            ? const _MiniTableIcon(size: 30)
+                            : Text(tile.emoji, style: const TextStyle(fontSize: 28))),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -730,7 +707,11 @@ class _PhonemeMysteryPuzzleDialogState extends State<PhonemeMysteryPuzzleDialog>
                                       color: Colors.white.withAlpha(40),
                                       shape: BoxShape.circle,
                                     ),
-                                    child: Text(tile.emoji, style: const TextStyle(fontSize: 26)),
+                                    child: tile.word == 'Nar'
+                                        ? const _MiniPomegranateIcon(size: 28)
+                                        : (tile.word == 'Masa'
+                                            ? const _MiniTableIcon(size: 28)
+                                            : Text(tile.emoji, style: const TextStyle(fontSize: 26))),
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
@@ -917,4 +898,65 @@ class _PhonemeMysteryPuzzleDialogState extends State<PhonemeMysteryPuzzleDialog>
       ),
     );
   }
+}
+
+class _MiniPomegranateIcon extends StatelessWidget {
+  final double size;
+  const _MiniPomegranateIcon({this.size = 28});
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(size: Size(size, size), painter: _MiniPomegranatePainter());
+}
+
+class _MiniPomegranatePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final cx = w / 2;
+    final crown = Path()
+      ..moveTo(cx - w * 0.16, h * 0.24)
+      ..lineTo(cx - w * 0.14, h * 0.08)
+      ..lineTo(cx, h * 0.16)
+      ..lineTo(cx + w * 0.14, h * 0.08)
+      ..lineTo(cx + w * 0.16, h * 0.24)
+      ..close();
+    canvas.drawPath(crown, Paint()..color = const Color(0xFFB71C1C));
+    canvas.drawCircle(Offset(cx, h * 0.57), w * 0.36, Paint()..color = const Color(0xFFD32F2F));
+    canvas.drawCircle(Offset(cx + w * 0.10, h * 0.62), w * 0.15, Paint()..color = const Color(0xFFFFCDD2));
+    for (final o in [Offset(cx + w * 0.05, h * 0.58), Offset(cx + w * 0.14, h * 0.58), Offset(cx + w * 0.10, h * 0.66)]) {
+      canvas.drawCircle(o, w * 0.036, Paint()..color = const Color(0xFF9B0000));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _MiniTableIcon extends StatelessWidget {
+  final double size;
+  const _MiniTableIcon({this.size = 28});
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(size: Size(size, size), painter: _MiniTablePainter());
+}
+
+class _MiniTablePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.16, h * 0.48, w * 0.09, h * 0.42), const Radius.circular(2)), Paint()..color = const Color(0xFF92400E));
+    canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.75, h * 0.48, w * 0.09, h * 0.42), const Radius.circular(2)), Paint()..color = const Color(0xFF92400E));
+    final top = Path()
+      ..moveTo(w * 0.16, h * 0.28)
+      ..lineTo(w * 0.84, h * 0.28)
+      ..lineTo(w * 0.92, h * 0.48)
+      ..lineTo(w * 0.08, h * 0.48)
+      ..close();
+    canvas.drawPath(top, Paint()..color = const Color(0xFFD97706));
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

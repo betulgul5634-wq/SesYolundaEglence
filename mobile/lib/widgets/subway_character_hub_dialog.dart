@@ -314,6 +314,20 @@ const List<SubwayRosterCharacter> kSubwayRoster = [
     power: 100,
     themeColors: [Color(0xFFEC407A), Color(0xFFAB47BC)],
   ),
+  SubwayRosterCharacter(
+    id: 'char_ejder',
+    name: 'KRİSTAL EJDERHA',
+    title: 'Ateşli Nefes Ustası 🐉',
+    avatarEmoji: '🐉',
+    ability: 'Kristal Alev & Güçlü Ses Çıkışı 🔥',
+    requiredStage: 21,
+    requiredStars: 205,
+    speed: 99,
+    rhythm: 98,
+    articulation: 100,
+    power: 100,
+    themeColors: [Color(0xFF26A69A), Color(0xFF00796B)],
+  ),
 ];
 
 /// Subway Surfers Tarzı Tam Kapsamlı Karakter Galerisi & Kilit Açma Arenası
@@ -342,13 +356,15 @@ class _SubwayCharacterHubDialogState extends State<SubwayCharacterHubDialog> {
   }
 
   bool _isUnlocked(SubwayRosterCharacter c) {
-    if (c.requiredStage == 1) return true;
-    if (widget.rewardState.isCharacterUnlocked(c.id)) return true;
-    if (widget.rewardState.totalStars >= c.requiredStars) return true;
-    return false;
+    if (c.id == 'char_skater_can') return true;
+    return widget.rewardState.isCharacterUnlocked(c.id);
   }
 
   void _equipCharacter(SubwayRosterCharacter c) {
+    if (!_isUnlocked(c)) {
+      _showHowToEarnDialog(c);
+      return;
+    }
     _sfx.playVictoryFanfare();
     widget.rewardState.equipCharacter(c.id, c.name, c.avatarEmoji);
     setState(() {});
@@ -363,26 +379,17 @@ class _SubwayCharacterHubDialogState extends State<SubwayCharacterHubDialog> {
   }
 
   void _unlockWithStars(SubwayRosterCharacter c) {
-    if (widget.rewardState.totalStars >= c.requiredStars) {
-      _sfx.playVictoryFanfare();
-      widget.rewardState.unlockCharacter(c.id);
-      widget.rewardState.equipCharacter(c.id, c.name, c.avatarEmoji);
-      setState(() {});
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('🎉 ${c.name} KİLİDİ AÇILDI VE KUŞANILDI!'),
-          backgroundColor: c.themeColors.first,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    } else {
-      _sfx.playPopSound();
-      _showHowToEarnDialog(c);
-    }
+    _sfx.playPopSound();
+    _showHowToEarnDialog(c);
   }
 
   void _showHowToEarnDialog(SubwayRosterCharacter c) {
-    final remaining = (c.requiredStars - widget.rewardState.totalStars).clamp(1, 999);
+    const soundOrder = [
+      'p', 'b', 't', 'd', 'k', 'g', 'f', 'v', 's', 'z',
+      'ş', 'j', 'h', 'ç', 'c', 'm', 'n', 'l', 'r', 'y',
+    ];
+    final idx = kSubwayRoster.indexWhere((item) => item.id == c.id);
+    final soundLabel = (idx >= 1 && idx <= soundOrder.length) ? '/${soundOrder[idx - 1]}/ Sesi' : 'bir ses';
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -413,11 +420,11 @@ class _SubwayCharacterHubDialogState extends State<SubwayCharacterHubDialog> {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.stars_rounded, color: Colors.amberAccent, size: 28),
+                  const Icon(Icons.lock_rounded, color: Colors.amberAccent, size: 28),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Şu an $remaining yıldıza daha ihtiyacın var.\n(Mevcut: ${widget.rewardState.totalStars} / ${c.requiredStars} ⭐)',
+                      'Bu karakteri açmak için $soundLabel aşamasını doğru telaffuzla tamamlamalısın (3 Yıldız)!',
                       style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
                     ),
                   ),
@@ -426,13 +433,13 @@ class _SubwayCharacterHubDialogState extends State<SubwayCharacterHubDialog> {
             ),
             const SizedBox(height: 14),
             const Text(
-              '🎯 Yıldız Kazanma Adımları:',
+              '🎯 Karakter Açma Adımları:',
               style: TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.w900, fontSize: 13),
             ),
             const SizedBox(height: 8),
-            _buildGuideStep('1', 'Ana sayfadan Ses Yolculuğu haritasına veya ses alıştırmalarına gir.'),
-            _buildGuideStep('2', 'Mikrofon butonuna basıp ekrandaki kelimeleri net bir sesle tekrar et.'),
-            _buildGuideStep('3', 'Her doğru telaffuzda 1 ila 3 Altın Yıldız kazanacaksın!'),
+            _buildGuideStep('1', 'Haritadan $soundLabel aşamasına gir.'),
+            _buildGuideStep('2', 'Mikrofon butonuna basıp kelimeleri doğru şekilde söyle.'),
+            _buildGuideStep('3', 'Bu ses aşamasını 3 yıldızla bitirdiğinde karakter otomatik açılır!'),
             _buildGuideStep('4', 'Veya haritada ${c.requiredStage}. Ses Seviyesini tamamladığında bu kahraman sana ÜCRETSİZ hediye edilecek!'),
           ],
         ),
@@ -901,38 +908,25 @@ class _SubwayCharacterHubDialogState extends State<SubwayCharacterHubDialog> {
                               : ElevatedButton(
                                   onPressed: () => _unlockWithStars(c),
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: widget.rewardState.totalStars >= c.requiredStars
-                                        ? const Color(0xFFFFB300)
-                                        : const Color(0xFF334155),
-                                    foregroundColor: widget.rewardState.totalStars >= c.requiredStars
-                                        ? Colors.black87
-                                        : Colors.white,
+                                    backgroundColor: const Color(0xFF334155),
+                                    foregroundColor: Colors.white,
                                     minimumSize: const Size(double.infinity, 52),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(20),
                                     ),
-                                    elevation: widget.rewardState.totalStars >= c.requiredStars ? 6 : 2,
+                                    elevation: 2,
                                   ),
-                                  child: Row(
+                                  child: const Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      Icon(
-                                        widget.rewardState.totalStars >= c.requiredStars
-                                            ? Icons.lock_open_rounded
-                                            : Icons.help_outline_rounded,
-                                        size: 20,
-                                        color: widget.rewardState.totalStars >= c.requiredStars
-                                            ? Colors.black87
-                                            : Colors.amberAccent,
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Text(
-                                        widget.rewardState.totalStars >= c.requiredStars
-                                            ? '🌟 ${c.requiredStars} YILDIZ İLE KİLİDİ AÇ!'
-                                            : '🔒 ${(c.requiredStars - widget.rewardState.totalStars).clamp(1, 999)} ⭐ DAHA GEREKLİ (Nasıl Kazanılır?)',
-                                        style: const TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w900,
+                                      Icon(Icons.lock_rounded, size: 20, color: Colors.amberAccent),
+                                      SizedBox(width: 8),
+                                      Flexible(
+                                        child: Text(
+                                          '🔒 İlgili Ses Aşamasını Bitir (Nasıl Kazanılır?)',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900),
                                         ),
                                       ),
                                     ],

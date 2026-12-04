@@ -128,18 +128,67 @@ class RewardState extends ChangeNotifier {
     int? xp,
     int? gems,
     int? hearts,
+    int? streakDays,
+    String? lastActiveDate,
+    List<String>? practicedDates,
+    Map<String, int>? stageStars,
+    List<String>? unlockedCharacters,
+    List<String>? unlockedStickers,
+    List<String>? unlockedBadges,
+    Map<String, dynamic>? phonemeStats,
   }) {
     if (totalStars != null) _totalStars = totalStars;
     if (xp != null) _xp = xp;
     if (gems != null) _gems = gems;
     if (hearts != null) _hearts = hearts;
+    if (practicedDates != null && practicedDates.isNotEmpty) {
+      _practicedDates
+        ..clear()
+        ..addAll(practicedDates);
+    }
+    if (lastActiveDate != null && lastActiveDate.isNotEmpty) {
+      _lastPracticeDate = lastActiveDate;
+      _practicedDates.add(lastActiveDate);
+    }
+    if (streakDays != null) {
+      _streakDays = _practicedDates.isNotEmpty ? _calculateStreakFromDates() : streakDays;
+    }
+    if (stageStars != null && stageStars.isNotEmpty) {
+      _stageStars
+        ..clear()
+        ..addAll(stageStars);
+    }
+    if (unlockedCharacters != null && unlockedCharacters.isNotEmpty) {
+      _unlockedCharacters
+        ..clear()
+        ..addAll(unlockedCharacters);
+    }
+    if (unlockedStickers != null && unlockedStickers.isNotEmpty) {
+      _unlockedStickers
+        ..clear()
+        ..addAll(unlockedStickers);
+    }
+    if (unlockedBadges != null && unlockedBadges.isNotEmpty) {
+      _unlockedBadges
+        ..clear()
+        ..addAll(unlockedBadges);
+    }
+    if (phonemeStats != null && phonemeStats.isNotEmpty) {
+      _phonemeStats.clear();
+      phonemeStats.forEach((k, v) {
+        if (v is Map) {
+          _phonemeStats[k] = PhonemeStat.fromJson(Map<String, dynamic>.from(v));
+        }
+      });
+    }
     final currentIdx = _profiles.indexWhere((p) => p.id == _activeProfileId);
     if (currentIdx != -1) {
       _profiles[currentIdx]
         ..totalStars = _totalStars
         ..xp = _xp
         ..gems = _gems
-        ..hearts = _hearts;
+        ..hearts = _hearts
+        ..stageStars = Map.from(_stageStars);
     }
     _saveToLocalStorage();
     notifyListeners();
@@ -542,7 +591,7 @@ class RewardState extends ChangeNotifier {
     }
   }
 
-  int _gems = 300;             // Mücevherler/Elmaslar
+  int _gems = 50;              // Mücevherler/Elmaslar
   int _hearts = 5;             // Canlar (Maks: 5)
   int _streakDays = 0;         // Günlük seri (gün)
   String? _lastPracticeDate;
@@ -664,14 +713,14 @@ class RewardState extends ChangeNotifier {
   String _activeAvatar = '⭐';
   String _activeCharacterName = 'SES KAŞİFİ';
   String _activeCharacterId = 'char_skater_can';
-  final Set<String> _unlockedCharacters = {'char_skater_can', 'char_ninja', 'char_dino'};
+  final Set<String> _unlockedCharacters = {'char_skater_can'};
 
   // 🛍️ Gardırop & Aksesuarlar
-  String? _equippedHat = '👑';
+  String? _equippedHat;
   String? _equippedGlasses;
-  String? _equippedProp = '🛹';
-  String? _equippedPet = '🐶';
-  final Set<String> _unlockedAccessories = {'hat_crown', 'prop_skateboard', 'hat_cap'};
+  String? _equippedProp;
+  String? _equippedPet;
+  final Set<String> _unlockedAccessories = {};
 
   // 📖 Çıkartma Albümü (Mikrofonla pratik yapıp kelimeleri bildikçe açılır)
   final Set<String> _unlockedStickers = {};
@@ -804,6 +853,7 @@ class RewardState extends ChangeNotifier {
     _lastPracticeDate = todayStr;
     _streakDays = _calculateStreakFromDates();
     _saveToLocalStorage();
+    _syncStatsToBackend();
     notifyListeners();
   }
 
@@ -848,22 +898,27 @@ class RewardState extends ChangeNotifier {
     if ((_stageStars[stageId] ?? 0) < stars) {
       _stageStars[stageId] = stars;
       _saveToLocalStorage();
+      _syncStatsToBackend();
       notifyListeners();
     }
   }
 
   void equipCharacter(String charId, String name, String emoji) {
+    if (charId != 'char_skater_can' && !_unlockedCharacters.contains(charId)) {
+      return;
+    }
     _activeAvatar = emoji;
     _activeCharacterName = name;
     _activeCharacterId = charId;
-    _unlockedCharacters.add(charId);
     _saveToLocalStorage();
+    _syncStatsToBackend();
     notifyListeners();
   }
 
   void unlockCharacter(String charId) {
     _unlockedCharacters.add(charId);
     _saveToLocalStorage();
+    _syncStatsToBackend();
     notifyListeners();
   }
 
@@ -915,6 +970,7 @@ class RewardState extends ChangeNotifier {
   void unlockSticker(String stickerId) {
     _unlockedStickers.add(stickerId.toLowerCase().trim());
     _saveToLocalStorage();
+    _syncStatsToBackend();
     notifyListeners();
   }
 
@@ -967,9 +1023,14 @@ class RewardState extends ChangeNotifier {
       return;
     }
     try {
+      final token = html.window.localStorage['sye_auth_token'] ?? '';
+      if (token.isEmpty) return;
+      final statsMap = <String, dynamic>{};
+      _phonemeStats.forEach((k, v) => statsMap[k] = v.toJson());
       final req = html.HttpRequest();
       req.open('POST', '/api/students/sync-stats');
       req.setRequestHeader('Content-Type', 'application/json');
+      req.setRequestHeader('Authorization', 'Bearer $token');
       req.send(jsonEncode({
         'parent_email': _parentEmail.trim(),
         'student_name': _studentName.trim(),
@@ -977,6 +1038,14 @@ class RewardState extends ChangeNotifier {
         'xp': _xp,
         'gems': _gems,
         'hearts': _hearts,
+        'streak_days': _streakDays,
+        'last_active_date': _lastPracticeDate ?? '',
+        'practiced_dates': _practicedDates.toList(),
+        'stage_stars': _stageStars,
+        'unlocked_characters': _unlockedCharacters.toList(),
+        'unlocked_stickers': _unlockedStickers.toList(),
+        'unlocked_badges': _unlockedBadges.toList(),
+        'phoneme_stats': statsMap,
       }));
     } catch (_) {}
   }

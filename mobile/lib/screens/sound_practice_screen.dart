@@ -18,6 +18,7 @@ import '../widgets/memory_match_game_dialog.dart';
 import '../widgets/minimal_pairs_dialog.dart';
 import '../utils/word_pictogram_helper.dart';
 import '../widgets/subway_surfers_unlock_dialog.dart';
+import '../widgets/subway_character_hub_dialog.dart';
 import '../widgets/avatar_showcase_widget.dart';
 import '../widgets/hearts_refill_dialog.dart';
 import '../widgets/gems_shop_dialog.dart';
@@ -224,31 +225,14 @@ class _SoundPracticeScreenState extends State<SoundPracticeScreen>
         onGameWon: () {
           _rewardState.recordPracticeToday();
           _rewardState.recordQuestMiniGame();
-          final char = SubwaySurfersUnlockDialog.getCharacterForLevel(
-            stageLevel,
-            phoneme: widget.stage.soundLetter,
+          _rewardState.addReward(earnedStars: 2 + stageLevel, earnedXp: 40 * stageLevel, earnedGems: 15 * stageLevel);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('🎉 Harika! +${2 + stageLevel} ⭐ ve +${15 * stageLevel} 💎 kazandın!'),
+              backgroundColor: const Color(0xFF2E7D32),
+              behavior: SnackBarBehavior.floating,
+            ),
           );
-          final alreadyOwned = _rewardState.unlockedCharacters.contains(char.id);
-          if (!alreadyOwned) {
-            _rewardState.unlockCharacter(char.id);
-            _rewardState.addReward(earnedStars: 2 + stageLevel, earnedXp: 40 * stageLevel, earnedGems: 15 * stageLevel);
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('🎉 Tebrikler! ${char.name} KİLİDİ AÇILDI! Vitrinde seni bekliyor! ⭐'),
-                backgroundColor: const Color(0xFF2E7D32),
-                behavior: SnackBarBehavior.floating,
-              ),
-            );
-          } else {
-            _rewardState.addReward(earnedStars: 3, earnedXp: 50, earnedGems: 35);
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('⭐ ${char.name} zaten açık! Ustalık bonusu: +3 ⭐ ve +35 💎 kazandın!'),
-                backgroundColor: const Color(0xFF1565C0),
-                behavior: SnackBarBehavior.floating,
-              ),
-            );
-          }
         },
       ),
     );
@@ -496,8 +480,22 @@ class _SoundPracticeScreenState extends State<SoundPracticeScreen>
       _rewardState.recordPracticeToday();
       _rewardState.recordQuestWord();
       _rewardState.gainHeart(1);
-      _rewardState.setStageStars(widget.stage.id, (_rewardState.getStageStars(widget.stage.id) + 1).clamp(1, 3));
+      final prevStars = _rewardState.getStageStars(widget.stage.id);
+      final nextStars = (prevStars + 1).clamp(1, 3);
+      _rewardState.setStageStars(widget.stage.id, nextStars);
       _rewardState.addReward(earnedStars: 3, earnedXp: 50, earnedGems: 25);
+
+      SubwayCharacter? newlyUnlockedChar;
+      if (nextStars == 3) {
+        final soundChar = SubwaySurfersUnlockDialog.getCharacterForLevel(
+          1,
+          phoneme: widget.stage.soundLetter,
+        );
+        if (!_rewardState.isCharacterUnlocked(soundChar.id)) {
+          _rewardState.unlockCharacter(soundChar.id);
+          newlyUnlockedChar = soundChar;
+        }
+      }
 
       showDialog(
         context: context,
@@ -506,6 +504,23 @@ class _SoundPracticeScreenState extends State<SoundPracticeScreen>
           result: result,
           onContinue: () {
             Navigator.pop(ctx);
+            if (newlyUnlockedChar != null && mounted) {
+              final unlocked = newlyUnlockedChar;
+              Future.delayed(const Duration(milliseconds: 300), () {
+                if (!mounted) return;
+                showDialog(
+                  context: context,
+                  builder: (uCtx) => SubwaySurfersUnlockDialog(
+                    character: unlocked,
+                    stageName: widget.stage.phoneme,
+                    onEquip: () {
+                      _rewardState.equipCharacter(unlocked.id, unlocked.name, unlocked.avatarEmoji);
+                    },
+                  ),
+                );
+              });
+              return;
+            }
             // Sadece 5 defa üst üste doğru bilindiğinde sürpriz balon oyunu molası teklif et
             if (_consecutiveCorrectStreak >= 5) {
               _consecutiveCorrectStreak = 0;
@@ -1134,19 +1149,9 @@ class _SoundPracticeScreenState extends State<SoundPracticeScreen>
             builder: (ctx, _) {
               return GestureDetector(
                 onTap: () {
-                  final char = SubwaySurfersUnlockDialog.getCharacterForLevel(
-                    _tabController.index + 1,
-                    phoneme: widget.stage.soundLetter,
-                  );
                   showDialog(
                     context: context,
-                    builder: (ctx) => SubwaySurfersUnlockDialog(
-                      character: char,
-                      stageName: 'Aşama ${_tabController.index + 1}',
-                      onEquip: () {
-                        _rewardState.equipCharacter(char.id, char.name, char.avatarEmoji);
-                      },
-                    ),
+                    builder: (ctx) => SubwayCharacterHubDialog(rewardState: _rewardState),
                   );
                 },
                 child: Container(
@@ -1503,17 +1508,20 @@ class _SoundPracticeScreenState extends State<SoundPracticeScreen>
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 4,
-            crossAxisSpacing: 12,
-            mainAxisSpacing: 12,
-            childAspectRatio: 1.1,
-          ),
-          itemCount: syllables.length,
-          itemBuilder: (ctx, i) {
+        LayoutBuilder(
+          builder: (ctx, constraints) {
+            final cols = constraints.maxWidth < 400 ? 2 : 4;
+            return GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: cols,
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+                childAspectRatio: cols == 2 ? 1.6 : 1.1,
+              ),
+              itemCount: syllables.length,
+              itemBuilder: (ctx, i) {
             final syl = syllables[i];
             return InkWell(
               onTap: () => _listenThenSpeak(syl),
@@ -1550,6 +1558,8 @@ class _SoundPracticeScreenState extends State<SoundPracticeScreen>
                   ],
                 ),
               ),
+            );
+          },
             );
           },
         ),
