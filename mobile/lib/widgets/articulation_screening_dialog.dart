@@ -599,7 +599,7 @@ class _ArticulationScreeningDialogState extends State<ArticulationScreeningDialo
                           Text(_lastResult!.isMatched ? '🎉' : '👂', style: const TextStyle(fontSize: 22)),
                           const SizedBox(width: 8),
                           Text(
-                            _lastResult!.isMatched ? 'DOĞRU SESLETİM! (+15 XP ⭐)' : 'FARKLI BİR SES DUYULDU',
+                            _lastResult!.isMatched ? 'DOĞRU SESLETİM! (+1 ⭐)' : 'FARKLI BİR SES DUYULDU',
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w900,
@@ -818,7 +818,7 @@ class _ArticulationScreeningDialogState extends State<ArticulationScreeningDialo
                     Text('🎉', style: TextStyle(fontSize: 20)),
                     SizedBox(width: 8),
                     Text(
-                      '+5 ⭐  +100 XP  +40 💎 Kazanıldı!',
+                      '+5 ⭐  +40 💎 Kazanıldı!',
                       style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF2E7D32), fontSize: 13),
                     ),
                   ],

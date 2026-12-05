@@ -141,7 +141,7 @@ class RewardState extends ChangeNotifier {
     if (xp != null) _xp = xp;
     if (gems != null) _gems = gems;
     if (hearts != null) _hearts = hearts;
-    if (practicedDates != null && practicedDates.isNotEmpty) {
+    if (practicedDates != null) {
       _practicedDates
         ..clear()
         ..addAll(practicedDates);
@@ -153,27 +153,28 @@ class RewardState extends ChangeNotifier {
     if (streakDays != null) {
       _streakDays = _practicedDates.isNotEmpty ? _calculateStreakFromDates() : streakDays;
     }
-    if (stageStars != null && stageStars.isNotEmpty) {
+    if (stageStars != null) {
       _stageStars
         ..clear()
         ..addAll(stageStars);
     }
-    if (unlockedCharacters != null && unlockedCharacters.isNotEmpty) {
+    if (unlockedCharacters != null) {
       _unlockedCharacters
         ..clear()
-        ..addAll(unlockedCharacters);
+        ..addAll(unlockedCharacters)
+        ..add('char_skater_can');
     }
-    if (unlockedStickers != null && unlockedStickers.isNotEmpty) {
+    if (unlockedStickers != null) {
       _unlockedStickers
         ..clear()
         ..addAll(unlockedStickers);
     }
-    if (unlockedBadges != null && unlockedBadges.isNotEmpty) {
+    if (unlockedBadges != null) {
       _unlockedBadges
         ..clear()
         ..addAll(unlockedBadges);
     }
-    if (phonemeStats != null && phonemeStats.isNotEmpty) {
+    if (phonemeStats != null) {
       _phonemeStats.clear();
       phonemeStats.forEach((k, v) {
         if (v is Map) {
@@ -477,6 +478,15 @@ class RewardState extends ChangeNotifier {
       if (storage.containsKey('sye_world_theme')) {
         _worldTheme = storage['sye_world_theme'] ?? _worldTheme;
       }
+      if (storage.containsKey('sye_unlocked_themes')) {
+        try {
+          final list = jsonDecode(storage['sye_unlocked_themes'] ?? '[]');
+          if (list is List) _unlockedThemes.addAll(list.map((e) => e.toString()));
+        } catch (_) {}
+      }
+      _lastDailyChestDate = storage['sye_daily_chest_date'] ?? '';
+      _dailyChestStep = int.tryParse(storage['sye_daily_chest_step'] ?? '') ?? 0;
+      _bestWeeklyWords = int.tryParse(storage['sye_best_weekly_words'] ?? '') ?? 0;
       if (storage.containsKey('sye_last_spin_date')) {
         _lastSpinDate = storage['sye_last_spin_date'];
       }
@@ -576,6 +586,10 @@ class RewardState extends ChangeNotifier {
       storage['sye_phoneme_stats_owner'] = _studentName.trim().toLowerCase();
       storage['sye_stage_stars'] = jsonEncode(_stageStars);
       storage['sye_world_theme'] = _worldTheme;
+      storage['sye_unlocked_themes'] = jsonEncode(_unlockedThemes.toList());
+      storage['sye_daily_chest_date'] = _lastDailyChestDate;
+      storage['sye_daily_chest_step'] = _dailyChestStep.toString();
+      storage['sye_best_weekly_words'] = _bestWeeklyWords.toString();
       storage['sye_streak_days'] = _streakDays.toString();
       if (_lastPracticeDate != null) storage['sye_last_practice_date'] = _lastPracticeDate!;
       if (_lastSpinDate != null) storage['sye_last_spin_date'] = _lastSpinDate!;
@@ -730,11 +744,66 @@ class RewardState extends ChangeNotifier {
 
   // 🌌 Dinamik Dünya Teması: 'day', 'night', 'candy', 'ocean'
   String _worldTheme = 'day';
+  final Set<String> _unlockedThemes = {'day'};
   String get worldTheme => _worldTheme;
+  Set<String> get unlockedThemes => Set.unmodifiable(_unlockedThemes);
+  bool isThemeUnlocked(String theme) => _unlockedThemes.contains(theme);
+
   void setWorldTheme(String theme) {
     _worldTheme = theme;
     _saveToLocalStorage();
     notifyListeners();
+  }
+
+  bool buyOrEquipTheme(String themeId, {int gemCost = 100}) {
+    if (_unlockedThemes.contains(themeId)) {
+      setWorldTheme(themeId);
+      return true;
+    }
+    if (_gems < gemCost) return false;
+    _gems -= gemCost;
+    _unlockedThemes.add(themeId);
+    _worldTheme = themeId;
+    _saveToLocalStorage();
+    _syncStatsToBackend();
+    notifyListeners();
+    return true;
+  }
+
+  // 🎁 Günlük Hazine Sandığı & Giriş Bonusu (1..7. gün)
+  String _lastDailyChestDate = '';
+  int _dailyChestStep = 0;
+  int get dailyChestStep => _dailyChestStep;
+  bool get canClaimDailyLoginChest => _lastDailyChestDate != _formatDate(DateTime.now());
+
+  Map<String, dynamic> claimDailyLoginChest() {
+    final today = _formatDate(DateTime.now());
+    if (_lastDailyChestDate == today) {
+      return {'claimed': false, 'step': _dailyChestStep, 'gems': 0, 'heart': false};
+    }
+    _dailyChestStep = (_dailyChestStep % 7) + 1;
+    _lastDailyChestDate = today;
+    const gemTable = [5, 10, 15, 20, 25, 35, 50];
+    final bonusGems = gemTable[(_dailyChestStep - 1).clamp(0, 6)];
+    final bonusHeart = _dailyChestStep == 7;
+    _gems += bonusGems;
+    if (bonusHeart && _hearts < 5) _hearts = 5;
+    _saveToLocalStorage();
+    _syncStatsToBackend();
+    notifyListeners();
+    return {'claimed': true, 'step': _dailyChestStep, 'gems': bonusGems, 'heart': bonusHeart};
+  }
+
+  // 🏆 Haftalık Kişisel Rekor & Hedef
+  int _bestWeeklyWords = 0;
+  int get bestWeeklyWords => _bestWeeklyWords > effectivePracticedWords ? _bestWeeklyWords : effectivePracticedWords;
+  int get weeklyGoalTarget {
+    final w = effectivePracticedWords;
+    if (w < 15) return 15;
+    if (w < 30) return 30;
+    if (w < 50) return 50;
+    if (w < 100) return 100;
+    return ((w ~/ 50) + 1) * 50;
   }
 
   // Seviye Yıldız İlerlemesi: id -> 1, 2, 3 yıldız (Haritada sesler tamamlandıkça dolar)
@@ -846,12 +915,37 @@ class RewardState extends ChangeNotifier {
     }
   }
 
+  void _applyStreakMilestoneRewards() {
+    if (_streakDays >= 1 && !_unlockedBadges.contains('ilk_adim')) {
+      _unlockedBadges.add('ilk_adim');
+      _gems += 10;
+    }
+    if (_streakDays >= 3 && !_unlockedBadges.contains('atesli_seri')) {
+      _unlockedBadges.add('atesli_seri');
+      _gems += 30;
+    }
+    if (_streakDays >= 7 && !_unlockedBadges.contains('sonmeyen_mesale')) {
+      _unlockedBadges.add('sonmeyen_mesale');
+      _gems += 75;
+      if (_hearts < 5) _hearts = (_hearts + 1).clamp(0, 5);
+    }
+    if (_streakDays >= 14 && !_unlockedBadges.contains('altin_disiplin')) {
+      _unlockedBadges.add('altin_disiplin');
+      _gems += 150;
+    }
+    if (_streakDays >= 30 && !_unlockedBadges.contains('efsanevi_seri')) {
+      _unlockedBadges.add('efsanevi_seri');
+      _gems += 300;
+    }
+  }
+
   void recordPracticeToday() {
     final now = DateTime.now();
     final todayStr = _formatDate(now);
     _practicedDates.add(todayStr);
     _lastPracticeDate = todayStr;
     _streakDays = _calculateStreakFromDates();
+    _applyStreakMilestoneRewards();
     _saveToLocalStorage();
     _syncStatsToBackend();
     notifyListeners();
@@ -922,7 +1016,8 @@ class RewardState extends ChangeNotifier {
     notifyListeners();
   }
 
-  bool isCharacterUnlocked(String charId) => _unlockedCharacters.contains(charId);
+  bool isCharacterUnlocked(String charId) =>
+      charId == 'char_skater_can' || _unlockedCharacters.contains(charId);
 
   bool buyAndEquipCharacter({
     required String charId,
@@ -1019,7 +1114,7 @@ class RewardState extends ChangeNotifier {
 
   void _syncStatsToBackend() {
     if (!kIsWeb || _isGuest) return;
-    if (_parentEmail.trim().isEmpty && (_studentName.trim().isEmpty || _studentName == 'Yeni Kahraman')) {
+    if (_parentEmail.trim().isEmpty && _therapistEmail.trim().isEmpty && (_studentName.trim().isEmpty || _studentName == 'Yeni Kahraman')) {
       return;
     }
     try {
@@ -1054,12 +1149,32 @@ class RewardState extends ChangeNotifier {
     _totalStars += earnedStars;
     _xp += earnedXp;
     _gems += earnedGems;
+    // Her yıldız/XP kazanımında bugünkü pratik ve günlük seri otomatik güncellenir
+    final todayStr = _formatDate(DateTime.now());
+    _practicedDates.add(todayStr);
+    _lastPracticeDate = todayStr;
+    _streakDays = _calculateStreakFromDates();
+    _applyStreakMilestoneRewards();
     if (_totalStars >= 15 && !_unlockedBadges.contains('yildiz_koleksiyoncusu')) {
       _unlockedBadges.add('yildiz_koleksiyoncusu');
     }
     _saveToLocalStorage();
     _syncStatsToBackend();
     notifyListeners();
+  }
+
+  String? buyStickerPackWithGems({int gemCost = 40, required List<String> candidateStickerIds}) {
+    if (_gems < gemCost) return null;
+    final locked = candidateStickerIds.where((id) => !_unlockedStickers.contains(id)).toList();
+    if (locked.isEmpty) return null;
+    _gems -= gemCost;
+    locked.shuffle();
+    final picked = locked.first;
+    _unlockedStickers.add(picked);
+    _saveToLocalStorage();
+    _syncStatsToBackend();
+    notifyListeners();
+    return picked;
   }
 
   void loseHeart() {

@@ -146,7 +146,69 @@ class StreakCalendarDialog extends StatelessWidget {
                 );
               }),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
+
+            // 🔥 GÜNLÜK SERİ ÖDÜLLERİ VE HEDEFLERİ
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF8E1),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: const Color(0xFFFFCC80)),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    '🏆 Seri Hedefleri & Ödülleri',
+                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: Color(0xFFE65100)),
+                  ),
+                  const SizedBox(height: 6),
+                  ...[
+                    (1, 'İlk Adım Rozeti + 10 💎'),
+                    (3, 'Ateşli Seri Rozeti + 30 💎'),
+                    (7, 'Sönmeyen Meşale + 75 💎 + 1 ❤️'),
+                    (14, 'Altın Disiplin + 150 💎'),
+                    (30, 'Efsanevi Seri + 300 💎'),
+                  ].map((m) {
+                    final done = rewardState.streakDays >= m.$1;
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 2),
+                      child: Row(
+                        children: [
+                          Icon(
+                            done ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
+                            size: 16,
+                            color: done ? const Color(0xFF2E7D32) : const Color(0xFFFF9800),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            '${m.$1} Gün:',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w900,
+                              color: done ? const Color(0xFF2E7D32) : const Color(0xFFE65100),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              m.$2,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: done ? const Color(0xFF1B5E20) : Colors.black87,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
 
             ElevatedButton(
               style: ElevatedButton.styleFrom(

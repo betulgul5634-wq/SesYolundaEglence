@@ -509,11 +509,13 @@ class _SoundPracticeScreenState extends State<SoundPracticeScreen>
         }
       }
 
+      final showQuickFunBreak = newlyUnlockedChar == null && _consecutiveCorrectStreak == 3;
       showDialog(
         context: context,
         barrierDismissible: false,
         builder: (ctx) => _CelebrationConfettiDialog(
           result: result,
+          comboStreak: _consecutiveCorrectStreak,
           onContinue: () {
             Navigator.pop(ctx);
             if (newlyUnlockedChar != null && mounted) {
@@ -527,6 +529,25 @@ class _SoundPracticeScreenState extends State<SoundPracticeScreen>
                     stageName: widget.stage.phoneme,
                     onEquip: () {
                       _rewardState.equipCharacter(unlocked.id, unlocked.name, unlocked.avatarEmoji);
+                    },
+                  ),
+                );
+              });
+              return;
+            }
+            if (showQuickFunBreak && mounted) {
+              Future.delayed(const Duration(milliseconds: 250), () {
+                if (!mounted) return;
+                showDialog(
+                  context: context,
+                  barrierDismissible: false,
+                  builder: (bCtx) => _LessonBreakFunDialog(
+                    streakCount: 3,
+                    onFinished: (bonusGems) {
+                      Navigator.pop(bCtx);
+                      if (bonusGems > 0) {
+                        _rewardState.addReward(earnedStars: 0, earnedXp: 0, earnedGems: bonusGems);
+                      }
                     },
                   ),
                 );
@@ -1742,7 +1763,12 @@ class _SoundPracticeScreenState extends State<SoundPracticeScreen>
       displayWords = filteredWords.sublist(startIdx, endIdx);
     }
 
-    final int completedCount = displayWords.where((w) => _completedWordsInSession.contains(w.trim())).length;
+    bool isWordCompleted(String w) {
+      final t = w.trim();
+      return _completedWordsInSession.contains(t) || _rewardState.isStickerUnlocked(t);
+    }
+
+    final int completedCount = displayWords.where(isWordCompleted).length;
     final bool isPackFinished = displayWords.isNotEmpty && completedCount >= displayWords.length;
 
     return Column(
@@ -1762,7 +1788,7 @@ class _SoundPracticeScreenState extends State<SoundPracticeScreen>
                     final pStart = (idx * packSize).clamp(0, filteredWords.length);
                     final pEnd = (pStart + packSize).clamp(pStart, filteredWords.length);
                     final pWords = filteredWords.sublist(pStart, pEnd);
-                    final pDone = pWords.where((w) => _completedWordsInSession.contains(w.trim())).length;
+                    final pDone = pWords.where(isWordCompleted).length;
                     final isFullDone = pDone >= pWords.length && pWords.isNotEmpty;
                     return Padding(
                       padding: const EdgeInsets.only(right: 8),
@@ -2654,10 +2680,12 @@ class _SpeechInteractiveSheetState extends State<_SpeechInteractiveSheet> {
 /// 🎉 EĞLENCELİ, HAREKETLİ VE KONFETİLİ KUTLAMA DİYALOĞU
 class _CelebrationConfettiDialog extends StatefulWidget {
   final SpeechEvaluationResult result;
+  final int comboStreak;
   final VoidCallback onContinue;
 
   const _CelebrationConfettiDialog({
     required this.result,
+    this.comboStreak = 1,
     required this.onContinue,
   });
 
@@ -2764,6 +2792,27 @@ class _CelebrationConfettiDialogState extends State<_CelebrationConfettiDialog>
                   },
                 ),
                 const SizedBox(height: 14),
+                if (widget.comboStreak >= 2) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFFFF9800), Color(0xFFFF5722)],
+                      ),
+                      borderRadius: BorderRadius.circular(18),
+                      boxShadow: [
+                        BoxShadow(color: const Color(0xFFFF9800).withValues(alpha: 0.4), blurRadius: 8),
+                      ],
+                    ),
+                    child: Text(
+                      widget.comboStreak >= 5
+                          ? '👑 ${widget.comboStreak} KOMBO! ŞAMPİYONSUN! 🔥'
+                          : '🔥 ${widget.comboStreak} ÜST ÜSTE! SÜPER GİDİYORSUN! 🚀',
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 12),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                ],
                 const Text(
                   'MÜKEMMEL SÖYLEDİN!',
                   style: TextStyle(
@@ -2826,8 +2875,7 @@ class _CelebrationConfettiDialogState extends State<_CelebrationConfettiDialog>
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
                     _buildRewardMini('⭐', '+3', 'Yıldız', const Color(0xFFFFB300)),
-                    _buildRewardMini('⚡', '+50', 'XP', const Color(0xFF58CC02)),
-                    _buildRewardMini('💎', '+25', 'Elmas', const Color(0xFF00BCD4)),
+                    _buildRewardMini('💎', '+15', 'Elmas', const Color(0xFF00BCD4)),
                   ],
                 ),
                 const SizedBox(height: 22),
@@ -2928,6 +2976,114 @@ class _CelebrationConfettiDialogState extends State<_CelebrationConfettiDialog>
           Text(val, style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16, color: color)),
           Text(title, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.grey[700])),
         ],
+      ),
+    );
+  }
+}
+
+/// 🎈 DERS ARASI HIZLI EĞLENCE MOLASI (4 doğru sonrası 3 balon patlat -> +5 💎)
+class _LessonBreakFunDialog extends StatefulWidget {
+  final int streakCount;
+  final void Function(int bonusGems) onFinished;
+
+  const _LessonBreakFunDialog({
+    required this.streakCount,
+    required this.onFinished,
+  });
+
+  @override
+  State<_LessonBreakFunDialog> createState() => _LessonBreakFunDialogState();
+}
+
+class _LessonBreakFunDialogState extends State<_LessonBreakFunDialog> {
+  final List<bool> _popped = [false, false, false];
+  int get _poppedCount => _popped.where((e) => e).length;
+
+  @override
+  Widget build(BuildContext context) {
+    final allPopped = _poppedCount == 3;
+    return Dialog(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      child: Container(
+        width: 360,
+        padding: const EdgeInsets.all(22),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(28),
+          gradient: const LinearGradient(
+            colors: [Color(0xFFFFF8E1), Color(0xFFE1F5FE)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          border: Border.all(color: const Color(0xFFFFB300), width: 2.5),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('🎉', style: TextStyle(fontSize: 40)),
+            const SizedBox(height: 6),
+            Text(
+              'Harika! ${widget.streakCount} Doğru Üst Üste!',
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFFE65100)),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Kısa Eğlence Molası: 3 balonu patlat ve +5 💎 kap!',
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF334155)),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 18),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: List.generate(3, (i) {
+                final popped = _popped[i];
+                final emojis = ['🎈', '🫧', '🌟'];
+                return GestureDetector(
+                  onTap: popped
+                      ? null
+                      : () {
+                          setState(() => _popped[i] = true);
+                        },
+                  child: AnimatedScale(
+                    scale: popped ? 0.75 : 1.12,
+                    duration: const Duration(milliseconds: 220),
+                    child: Container(
+                      width: 68,
+                      height: 68,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: popped ? const Color(0xFFDCFCE7) : Colors.white,
+                        border: Border.all(
+                          color: popped ? const Color(0xFF22C55E) : const Color(0xFFFF9800),
+                          width: 2.5,
+                        ),
+                        boxShadow: [
+                          BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 8, offset: const Offset(0, 3)),
+                        ],
+                      ),
+                      child: Text(popped ? '💥' : emojis[i], style: const TextStyle(fontSize: 32)),
+                    ),
+                  ),
+                );
+              }),
+            ),
+            const SizedBox(height: 20),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: allPopped ? const Color(0xFF22C55E) : const Color(0xFFFF9800),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              ),
+              onPressed: () => widget.onFinished(allPopped ? 5 : 0),
+              child: Text(
+                allPopped ? '+5 💎 AL & DEVAM ET 🚀' : 'Molayı Geç',
+                style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -3501,6 +3657,8 @@ class _DiagnosticErrorDialogState extends State<_DiagnosticErrorDialog> {
   }
 }
 
+
+
 /// 📖 Hikaye Sesli Okuma ve Yapay Zeka Canlı Dinleme Modalı
 class _StorySpeechInteractiveSheet extends StatefulWidget {
   final String title;
@@ -3793,4 +3951,6 @@ class _StorySpeechInteractiveSheetState extends State<_StorySpeechInteractiveShe
     );
   }
 }
+
+
 

@@ -192,7 +192,7 @@ class _LeaderboardLeagueSheetState extends State<LeaderboardLeagueSheet> {
         ),
         content: const Text(
           'Haftalık lig puanlarını ve sıralamayı sıfırlamak istiyor musunuz?\n\n'
-          'Puanınız 0 XP olacak ve Bronz Ligi\'ne (Seviye 1) dönerek tertemiz bir başlangıç yapacaksınız.',
+          'Puanınız 0 ⭐ olacak ve Bronz Ligi\'ne (Seviye 1) dönerek tertemiz bir başlangıç yapacaksınız.',
           style: TextStyle(fontSize: 13.5, height: 1.4),
         ),
         actions: [
@@ -207,7 +207,7 @@ class _LeaderboardLeagueSheetState extends State<LeaderboardLeagueSheet> {
               Navigator.pop(dCtx);
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text('🔄 Lig puanları ve sıralaması sıfırlandı! Bronz Ligi 0 XP ile temiz başlangıç yapıldı.'),
+                  content: Text('🔄 Lig puanları ve sıralaması sıfırlandı! Bronz Ligi 0 ⭐ ile temiz başlangıç yapıldı.'),
                   backgroundColor: Color(0xFFE65100),
                   duration: Duration(seconds: 3),
                 ),
@@ -334,7 +334,7 @@ class _LeaderboardLeagueSheetState extends State<LeaderboardLeagueSheet> {
                               ),
                               const SizedBox(height: 3),
                               Text(
-                                tier.maxXp > 90000 ? '2000+ XP' : '${tier.minXp} - ${tier.maxXp} XP',
+                                tier.maxXp > 90000 ? '200+ ⭐' : '${tier.minXp ~/ 10} - ${tier.maxXp ~/ 10} ⭐',
                                 style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF455A64)),
                               ),
                               const SizedBox(height: 3),
@@ -403,10 +403,10 @@ class _LeaderboardLeagueSheetState extends State<LeaderboardLeagueSheet> {
               ),
               child: Row(
                 children: [
-                  const Text('⚡', style: TextStyle(fontSize: 20)),
+                  const Text('⭐', style: TextStyle(fontSize: 20)),
                   const SizedBox(width: 8),
                   Text(
-                    'Toplam Deneyim: ${user.xp} XP',
+                    'Toplam Yıldız: ${user.xp ~/ 10} ⭐',
                     style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: Color(0xFF2E7D32)),
                   ),
                 ],
@@ -415,7 +415,7 @@ class _LeaderboardLeagueSheetState extends State<LeaderboardLeagueSheet> {
             const SizedBox(height: 12),
             Text(
               user.isCurrentUser
-                ? 'Harika gidiyorsun! Pratik yaptıkça XP kazanacak ve sıralamada yükseleceksin ⭐'
+                ? 'Harika gidiyorsun! Pratik yaptıkça ⭐ Yıldız kazanacak ve sıralamada yükseleceksin ⭐'
                 : '${user.name} ile tatlı bir rekabet içindesin! Şimdi pratik yaparak onu geçebilirsin 💪',
               style: const TextStyle(fontSize: 13, height: 1.4, color: Color(0xFF37474F)),
             ),
@@ -644,12 +644,12 @@ class _LeaderboardLeagueSheetState extends State<LeaderboardLeagueSheet> {
                     Expanded(
                       child: Text(
                         userXp == 0
-                            ? '🌱 Lig haftası sıfırlandı ve yeni başladı! Henüz puan kazanılmadı. Hemen bir konuşma pratiği yap, ilk XP\'ni kazan ve #1. sıraya yerleş! 🚀'
+                            ? '🌱 Lig haftası sıfırlandı ve yeni başladı! Henüz yıldız kazanılmadı. Hemen bir konuşma pratiği yap, ilk ⭐ Yıldızını kazan ve #1. sıraya yerleş! 🚀'
                             : (isUserInTop3
                                 ? '🎉 Harika! Şu an #$userRank. sıradasın ve ${currentTier.nextLeagueName}\'ne (${currentTier.nextLeagueEmoji}) terfi bölgesindesin! Ödül: ${currentTier.rewardGems} Elmas 💎'
                                 : (isUserInDanger
-                                    ? 'Düşme hattındasın! Alt lige düşmemek için kelime pratikleri yaparak XP topla.'
-                                    : 'İlk 3 sıradaki konuşma ustaları ${currentTier.nextLeagueName}\'ne (${currentTier.nextLeagueEmoji}) yükselir ve ${currentTier.rewardGems} Elmas kazanır! (İlk 3 için: $xpNeededForTop3 XP)')),
+                                    ? 'Düşme hattındasın! Alt lige düşmemek için kelime pratikleri yaparak ⭐ Yıldız topla.'
+                                    : 'İlk 3 sıradaki konuşma ustaları ${currentTier.nextLeagueName}\'ne (${currentTier.nextLeagueEmoji}) yükselir ve ${currentTier.rewardGems} Elmas kazanır! (İlk 3 için: ${(xpNeededForTop3 / 10).ceil()} ⭐)')),
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
@@ -808,10 +808,10 @@ class _LeaderboardLeagueSheetState extends State<LeaderboardLeagueSheet> {
                               ),
                               child: Row(
                                 children: [
-                                  const Text('⚡', style: TextStyle(fontSize: 13)),
+                                  const Text('⭐', style: TextStyle(fontSize: 13)),
                                   const SizedBox(width: 4),
                                   Text(
-                                    '${user.xp} XP',
+                                    '${user.xp ~/ 10} ⭐',
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w900,
                                       fontSize: 13,
@@ -850,7 +850,7 @@ class _LeaderboardLeagueSheetState extends State<LeaderboardLeagueSheet> {
                           Navigator.pop(context);
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text('🎯 Haritadan bir ses seçip pratik yaparak XP kazan ve #$userRank. sıradan yüksel!'),
+                              content: Text('🎯 Haritadan bir ses seçip pratik yaparak ⭐ Yıldız kazan ve #$userRank. sıradan yüksel!'),
                               backgroundColor: const Color(0xFF1E88E5),
                               behavior: SnackBarBehavior.floating,
                             ),

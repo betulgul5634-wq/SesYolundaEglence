@@ -146,6 +146,7 @@ def init_db():
     ensure_column("students", "unlocked_badges", "TEXT DEFAULT '[]'")
     ensure_column("students", "phoneme_stats", "TEXT DEFAULT '{}'")
     ensure_column("therapists", "therapist_code", "TEXT DEFAULT 'DKT-BETUL'")
+    ensure_column("therapists", "practice_stats", "TEXT DEFAULT '{}'")
 
     # Sahte test kullanıcılarını temizle
     cur.execute("DELETE FROM students WHERE full_name IN ('Ali Yılmaz', 'Zeynep Kaya', 'Can Demir', 'Kerem Öztürk')")

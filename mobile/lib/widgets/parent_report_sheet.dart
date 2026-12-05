@@ -430,7 +430,7 @@ class ParentReportSheet extends StatelessWidget {
     final buffer = StringBuffer();
     buffer.writeln('📋 *SES YOLUNDA EĞLENCE — KLİNİK ARTİKÜLASYON RAPORU*');
     buffer.writeln('📅 Tarih: ${DateTime.now().day}.${DateTime.now().month}.${DateTime.now().year}');
-    buffer.writeln('⭐ Toplam Yıldız: ${state.totalStars} | Deneyim (XP): ${state.xp}');
+    buffer.writeln('⭐ Toplam Yıldız: ${state.totalStars} | 💎 Elmas: ${state.gems}');
     buffer.writeln('🎯 Genel Artikülasyon Başarısı: %$overallAcc');
     buffer.writeln('────────────────────────');
     buffer.writeln('🔤 *FONEM BAZLI PERFORMANS:*');

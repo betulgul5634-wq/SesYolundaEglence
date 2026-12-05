@@ -387,7 +387,7 @@ class _MemoryMatchGameDialogState extends State<MemoryMatchGameDialog> {
                         textAlign: TextAlign.center,
                         style: TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF1B5E20), fontSize: 13)),
                     const SizedBox(height: 4),
-                    const Text('⭐ +4 Yıldız | ⚡ +70 XP | 💎 +30 Elmas',
+                    const Text('⭐ +4 Yıldız | 💎 +30 Elmas',
                         style: TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF2E7D32), fontSize: 12)),
                     const SizedBox(height: 10),
                     ElevatedButton(

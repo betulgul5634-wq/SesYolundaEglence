@@ -109,7 +109,8 @@ class AudioSpeechService {
     if (kIsWeb) {
       html.window.addEventListener('mic_volume', (event) {
         try {
-          final vol = (js.context['peakSpeechVolume'] as num?)?.toInt() ?? 0;
+          final curVol = (js.context['currentMicVolume'] as num?)?.toInt();
+          final vol = curVol ?? ((js.context['peakSpeechVolume'] as num?)?.toInt() ?? 0);
           if (!_volumeController.isClosed) {
             _volumeController.add(vol);
           }
@@ -431,8 +432,10 @@ class AudioSpeechService {
 
         timeoutTimer = Timer(duration, () {
           stopListening();
-          final text = (js.context['currentSpokenTranscript'] as String? ?? '').trim();
-          finish(text);
+          Future.delayed(const Duration(milliseconds: 220), () {
+            final text = (js.context['currentSpokenTranscript'] as String? ?? '').trim();
+            finish(text);
+          });
         });
 
         return await completer.future;

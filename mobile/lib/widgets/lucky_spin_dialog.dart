@@ -77,11 +77,11 @@ class _LuckySpinDialogState extends State<LuckySpinDialog>
         },
       ),
       _WheelSlice(
-        label: '+100 XP',
-        icon: '⚡',
+        label: '+3 Yıldız',
+        icon: '⭐',
         color: const Color(0xFF58CC02),
-        detailDesc: '+100 ⚡ XP kazanarak ligde yükseldin!',
-        onWon: () => _rewardState.addReward(earnedStars: 0, earnedXp: 100, earnedGems: 20),
+        detailDesc: '+3 ⭐ Altın Yıldız ve +20 💎 Elmas kazandın!',
+        onWon: () => _rewardState.addReward(earnedStars: 3, earnedXp: 30, earnedGems: 20),
       ),
       _WheelSlice(
         label: '+100 Elmas',
@@ -290,8 +290,7 @@ class _LuckySpinDialogState extends State<LuckySpinDialog>
                       children: [
                         _buildLiveStat('💎', '${_rewardState.gems}', const Color(0xFF00E5FF)),
                         _buildLiveStat('❤️', '${_rewardState.hearts}/5', const Color(0xFFFF5252)),
-                        _buildLiveStat('⭐', '${_rewardState.totalStars}', const Color(0xFFFFD600)),
-                        _buildLiveStat('⚡', '${_rewardState.xp} XP', const Color(0xFF69F0AE)),
+                        _buildLiveStat('⭐', '${_rewardState.totalStars} Yıldız', const Color(0xFFFFD600)),
                       ],
                     ),
                   ),

@@ -54,7 +54,7 @@ class _DailyQuestsDialogState extends State<DailyQuestsDialog> {
   }
 
   void _claimChest() {
-    final success = _rewardState.claimDailyChest(gems: 100, stars: 2, xp: 80);
+    final success = _rewardState.claimDailyChest(gems: 100, stars: 5, xp: 50);
     if (success) {
       _sfx.playVictoryFanfare();
       showDialog(
@@ -89,9 +89,7 @@ class _DailyQuestsDialogState extends State<DailyQuestsDialog> {
                   children: [
                     Text('+100 💎', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF0277BD))),
                     SizedBox(width: 14),
-                    Text('+2 ⭐', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFFFF8F00))),
-                    SizedBox(width: 14),
-                    Text('+80 XP ⚡', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF2E7D32))),
+                    Text('+5 ⭐', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFFFF8F00))),
                   ],
                 ),
               ),
@@ -399,7 +397,7 @@ class _DailyQuestsDialogState extends State<DailyQuestsDialog> {
                                     ? 'Bugünkü hazine alındı! Yarın yeni ödüller gelecek ✨'
                                     : (allCompleted
                                         ? 'Tebrikler! 3 görevi de bitirdin, hazinen hazır!'
-                                        : '3 görevi de bitir, dev hazineyi aç! (+100 💎, +2 ⭐, +80 XP)'),
+                                        : '3 görevi de bitir, dev hazineyi aç! (+100 💎, +5 ⭐)'),
                                 style: TextStyle(
                                   fontSize: 10.5,
                                   color: isChestClaimed ? Colors.grey[700] : Colors.black87,

@@ -197,7 +197,7 @@ class _AvatarShowcaseWidgetState extends State<AvatarShowcaseWidget>
       listenable: _rewardState,
       builder: (context, _) {
         final unlockedCount = kSubwayCharacters
-            .where((c) => _rewardState.unlockedCharacters.contains(c.id))
+            .where((c) => _rewardState.isCharacterUnlocked(c.id))
             .length;
 
         return Container(
@@ -271,8 +271,9 @@ class _AvatarShowcaseWidgetState extends State<AvatarShowcaseWidget>
                   separatorBuilder: (ctx, i) => const SizedBox(width: 12),
                   itemBuilder: (ctx, index) {
                     final char = kSubwayCharacters[index];
-                    final isUnlocked = _rewardState.unlockedCharacters.contains(char.id);
-                    final isEquipped = _rewardState.activeCharacterName == char.name;
+                    final isUnlocked = _rewardState.isCharacterUnlocked(char.id);
+                    final isEquipped = _rewardState.activeCharacterId == char.id ||
+                        _rewardState.activeCharacterName == char.name;
 
                     return _buildAvatarCard(
                       char: char,

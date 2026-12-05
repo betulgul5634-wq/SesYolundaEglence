@@ -331,7 +331,7 @@ class _BalloonPopGameDialogState extends State<BalloonPopGameDialog> {
                               style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w800),
                             ),
                             const SizedBox(height: 14),
-                            const Text('⭐ +4 Yıldız | ⚡ +60 XP | 💎 +25 Elmas',
+                            const Text('⭐ +4 Yıldız | 💎 +25 Elmas',
                                 style: TextStyle(color: Color(0xFF00E676), fontWeight: FontWeight.w900, fontSize: 13)),
                             const SizedBox(height: 16),
                             ElevatedButton(

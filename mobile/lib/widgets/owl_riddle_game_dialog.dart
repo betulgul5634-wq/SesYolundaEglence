@@ -711,7 +711,7 @@ class _OwlRiddleGameDialogState extends State<OwlRiddleGameDialog> {
                         border: Border.all(color: const Color(0xFF81C784)),
                       ),
                       child: const Text(
-                        '🎉 Süpersin! +2 ⭐ Altın Yıldız • +20 💎 Elmas • +30 XP kazandın!',
+                        '🎉 Süpersin! +2 ⭐ Altın Yıldız • +20 💎 Elmas kazandın!',
                         textAlign: TextAlign.center,
                         style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: Color(0xFF16A34A)),
                       ),

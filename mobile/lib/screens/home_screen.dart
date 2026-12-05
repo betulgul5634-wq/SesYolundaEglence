@@ -161,18 +161,47 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
   Future<void> _syncStudentNameFromBackend() async {
     if (!kIsWeb || _rewardState.isGuest) return;
-    final email = _rewardState.parentEmail.trim();
+    final isTherapist = _therapistState.isLoggedIn || _rewardState.therapistEmail.trim().isNotEmpty;
+    final email = isTherapist
+        ? (_therapistState.email.trim().isNotEmpty ? _therapistState.email.trim() : _rewardState.therapistEmail.trim())
+        : _rewardState.parentEmail.trim();
     if (email.isEmpty) return;
     try {
       final baseUrl = Uri.base.origin;
-      final url = '$baseUrl/api/students/profile?email=${Uri.encodeQueryComponent(email)}';
+      final roleParam = isTherapist ? '&role=therapist' : '';
+      final url = '$baseUrl/api/students/profile?email=${Uri.encodeQueryComponent(email)}$roleParam';
       final body = await html.HttpRequest.getString(url).timeout(const Duration(seconds: 4));
       final data = jsonDecode(body) as Map<String, dynamic>;
+      if (data['found'] != true) return;
       final fullName = (data['full_name']?.toString() ?? '').trim();
       if (fullName.isNotEmpty && fullName != _rewardState.studentName.trim()) {
         _rewardState.setStudentName(fullName);
-        if (mounted) setState(() {});
       }
+      final avatar = (data['avatar']?.toString() ?? '').trim();
+      if (avatar.isNotEmpty) {
+        _rewardState.setActiveAvatar(avatar);
+      }
+      final dbStars = (data['total_stars'] as num?)?.toInt() ?? 0;
+      final dbXp = (data['xp'] as num?)?.toInt() ?? 0;
+      final dbPStats = data['phoneme_stats'] is Map ? Map<String, dynamic>.from(data['phoneme_stats'] as Map) : <String, dynamic>{};
+      if (dbStars == 0 && dbXp == 0 && dbPStats.isEmpty) {
+        _rewardState.clearTherapyStats();
+      }
+      _rewardState.syncStatsFromBackend(
+        totalStars: (data['total_stars'] as num?)?.toInt(),
+        xp: (data['xp'] as num?)?.toInt(),
+        gems: (data['gems'] as num?)?.toInt(),
+        hearts: (data['hearts'] as num?)?.toInt(),
+        streakDays: (data['streak_days'] as num?)?.toInt(),
+        lastActiveDate: data['last_active_date']?.toString(),
+        practicedDates: (data['practiced_dates'] as List?)?.map((e) => e.toString()).toList(),
+        stageStars: (data['stage_stars'] as Map?)?.map((k, v) => MapEntry(k.toString(), (v as num).toInt())),
+        unlockedCharacters: (data['unlocked_characters'] as List?)?.map((e) => e.toString()).toList(),
+        unlockedStickers: (data['unlocked_stickers'] as List?)?.map((e) => e.toString()).toList(),
+        unlockedBadges: (data['unlocked_badges'] as List?)?.map((e) => e.toString()).toList(),
+        phonemeStats: data['phoneme_stats'] is Map ? Map<String, dynamic>.from(data['phoneme_stats'] as Map) : null,
+      );
+      if (mounted) setState(() {});
     } catch (_) {}
   }
 
@@ -596,7 +625,12 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   itemCount: _stages.length + 1,
                   itemBuilder: (ctx, i) {
                     if (i == 0) {
-                      return _buildMascotGreetingCard();
+                      return Column(
+                        children: [
+                          _buildMascotGreetingCard(),
+                          _buildDailyChestAndRecordCard(),
+                        ],
+                      );
                     }
                     final stageIndex = i - 1;
                     final stage = _stages[stageIndex];
@@ -752,9 +786,21 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   void _cycleWorldTheme() {
-    final themes = ['day', 'night', 'candy', 'ocean'];
-    final currentIdx = themes.indexOf(_rewardState.worldTheme);
-    final nextTheme = themes[(currentIdx + 1) % themes.length];
+    final allThemes = ['day', 'night', 'candy', 'ocean'];
+    final unlocked = allThemes.where((t) => _rewardState.isThemeUnlocked(t)).toList();
+    if (unlocked.length <= 1) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('🎨 Yeni temalar (🌌 Uzay, 🍭 Şeker, 🌊 Okyanus) Elmas Mağazası\'ndan açılır! 💎'),
+          duration: Duration(seconds: 3),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: Color(0xFF1565C0),
+        ),
+      );
+      return;
+    }
+    final currentIdx = unlocked.indexOf(_rewardState.worldTheme);
+    final nextTheme = unlocked[(currentIdx + 1) % unlocked.length];
     _rewardState.setWorldTheme(nextTheme);
     _sfx.playSuccessDing();
 
@@ -1468,6 +1514,106 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 ),
               ),
             ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDailyChestAndRecordCard() {
+    final canClaim = _rewardState.canClaimDailyLoginChest;
+    final wordsDone = _rewardState.effectivePracticedWords;
+    final target = _rewardState.weeklyGoalTarget;
+    final best = _rewardState.bestWeeklyWords;
+    final progress = (wordsDone / target).clamp(0.0, 1.0);
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: canClaim ? const Color(0xFFFFB300) : const Color(0xFF81D4FA), width: 2),
+        boxShadow: [
+          BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 8, offset: const Offset(0, 3)),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '🏆 Haftalık Hedefin: $wordsDone / $target Kelime',
+                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900, color: Color(0xFF1E293B)),
+                    ),
+                    Text(
+                      'Kişisel Rekorun: $best kelime 🔥',
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF64748B)),
+                    ),
+                  ],
+                ),
+              ),
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: canClaim ? const Color(0xFFFFA000) : const Color(0xFFE2E8F0),
+                  foregroundColor: canClaim ? Colors.white : const Color(0xFF64748B),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+                onPressed: canClaim
+                    ? () {
+                        final res = _rewardState.claimDailyLoginChest();
+                        if (res['claimed'] == true) {
+                          _sfx.playSuccessSound();
+                          setState(() {});
+                          final step = res['step'];
+                          final gems = res['gems'];
+                          final heart = res['heart'] == true;
+                          showDialog(
+                            context: context,
+                            builder: (dCtx) => AlertDialog(
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                              title: Text('🎁 $step. Gün Hazine Sandığı!', style: const TextStyle(fontWeight: FontWeight.w900)),
+                              content: Text(
+                                heart
+                                    ? '🎉 Harika! 7. gün büyük ödülü: +$gems 💎 Elmas ve +1 ❤️ Can kazandın!'
+                                    : '🎉 Bugünkü giriş ödülün: +$gems 💎 Elmas kazandın! Yarın daha büyüğü gelecek!',
+                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                              ),
+                              actions: [
+                                ElevatedButton(
+                                  style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFFFA000), foregroundColor: Colors.white),
+                                  onPressed: () => Navigator.pop(dCtx),
+                                  child: const Text('Süper! 🚀', style: TextStyle(fontWeight: FontWeight.w900)),
+                                ),
+                              ],
+                            ),
+                          );
+                        }
+                      }
+                    : null,
+                icon: const Text('🎁', style: TextStyle(fontSize: 15)),
+                label: Text(
+                  canClaim ? 'Günlük Sandık' : 'Açıldı ✓',
+                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 9,
+              backgroundColor: const Color(0xFFE2E8F0),
+              valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF58CC02)),
+            ),
           ),
         ],
       ),

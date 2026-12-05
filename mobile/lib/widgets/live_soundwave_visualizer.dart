@@ -51,10 +51,10 @@ class _LiveSoundwaveVisualizerState extends State<LiveSoundwaveVisualizer>
 
   @override
   Widget build(BuildContext context) {
-    final bool hasSound = _volume > 5;
-    final Color activeColor = _volume > 40
+    final bool hasSound = _volume > 3;
+    final Color activeColor = hasSound
         ? const Color(0xFF00E676)
-        : (_volume > 15 ? const Color(0xFFFFD600) : const Color(0xFF00E5FF));
+        : const Color(0xFF4ADE80);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -62,16 +62,15 @@ class _LiveSoundwaveVisualizerState extends State<LiveSoundwaveVisualizer>
         color: const Color(0xFF1E293B),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: hasSound ? activeColor : const Color(0xFF334155),
+          color: activeColor,
           width: 2,
         ),
         boxShadow: [
-          if (hasSound)
-            BoxShadow(
-              color: activeColor.withValues(alpha: 0.35),
-              blurRadius: 12,
-              spreadRadius: 2,
-            ),
+          BoxShadow(
+            color: activeColor.withValues(alpha: hasSound ? 0.40 : 0.20),
+            blurRadius: hasSound ? 14 : 8,
+            spreadRadius: hasSound ? 2 : 1,
+          ),
         ],
       ),
       child: Row(
@@ -96,11 +95,11 @@ class _LiveSoundwaveVisualizerState extends State<LiveSoundwaveVisualizer>
                       // Çocuğun ses seviyesine göre orantılı dalga
                       final multiplier = [0.4, 0.7, 1.0, 0.85, 0.95, 0.6, 0.35][i];
                       barHeight = (widget.height * (_volume / 100.0) * multiplier)
-                          .clamp(6.0, widget.height);
+                          .clamp(8.0, widget.height);
                     } else {
-                      // Sessizlikte hafif nefes dalgası
-                      final offset = [0.2, 0.4, 0.6, 0.8, 0.6, 0.4, 0.2][i];
-                      barHeight = (6.0 + (_idleWaveController.value * 8.0 * offset));
+                      // Dinlemeye hazır yeşil nefes dalgası
+                      final offset = [0.3, 0.5, 0.7, 0.9, 0.7, 0.5, 0.3][i];
+                      barHeight = (8.0 + (_idleWaveController.value * 10.0 * offset));
                     }
 
                     return Container(
@@ -108,7 +107,7 @@ class _LiveSoundwaveVisualizerState extends State<LiveSoundwaveVisualizer>
                       width: 5,
                       height: barHeight,
                       decoration: BoxDecoration(
-                        color: hasSound ? activeColor : const Color(0xFF64748B),
+                        color: activeColor,
                         borderRadius: BorderRadius.circular(6),
                       ),
                     );
@@ -129,12 +128,12 @@ class _LiveSoundwaveVisualizerState extends State<LiveSoundwaveVisualizer>
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w900,
-                  color: hasSound ? activeColor : Colors.white70,
+                  color: activeColor,
                 ),
               ),
               Text(
-                hasSound ? 'Desibel: %$_volume' : 'Yüksek sesle konuş 🎤',
-                style: const TextStyle(fontSize: 9.5, color: Colors.white54, fontWeight: FontWeight.w700),
+                hasSound ? 'Desibel: %$_volume' : 'Mikrofon açık, konuşabilirsin 🟢',
+                style: const TextStyle(fontSize: 9.5, color: Colors.white70, fontWeight: FontWeight.w700),
               ),
             ],
           ),

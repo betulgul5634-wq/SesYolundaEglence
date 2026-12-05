@@ -1659,13 +1659,29 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen>
               _rewardState.setGuestMode(false);
               _rewardState.setTherapistEmail(email);
               final tFullName = (therapistData?['full_name']?.toString() ?? '').trim();
-              if (tFullName.isNotEmpty &&
-                  (_rewardState.studentName.trim().isEmpty ||
-                      _rewardState.studentName.trim() == 'Yeni Kahraman' ||
-                      _rewardState.studentName.trim() == 'Öğrenci' ||
-                      _rewardState.studentName.trim().toLowerCase() == email.split('@').first.toLowerCase())) {
+              if (tFullName.isNotEmpty) {
                 _rewardState.setStudentName(tFullName);
               }
+              final tStats = therapistData?['practice_stats'] is Map
+                  ? Map<String, dynamic>.from(therapistData!['practice_stats'] as Map)
+                  : <String, dynamic>{};
+              if ((tStats['total_stars'] ?? 0) == 0 && (tStats['xp'] ?? 0) == 0) {
+                _rewardState.clearTherapyStats();
+              }
+              _rewardState.syncStatsFromBackend(
+                totalStars: (tStats['total_stars'] as num?)?.toInt() ?? 0,
+                xp: (tStats['xp'] as num?)?.toInt() ?? 0,
+                gems: (tStats['gems'] as num?)?.toInt() ?? 50,
+                hearts: (tStats['hearts'] as num?)?.toInt() ?? 5,
+                streakDays: (tStats['streak_days'] as num?)?.toInt() ?? 0,
+                lastActiveDate: tStats['last_active_date']?.toString(),
+                practicedDates: (tStats['practiced_dates'] as List?)?.map((e) => e.toString()).toList() ?? [],
+                stageStars: (tStats['stage_stars'] as Map?)?.map((k, v) => MapEntry(k.toString(), (v as num).toInt())) ?? {},
+                unlockedCharacters: (tStats['unlocked_characters'] as List?)?.map((e) => e.toString()).toList() ?? [],
+                unlockedStickers: (tStats['unlocked_stickers'] as List?)?.map((e) => e.toString()).toList() ?? [],
+                unlockedBadges: (tStats['unlocked_badges'] as List?)?.map((e) => e.toString()).toList() ?? [],
+                phonemeStats: tStats['phoneme_stats'] is Map ? Map<String, dynamic>.from(tStats['phoneme_stats'] as Map) : {},
+              );
               if (kIsWeb) {
                 try {
                   final storage = html.window.localStorage;

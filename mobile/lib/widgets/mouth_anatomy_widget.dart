@@ -945,7 +945,7 @@ class _MouthAnatomyWidgetState extends State<MouthAnatomyWidget>
       if (step == 1) {
         return 'Dilinin orta kısmını yukarı, damağına doğru tatlıca yaklaştır!';
       }
-      return 'Kaydıraktan aşağı kayar gibi tatlı ve pürüzsüz bir kayma sesi çıkar: Yyyyyyy!';
+      return 'Kaydıraktan aşağı kayar gibi tatlı ve pürüzsüz bir kayma sesi çıkar: yaa, yii, yuu!';
     }
     if (cleanP == 'B') {
       if (step == 0) {
@@ -1348,12 +1348,14 @@ class _PreciseClinicalAnatomyPainter extends CustomPainter {
       );
       tonguePath.quadraticBezierTo(center.dx + 4, center.dy + 26, center.dx + 40, center.dy + 26);
     } else if (cleanP == 'Y') {
-      // Damaksı daralmalı: Dil ortası sert damağa doğru kubbeleşir (kaydırak)
+      // Damaksı kayıcı: 1. adımda rahat, 2. adımda dil ortası damağa kubbeleşir, 3. adımda tatlıca kayar
+      final double archLift = (isStep1 || isStep2 || isPlosion) ? -14.0 : 4.0;
+      final double glideDrop = isPlosion ? (openFactor * 8.0) : 0.0;
       tonguePath.quadraticBezierTo(
         center.dx + 14,
-        center.dy - 12,
+        center.dy + archLift + glideDrop,
         center.dx - 16,
-        lowerToothY + 2,
+        lowerToothY - 1,
       );
       tonguePath.quadraticBezierTo(center.dx + 8, center.dy + 26, center.dx + 40, center.dy + 26);
     } else if (cleanP == 'R') {
