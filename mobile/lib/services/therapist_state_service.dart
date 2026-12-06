@@ -52,8 +52,12 @@ class TherapistStateService extends ChangeNotifier {
           'student_code': m['student_code'] ?? '',
           'total_stars': m['total_stars'] ?? 0,
           'xp': m['xp'] ?? 0,
+          'streak_days': m['streak_days'] ?? 0,
           'accuracy': (m['overall_accuracy'] as num?)?.toDouble() ?? 0.0,
           'clinical_assessment': m['clinical_assessment'] ?? '',
+          'phoneme_stats': (m['phoneme_stats'] is Map)
+              ? Map<String, dynamic>.from(m['phoneme_stats'] as Map)
+              : <String, dynamic>{},
           'sessions_count': m['session_count'] ?? m['sessions_count'] ?? 0,
           'sessions': (m['sessions'] as List?)
                   ?.map((s) => Map<String, dynamic>.from(s as Map))

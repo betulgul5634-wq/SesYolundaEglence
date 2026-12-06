@@ -2762,20 +2762,33 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
         rewardState.studentName.trim().toLowerCase() == currentStudent['name'].toString().trim().toLowerCase();
     final List<PhonemeStat> stats = isCanOrActive ? rewardState.phonemeStats.values.toList() : <PhonemeStat>[];
     if (!isCanOrActive) {
-      final studentSessions = (currentStudent['sessions'] as List<dynamic>?) ?? [];
-      for (final s in studentSessions) {
-        final m = s as Map;
-        final ph = (m['phoneme']?.toString() ?? '').replaceAll('/', '').trim().toUpperCase();
-        final wordsStr = m['words']?.toString() ?? '';
-        if (ph.isEmpty || ph.contains('KLİNİK') || wordsStr == 'Ödev' || wordsStr == 'Not') continue;
-        final parts = wordsStr.split('/');
-        final cor = parts.length == 2 ? (int.tryParse(parts[0]) ?? 0) : 0;
-        final att = parts.length == 2 ? (int.tryParse(parts[1]) ?? 0) : 0;
-        if (att > 0) {
-          final st = PhonemeStat(phoneme: ph)
-            ..totalAttempts = att
-            ..correctAttempts = cor;
-          stats.add(st);
+      final rawPs = currentStudent['phoneme_stats'];
+      if (rawPs is Map && rawPs.isNotEmpty) {
+        for (final entry in rawPs.entries) {
+          if (entry.value is Map) {
+            final st = PhonemeStat.fromJson(Map<String, dynamic>.from(entry.value as Map));
+            if (st.totalAttempts > 0) {
+              stats.add(st);
+            }
+          }
+        }
+      }
+      if (stats.isEmpty) {
+        final studentSessions = (currentStudent['sessions'] as List<dynamic>?) ?? [];
+        for (final s in studentSessions) {
+          final m = s as Map;
+          final ph = (m['phoneme']?.toString() ?? '').replaceAll('/', '').trim().toUpperCase();
+          final wordsStr = m['words']?.toString() ?? '';
+          if (ph.isEmpty || ph.contains('KLİNİK') || wordsStr == 'Ödev' || wordsStr == 'Not') continue;
+          final parts = wordsStr.split('/');
+          final cor = parts.length == 2 ? (int.tryParse(parts[0]) ?? 0) : 0;
+          final att = parts.length == 2 ? (int.tryParse(parts[1]) ?? 0) : 0;
+          if (att > 0) {
+            final st = PhonemeStat(phoneme: ph)
+              ..totalAttempts = att
+              ..correctAttempts = cor;
+            stats.add(st);
+          }
         }
       }
     }
@@ -2789,7 +2802,7 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
         ? rewardState.totalPracticedSuccesses
         : stats.fold<int>(0, (sum, s) => sum + s.correctAttempts);
     final int stars = isCanOrActive ? rewardState.totalStars : ((currentStudent['total_stars'] as int?) ?? 0);
-    final int streak = isCanOrActive ? rewardState.streakDays : 0;
+    final int streak = isCanOrActive ? rewardState.streakDays : ((currentStudent['streak_days'] as int?) ?? 0);
 
     // Pozisyonel toplamlar
     int initAtt = 0, initCorr = 0;
@@ -3175,14 +3188,71 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
                   borderRadius: BorderRadius.circular(18),
                   border: Border.all(color: const Color(0xFFFEF08A)),
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildReportPosCol('Başta Pozisyon', '%$initAcc', '$initCorr/$initAtt', const Color(0xFF15803D)),
-                    Container(height: 44, width: 1, color: const Color(0xFFE2E8F0)),
-                    _buildReportPosCol('Ortada Pozisyon', '%$medAcc', '$medCorr/$medAtt', const Color(0xFF0284C7)),
-                    Container(height: 44, width: 1, color: const Color(0xFFE2E8F0)),
-                    _buildReportPosCol('Sonda Pozisyon', '%$finAcc', '$finCorr/$finAtt', const Color(0xFFD97706)),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        _buildReportPosCol('Başta Pozisyon', '%$initAcc', '$initCorr/$initAtt', const Color(0xFF15803D)),
+                        Container(height: 44, width: 1, color: const Color(0xFFE2E8F0)),
+                        _buildReportPosCol('Ortada Pozisyon', '%$medAcc', '$medCorr/$medAtt', const Color(0xFF0284C7)),
+                        Container(height: 44, width: 1, color: const Color(0xFFE2E8F0)),
+                        _buildReportPosCol('Sonda Pozisyon', '%$finAcc', '$finCorr/$finAtt', const Color(0xFFD97706)),
+                      ],
+                    ),
+                    if (stats.isNotEmpty) ...[
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 12),
+                        child: Divider(height: 1, color: Color(0xFFFDE68A)),
+                      ),
+                      const Text(
+                        'Ses Ses Pozisyon Detayı:',
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Color(0xFF78350F)),
+                      ),
+                      const SizedBox(height: 8),
+                      ...stats.map((s) {
+                        final iTxt = s.initialAttempts > 0 ? '%${s.initialAccuracy} (${s.initialCorrect}/${s.initialAttempts})' : '-';
+                        final mTxt = s.medialAttempts > 0 ? '%${s.medialAccuracy} (${s.medialCorrect}/${s.medialAttempts})' : '-';
+                        final fTxt = s.finalAttempts > 0 ? '%${s.finalAccuracy} (${s.finalCorrect}/${s.finalAttempts})' : '-';
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 6),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: const Color(0xFFFEF08A)),
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFEF3C7),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Text(
+                                  '/${s.phoneme.toLowerCase()}/',
+                                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: Color(0xFF92400E)),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Wrap(
+                                  spacing: 12,
+                                  runSpacing: 4,
+                                  children: [
+                                    Text('Başta: $iTxt', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF15803D))),
+                                    Text('Ortada: $mTxt', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF0284C7))),
+                                    Text('Sonda: $fTxt', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFFD97706))),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      }),
+                    ],
                   ],
                 ),
               ),

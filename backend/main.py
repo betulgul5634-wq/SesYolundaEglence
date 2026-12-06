@@ -3533,6 +3533,14 @@ def get_students(therapist_code: Optional[str] = None, therapist_id: int = Depen
         for r in cur.fetchall():
             st = dict(r)
             st.pop("password_hash", None)
+            raw_ps = st.get("phoneme_stats")
+            if isinstance(raw_ps, str):
+                try:
+                    st["phoneme_stats"] = json.loads(raw_ps) if raw_ps.strip() else {}
+                except Exception:
+                    st["phoneme_stats"] = {}
+            elif not isinstance(raw_ps, dict):
+                st["phoneme_stats"] = {}
             students.append(st)
         for st in students:
             cur.execute("""
