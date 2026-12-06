@@ -2603,6 +2603,7 @@ class RegisterTherapistPayload(BaseModel):
     edevlet_doc_no: Optional[str] = "YOK-2024-DKT-8921"
     therapist_code: Optional[str] = None
     is_edevlet_verified: Optional[bool] = True
+    kvkk_accepted: Optional[bool] = True
 
 class StudentRegisterPayload(BaseModel):
     full_name: str
@@ -2611,6 +2612,7 @@ class StudentRegisterPayload(BaseModel):
     avatar: Optional[str] = "👦"
     age: Optional[int] = 6
     therapist_code: Optional[str] = ""
+    kvkk_accepted: Optional[bool] = True
 
 class ForgotPasswordPayload(BaseModel):
     email: str
@@ -2747,6 +2749,9 @@ def api_register_student(payload: StudentRegisterPayload):
     if not _is_valid_real_email(clean_email):
         conn.close()
         raise HTTPException(status_code=400, detail="Lütfen gerçek ve geçerli bir e-posta adresi giriniz!")
+    if payload.kvkk_accepted is False:
+        conn.close()
+        raise HTTPException(status_code=400, detail="Kayıt için KVKK & GDPR Aydınlatma Metni onayı gereklidir.")
     
     hashed = hash_password(payload.password)
     
@@ -2772,10 +2777,11 @@ def api_register_student(payload: StudentRegisterPayload):
         if t_row2:
             therapist_email = (t_row2["email"] or "").strip()
 
+    kvkk_ts = datetime.utcnow().isoformat() + "Z"
     cur.execute("""
-    INSERT INTO students (therapist_id, full_name, age, avatar, parent_email, password_hash, therapist_code, total_stars, xp, gems, hearts, streak_days, overall_accuracy)
-    VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, 50, 5, 0, 0.0)
-    """, (therapist_id, clean_name, payload.age or 6, payload.avatar or "👦", clean_email, hashed, clean_code))
+    INSERT INTO students (therapist_id, full_name, age, avatar, parent_email, password_hash, therapist_code, total_stars, xp, gems, hearts, streak_days, overall_accuracy, kvkk_accepted, kvkk_accepted_at, kvkk_version)
+    VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, 50, 5, 0, 0.0, ?, ?, ?)
+    """, (therapist_id, clean_name, payload.age or 6, payload.avatar or "👦", clean_email, hashed, clean_code, 1, kvkk_ts, "1.0"))
     conn.commit()
     s_id = cur.lastrowid
 
@@ -2938,6 +2944,8 @@ def api_register_therapist(payload: RegisterTherapistPayload):
     clean_t_email = payload.email.strip().lower()
     if not _is_valid_real_email(clean_t_email):
         raise HTTPException(status_code=400, detail="Lütfen gerçek ve geçerli bir e-posta adresi giriniz!")
+    if payload.kvkk_accepted is False:
+        raise HTTPException(status_code=400, detail="Kayıt için KVKK & GDPR Aydınlatma Metni onayı gereklidir.")
     conn = get_connection()
     cur = conn.cursor()
     cur.execute("SELECT id FROM therapists WHERE email = ?", (clean_t_email,))
@@ -2952,9 +2960,10 @@ def api_register_therapist(payload: RegisterTherapistPayload):
         t_code = _generate_unique_therapist_code(payload.full_name, cur) if cur.fetchone() else requested_code
     else:
         t_code = _generate_unique_therapist_code(payload.full_name, cur)
+    kvkk_ts = datetime.utcnow().isoformat() + "Z"
     cur.execute("""
-    INSERT INTO therapists (email, password_hash, full_name, title, clinic_name, edevlet_document_no, therapist_code, is_edevlet_verified)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO therapists (email, password_hash, full_name, title, clinic_name, edevlet_document_no, therapist_code, is_edevlet_verified, kvkk_accepted, kvkk_accepted_at, kvkk_version)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     """, (
         payload.email.strip().lower(),
         hashed,
@@ -2963,7 +2972,10 @@ def api_register_therapist(payload: RegisterTherapistPayload):
         payload.clinic_name or "Dil ve Konuşma Terapisi Danışmanlık Merkezi",
         payload.edevlet_doc_no or "YOK-2024-DKT-8921",
         t_code,
-        1 if payload.is_edevlet_verified else 0
+        1 if payload.is_edevlet_verified else 0,
+        1,
+        kvkk_ts,
+        "1.0",
     ))
     conn.commit()
     new_id = cur.lastrowid
@@ -3775,3 +3787,122 @@ def serve_therapist_dashboard():
         with open(dashboard_html_path, "r", encoding="utf-8") as f:
             return f.read()
     return "<h1>Terapist Yönetim Paneli Yükleniyor...</h1>"
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# 5. KVKK (6698) & GDPR VERİ KORUMA VE KULLANICI HAKLARI API'LERİ
+# ═════════════════════════════════════════════════════════════════════════════
+@app.get("/api/privacy/policy")
+def get_privacy_policy():
+    return {
+        "version": "1.0",
+        "title": "KVKK (6698 Sayılı Kanun) & GDPR Aydınlatma Metni",
+        "controller": "Ses Yolunda Eğlence Klinik Terapi Platformu",
+        "purposes": [
+            "Artikülasyon ve fonolojik terapi egzersizlerinin yapay zeka ile değerlendirilmesi",
+            "Danışan gelişim raporlarının yalnızca eşleştiği Dil ve Konuşma Terapisti ile paylaşılması",
+            "Kayıt doğrulama ve klinik bilgilendirme e-postalarının iletilmesi",
+        ],
+        "data_categories": [
+            "Kimlik & Profil Bilgileri (Ad/Takma ad, yaş, avatar)",
+            "İletişim Bilgisi (Veli/Terapist e-posta adresi)",
+            "Klinik Ses & Terapi Verileri (Egzersiz ses kayıtları, doğruluk puanları, seans geçmişi)",
+        ],
+        "rights": [
+            "Verilerinize erişme ve JSON formatında indirme hakkı (KVKK m.11 / GDPR Art.15-20)",
+            "Hesabınızı, seans geçmişinizi ve tüm ses kayıtlarınızı kalıcı olarak silme hakkı (KVKK m.7 / GDPR Art.17)",
+        ],
+    }
+
+
+def _find_student_recordings(full_name: str) -> list:
+    rec_dir = os.path.join(os.path.dirname(__file__), "student_recordings")
+    if not os.path.isdir(rec_dir) or not full_name:
+        return []
+    safe_prefix = re.sub(r"[^a-zA-Z0-9_\-çğıöşüÇĞİÖŞÜ]", "_", full_name.strip()).lower()
+    matched = []
+    for fname in os.listdir(rec_dir):
+        if f"__{safe_prefix}__" in fname.lower():
+            matched.append(os.path.join(rec_dir, fname))
+    return matched
+
+
+@app.get("/api/auth/my-data")
+def export_my_data(auth: dict = Depends(require_auth)):
+    role = auth.get("role", "student")
+    conn = get_connection()
+    cur = conn.cursor()
+    try:
+        if role == "therapist":
+            t_id = auth.get("therapist_id")
+            cur.execute("SELECT id, email, full_name, title, clinic_name, edevlet_document_no, therapist_code, is_edevlet_verified, kvkk_accepted, kvkk_accepted_at, kvkk_version, created_at FROM therapists WHERE id = ?", (t_id,))
+            row = cur.fetchone()
+            if not row:
+                raise HTTPException(status_code=404, detail="Kullanıcı bulunamadı.")
+            cur.execute("SELECT COUNT(*) as cnt FROM students WHERE therapist_id = ?", (t_id,))
+            stu_cnt = cur.fetchone()["cnt"]
+            return {
+                "exported_at": datetime.utcnow().isoformat() + "Z",
+                "role": "therapist",
+                "profile": dict(row),
+                "assigned_students_count": stu_cnt,
+            }
+        else:
+            s_id = auth.get("student_id")
+            cur.execute("SELECT id, therapist_id, full_name, age, avatar, diagnosis, target_phonemes, parent_email, therapist_code, total_stars, xp, gems, streak_days, overall_accuracy, kvkk_accepted, kvkk_accepted_at, kvkk_version, created_at FROM students WHERE id = ?", (s_id,))
+            row = cur.fetchone()
+            if not row:
+                raise HTTPException(status_code=404, detail="Kullanıcı bulunamadı.")
+            cur.execute("SELECT id, phoneme, duration_minutes, words_attempted, words_correct, accuracy_score, error_distribution, therapist_note, completed_at FROM therapy_sessions WHERE student_id = ? ORDER BY completed_at DESC", (s_id,))
+            sessions = [dict(r) for r in cur.fetchall()]
+            cur.execute("SELECT id, game_name, phoneme, score, stars_earned, created_at FROM game_scores WHERE student_id = ? ORDER BY created_at DESC", (s_id,))
+            games = [dict(r) for r in cur.fetchall()]
+            rec_files = [os.path.basename(p) for p in _find_student_recordings(row["full_name"])]
+            return {
+                "exported_at": datetime.utcnow().isoformat() + "Z",
+                "role": "student",
+                "profile": dict(row),
+                "therapy_sessions": sessions,
+                "game_scores": games,
+                "audio_recordings": rec_files,
+            }
+    finally:
+        conn.close()
+
+
+@app.delete("/api/auth/my-account")
+def delete_my_account(auth: dict = Depends(require_auth)):
+    role = auth.get("role", "student")
+    conn = get_connection()
+    cur = conn.cursor()
+    deleted_recordings = 0
+    try:
+        if role == "therapist":
+            t_id = auth.get("therapist_id")
+            cur.execute("SELECT id FROM therapists WHERE id = ?", (t_id,))
+            if not cur.fetchone():
+                raise HTTPException(status_code=404, detail="Terapist hesabı bulunamadı.")
+            cur.execute("UPDATE students SET therapist_id = 1 WHERE therapist_id = ?", (t_id,))
+            cur.execute("DELETE FROM therapists WHERE id = ?", (t_id,))
+            conn.commit()
+            return {"status": "deleted", "role": "therapist"}
+        else:
+            s_id = auth.get("student_id")
+            cur.execute("SELECT full_name FROM students WHERE id = ?", (s_id,))
+            row = cur.fetchone()
+            if not row:
+                raise HTTPException(status_code=404, detail="Danışan hesabı bulunamadı.")
+            for rec_path in _find_student_recordings(row["full_name"]):
+                try:
+                    os.remove(rec_path)
+                    deleted_recordings += 1
+                except Exception:
+                    pass
+            cur.execute("DELETE FROM session_logs WHERE session_id IN (SELECT id FROM therapy_sessions WHERE student_id = ?)", (s_id,))
+            cur.execute("DELETE FROM therapy_sessions WHERE student_id = ?", (s_id,))
+            cur.execute("DELETE FROM game_scores WHERE student_id = ?", (s_id,))
+            cur.execute("DELETE FROM students WHERE id = ?", (s_id,))
+            conn.commit()
+            return {"status": "deleted", "role": "student", "deleted_recordings": deleted_recordings}
+    finally:
+        conn.close()

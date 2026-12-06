@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../models/reward_state.dart';
 import '../services/sound_effects_service.dart';
 import '../services/therapist_state_service.dart';
+import '../widgets/kvkk_privacy_dialog.dart';
 import 'home_screen.dart';
 
 /// 🦉 DUOLINGO & KLİNİK TARZI AÇILIŞ: AYRI KAYIT OL VE GİRİŞ YAP PORTALI
@@ -46,6 +47,8 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen>
   final TextEditingController _childTherapistCodeCtrl = TextEditingController();
   int _childAge = 6;
   String _selectedChildAvatar = '⭐';
+  bool _childKvkkAccepted = false;
+  bool _therapistKvkkAccepted = false;
 
   // ── DKT Terapist Kayıt Kontrolcüleri ──
   final TextEditingController _therapistNameCtrl = TextEditingController();
@@ -556,6 +559,51 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen>
   // ──────────────────────────────────────────────────────────────────────────
   // A) DANIŞAN / ÖĞRENCİ KAYIT FORMU
   // ──────────────────────────────────────────────────────────────────────────
+  Widget _buildKvkkConsentRow({required bool accepted, required ValueChanged<bool> onChanged}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: accepted ? const Color(0xFF38BDF8) : const Color(0xFFCBD5E1)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Checkbox(
+            value: accepted,
+            activeColor: const Color(0xFF0284C7),
+            visualDensity: VisualDensity.compact,
+            onChanged: (v) => onChanged(v ?? false),
+          ),
+          Expanded(
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                GestureDetector(
+                  onTap: () => KvkkPrivacyDialog.show(context, showDataRights: false),
+                  child: const Text(
+                    'KVKK & GDPR Aydınlatma Metni',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF0284C7),
+                      decoration: TextDecoration.underline,
+                    ),
+                  ),
+                ),
+                const Text(
+                  'ni okudum ve veli/kullanıcı olarak açık rıza veriyorum.',
+                  style: TextStyle(fontSize: 11.5, color: Color(0xFF334155), fontWeight: FontWeight.w600),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildChildRegisterForm() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -712,7 +760,12 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen>
             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           ),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 12),
+        _buildKvkkConsentRow(
+          accepted: _childKvkkAccepted,
+          onChanged: (v) => setState(() => _childKvkkAccepted = v),
+        ),
+        const SizedBox(height: 12),
 
         SizedBox(
           width: double.infinity,
@@ -831,6 +884,15 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen>
     } else if (email.endsWith('@')) {
       email = '${email}gmail.com';
     }
+    if (!_childKvkkAccepted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('🛡️ Lütfen devam etmek için KVKK & GDPR Aydınlatma Metnini onaylayınız.'),
+          backgroundColor: Colors.orangeAccent,
+        ),
+      );
+      return;
+    }
     final therapistCode = _childTherapistCodeCtrl.text.trim().toUpperCase();
 
     final res = await _postAuthJson('/api/auth/student/register', {
@@ -840,6 +902,7 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen>
       'avatar': _selectedChildAvatar,
       'age': _childAge,
       'therapist_code': therapistCode,
+      'kvkk_accepted': true,
     });
     if (!mounted) return;
 
@@ -1048,7 +1111,12 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen>
             contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           ),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 10),
+        _buildKvkkConsentRow(
+          accepted: _therapistKvkkAccepted,
+          onChanged: (v) => setState(() => _therapistKvkkAccepted = v),
+        ),
+        const SizedBox(height: 12),
 
         SizedBox(
           width: double.infinity,
@@ -1170,6 +1238,16 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen>
       email = '${email}gmail.com';
     }
 
+    if (!_therapistKvkkAccepted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('🛡️ Lütfen devam etmek için KVKK & GDPR Aydınlatma Metnini onaylayınız.'),
+          backgroundColor: Colors.orangeAccent,
+        ),
+      );
+      return;
+    }
+
     final res = await _postAuthJson('/api/auth/therapist/register', {
       'full_name': name,
       'email': email,
@@ -1178,6 +1256,7 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen>
       'edevlet_doc_no': doc.isNotEmpty ? doc : 'YOK-2024-DKT-8921',
       'therapist_code': _assignedTherapistCode.isNotEmpty ? _assignedTherapistCode : null,
       'is_edevlet_verified': true,
+      'kvkk_accepted': true,
     });
     if (!mounted) return;
 

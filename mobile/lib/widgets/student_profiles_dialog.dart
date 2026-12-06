@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/reward_state.dart';
 import '../models/student_profile.dart';
 import '../services/sound_effects_service.dart';
+import 'kvkk_privacy_dialog.dart';
 
 /// 👥 ÖĞRENCİ VE ÇOCUK PROFİLLERİ YÖNETİM MERKEZİ (KLİNİK & AİLE SİSTEMİ)
 /// Terapistlerin ve velilerin farklı çocukların artikülasyon ilerlemelerini,
@@ -170,6 +171,24 @@ class _StudentProfilesDialogState extends State<StudentProfilesDialog> {
                     ),
                   ),
                 ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: () => KvkkPrivacyDialog.show(context, showDataRights: true),
+                icon: const Icon(Icons.verified_user_outlined, size: 17),
+                label: const Text(
+                  'KVKK & Veri Haklarım (İndir / Sil) 🛡️',
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                ),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF0284C7),
+                  side: const BorderSide(color: Color(0xFF7DD3FC)),
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
               ),
             ),
           ],
