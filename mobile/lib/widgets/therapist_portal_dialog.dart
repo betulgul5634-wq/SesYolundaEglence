@@ -2289,15 +2289,17 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
     return ListView(
       padding: const EdgeInsets.all(24),
       children: [
-        // Geri Butonu & Aksiyonlar
-        Row(
+        // Geri Butonu & Aksiyonlar (ekran genişliğine göre taşmadan alt satıra sarar)
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             TextButton.icon(
               onPressed: () => setState(() => _selectedStudent = null),
               icon: const Icon(Icons.arrow_back_rounded, size: 16),
               label: const Text('Danışanlar Listesine Dön', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
             ),
-            const Spacer(),
             ElevatedButton.icon(
               onPressed: () => _printFullStudentReport(std),
               icon: const Icon(Icons.print_rounded, size: 16, color: Colors.white),
@@ -2307,7 +2309,6 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
             ),
-            const SizedBox(width: 8),
             ElevatedButton.icon(
               onPressed: () {
                 setState(() {
@@ -2324,7 +2325,6 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
             ),
-            const SizedBox(width: 8),
             ElevatedButton.icon(
               onPressed: () => _showSendToParentDialog(std),
               icon: const Icon(Icons.send_rounded, size: 16, color: Colors.white),
@@ -2334,7 +2334,6 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
             ),
-            const SizedBox(width: 8),
             ElevatedButton.icon(
               onPressed: () => _showStudentCodeDialog(std),
               icon: const Icon(Icons.vpn_key_rounded, size: 16, color: Colors.white),
@@ -2344,24 +2343,6 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
             ),
-            const SizedBox(width: 8),
-            ElevatedButton.icon(
-              onPressed: () {
-                setState(() {
-                  _selectedReportStudentId = std['id'];
-                  _activeTabIndex = 2;
-                  _selectedStudent = null;
-                });
-                _sfx.playPopSound();
-              },
-              icon: const Icon(Icons.assignment_rounded, size: 16, color: Colors.white),
-              label: const Text('Klinik Karnesi 📑', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12, color: Colors.white)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0F766E),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-              ),
-            ),
-            const SizedBox(width: 8),
             ElevatedButton.icon(
               onPressed: () {
                 _sfx.playSuccessDing();
