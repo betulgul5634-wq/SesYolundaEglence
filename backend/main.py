@@ -3720,6 +3720,50 @@ def add_student_note(student_id: int, payload: NotePayload, therapist_id: int = 
     conn.close()
     return {"status": "success", "message": "Klinik not/ödev başarıyla eklendi."}
 
+@app.get("/api/students/my-homework")
+def get_my_homework(student_name: Optional[str] = None, auth_payload: dict = Depends(require_auth)):
+    conn = get_connection()
+    try:
+        cur = conn.cursor()
+        role = str(auth_payload.get("role") or "").lower()
+        s_id = None
+        if role == "student":
+            s_id = auth_payload.get("student_id")
+        elif role == "therapist" and student_name and student_name.strip():
+            t_id = auth_payload.get("therapist_id")
+            clean = student_name.strip().lower()
+            cur.execute(
+                "SELECT id FROM students WHERE therapist_id = ? AND (LOWER(full_name) = ? OR LOWER(full_name) LIKE ?) ORDER BY id DESC LIMIT 1",
+                (t_id, clean, f"{clean} %"),
+            )
+            row = cur.fetchone()
+            if row:
+                s_id = row["id"]
+
+        if not s_id:
+            return {"latest": None, "notes": []}
+
+        cur.execute("""
+            SELECT ts.id, ts.therapist_note, ts.completed_at, t.full_name as therapist_name
+            FROM therapy_sessions ts
+            JOIN students s ON s.id = ts.student_id
+            LEFT JOIN therapists t ON t.id = s.therapist_id
+            WHERE ts.student_id = ? AND ts.phoneme = 'Klinik Not & Ödev' AND TRIM(COALESCE(ts.therapist_note, '')) != ''
+            ORDER BY ts.id DESC LIMIT 5
+        """, (s_id,))
+        rows = [
+            {
+                "id": r["id"],
+                "note": r["therapist_note"],
+                "date": (r["completed_at"] or "")[:10],
+                "therapist_name": r["therapist_name"] or "Dil ve Konuşma Terapisti",
+            }
+            for r in cur.fetchall()
+        ]
+        return {"latest": rows[0] if rows else None, "notes": rows}
+    finally:
+        conn.close()
+
 @app.delete("/api/therapist/students/{student_id}")
 def delete_student(student_id: int, therapist_id: int = Depends(require_therapist)):
     conn = get_connection()

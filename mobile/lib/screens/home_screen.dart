@@ -61,6 +61,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   ];
   int _selectedStageIndex = 0;
   final ScrollController _soundScrollController = ScrollController();
+  Map<String, dynamic>? _latestHomework;
+  String _lastHomeworkOwner = '';
 
   String _selectedCategory = '⭐ Tümü (20)';
 
@@ -121,8 +123,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     );
 
     // Terapist Davet Kodu Kontrolü (?student=Ali+Yılmaz)
+    _rewardState.addListener(_onRewardStateChangedForHomework);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _syncStudentNameFromBackend();
+      _fetchMyHomework();
       final studentParam = Uri.base.queryParameters['student'] ?? Uri.base.queryParameters['name'];
       if (_rewardState.isGuest && studentParam != null && studentParam.trim().isNotEmpty) {
         final decoded = Uri.decodeComponent(studentParam.trim());
@@ -214,6 +218,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    _rewardState.removeListener(_onRewardStateChangedForHomework);
     _soundScrollController.dispose();
     _mascotBounceController.dispose();
     _pulseController.dispose();
@@ -611,6 +616,108 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     );
   }
 
+  void _onRewardStateChangedForHomework() {
+    final current = _rewardState.studentName.trim().toLowerCase();
+    if (current != _lastHomeworkOwner) {
+      _fetchMyHomework();
+    }
+  }
+
+  Future<void> _fetchMyHomework() async {
+    if (!kIsWeb) return;
+    final owner = _rewardState.studentName.trim();
+    _lastHomeworkOwner = owner.toLowerCase();
+    try {
+      final token = (html.window.localStorage['sye_auth_token'] ?? '').trim();
+      if (token.isEmpty) return;
+      final q = owner.isNotEmpty ? '?student_name=${Uri.encodeComponent(owner)}' : '';
+      final req = await html.HttpRequest.request(
+        '/api/students/my-homework$q',
+        method: 'GET',
+        requestHeaders: {'Authorization': 'Bearer $token'},
+      );
+      final decoded = jsonDecode(req.responseText ?? '{}');
+      if (!mounted) return;
+      setState(() {
+        _latestHomework = (decoded is Map && decoded['latest'] is Map)
+            ? Map<String, dynamic>.from(decoded['latest'] as Map)
+            : null;
+      });
+    } catch (_) {}
+  }
+
+  Widget _buildTherapistHomeworkBanner() {
+    final hw = _latestHomework;
+    if (hw == null) return const SizedBox.shrink();
+    final note = (hw['note']?.toString() ?? '').trim();
+    if (note.isEmpty) return const SizedBox.shrink();
+    final tName = hw['therapist_name']?.toString() ?? 'Terapistin';
+    final date = hw['date']?.toString() ?? '';
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFFE0F2FE), Color(0xFFF0FDF4)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFF7DD3FC), width: 1.5),
+        boxShadow: const [
+          BoxShadow(color: Color(0x140284C7), blurRadius: 8, offset: Offset(0, 3)),
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Text('📝', style: TextStyle(fontSize: 22)),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Terapistinden Ev Ödevi',
+                        style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w900, color: Color(0xFF0369A1)),
+                      ),
+                    ),
+                    if (date.isNotEmpty)
+                      Text(
+                        date,
+                        style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFF64748B)),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  note,
+                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF0F172A), height: 1.35),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '— $tName',
+                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFF15803D)),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -635,6 +742,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       return Column(
                         children: [
                           _buildMascotGreetingCard(),
+                          _buildTherapistHomeworkBanner(),
                           _buildDailyChestAndRecordCard(),
                         ],
                       );
