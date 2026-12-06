@@ -2701,23 +2701,27 @@ def _load_smtp_config() -> dict:
         "password": os.environ.get("SMTP_PASS", ""),
         "admin": os.environ.get("ADMIN_NOTIFY_EMAIL", ""),
     }
-    env_path = os.path.join(os.path.dirname(__file__), ".env")
-    if os.path.exists(env_path):
-        try:
-            with open(env_path, "r", encoding="utf-8") as f:
-                for line in f:
-                    line = line.strip()
-                    if not line or line.startswith("#") or "=" not in line:
-                        continue
-                    k, v = line.split("=", 1)
-                    k, v = k.strip(), v.strip().strip('"').strip("'")
-                    if k == "SMTP_HOST" and v: cfg["host"] = v
-                    elif k == "SMTP_PORT" and v: cfg["port"] = int(v)
-                    elif k == "SMTP_USER" and v: cfg["user"] = v
-                    elif k == "SMTP_PASS" and v: cfg["password"] = v
-                    elif k == "ADMIN_NOTIFY_EMAIL" and v: cfg["admin"] = v
-        except Exception as e:
-            print(f"[MAIL] .env okuma hatası: {e}")
+    for env_path in (
+        os.path.join(os.path.dirname(__file__), ".env"),
+        os.path.join(os.path.dirname(os.path.dirname(__file__)), ".env"),
+    ):
+        if os.path.exists(env_path):
+            try:
+                with open(env_path, "r", encoding="utf-8") as f:
+                    for line in f:
+                        line = line.strip()
+                        if not line or line.startswith("#") or "=" not in line:
+                            continue
+                        k, v = line.split("=", 1)
+                        k, v = k.strip(), v.strip().strip('"').strip("'")
+                        if k == "SMTP_HOST" and v: cfg["host"] = v
+                        elif k == "SMTP_PORT" and v: cfg["port"] = int(v)
+                        elif k == "SMTP_USER" and v: cfg["user"] = v
+                        elif k == "SMTP_PASS" and v: cfg["password"] = v
+                        elif k in ("ADMIN_NOTIFY_EMAIL", "PRIMARY_ADMIN_EMAIL") and v and not cfg["admin"]:
+                            cfg["admin"] = v
+            except Exception as e:
+                print(f"[MAIL] .env okuma hatası: {e}")
     return cfg
 
 
@@ -2725,28 +2729,37 @@ def _send_email_async(to_email: str, subject: str, body: str) -> None:
     if not to_email:
         return
     cfg = _load_smtp_config()
-    if not cfg["user"] or not cfg["password"]:
-        print(f"[MAIL] SMTP_USER/SMTP_PASS tanımlı değil, atlandı -> {to_email}: {subject}")
+    if cfg["user"] and cfg["password"]:
+        def _worker():
+            import smtplib
+            from email.message import EmailMessage
+            try:
+                msg = EmailMessage()
+                msg["Subject"] = subject
+                msg["From"] = f"Ses Yolunda Eğlence <{cfg['user']}>"
+                msg["To"] = to_email
+                msg.set_content(body)
+                with smtplib.SMTP(cfg["host"], cfg["port"], timeout=15) as server:
+                    server.starttls()
+                    server.login(cfg["user"], cfg["password"])
+                    server.send_message(msg)
+                print(f"[MAIL] Gönderildi -> {to_email}: {subject}")
+            except Exception as exc:
+                print(f"[MAIL] Gönderim hatası ({to_email}): {exc}")
+
+        threading.Thread(target=_worker, daemon=True).start()
         return
 
-    def _worker():
-        import smtplib
-        from email.message import EmailMessage
-        try:
-            msg = EmailMessage()
-            msg["Subject"] = subject
-            msg["From"] = f"Ses Yolunda Eğlence <{cfg['user']}>"
-            msg["To"] = to_email
-            msg.set_content(body)
-            with smtplib.SMTP(cfg["host"], cfg["port"], timeout=15) as server:
-                server.starttls()
-                server.login(cfg["user"], cfg["password"])
-                server.send_message(msg)
-            print(f"[MAIL] Gönderildi -> {to_email}: {subject}")
-        except Exception as exc:
-            print(f"[MAIL] Gönderim hatası ({to_email}): {exc}")
+    resend_key, _ = _get_resend_config()
+    if resend_key:
+        threading.Thread(
+            target=_send_resend_email,
+            args=(to_email, subject, body),
+            daemon=True,
+        ).start()
+        return
 
-    threading.Thread(target=_worker, daemon=True).start()
+    print(f"[MAIL] SMTP ve RESEND_API_KEY tanımlı değil, atlandı -> {to_email}: {subject}")
 
 
 def _is_valid_real_email(email: str) -> bool:
