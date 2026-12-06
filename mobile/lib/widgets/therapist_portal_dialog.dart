@@ -172,7 +172,13 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
 
     final blob = html.Blob([reportHtml], 'text/html;charset=utf-8');
     final url = html.Url.createObjectUrlFromBlob(blob);
-    html.window.open(url, '_blank');
+    try {
+      html.window.open(url, '_blank');
+    } catch (_) {
+      html.AnchorElement(href: url)
+        ..setAttribute('download', '${sName.replaceAll(' ', '_')}_Klinik_Karne.html')
+        ..click();
+    }
   }
 
   @override
@@ -2817,78 +2823,79 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
               BoxShadow(color: Color(0x08000000), blurRadius: 8, offset: Offset(0, 2)),
             ],
           ),
-          child: SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                const Text('Danışan Seç:', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: Color(0xFF1E293B))),
-                const SizedBox(width: 12),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: _students.map((st) {
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  const Text('Danışan Seç:', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: Color(0xFF1E293B))),
+                  ..._students.map((st) {
                     final isSel = st['id'] == _selectedReportStudentId;
-                    return Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: InkWell(
-                        onTap: () {
-                          setState(() => _selectedReportStudentId = st['id']);
-                          _sfx.playPopSound();
-                        },
-                        borderRadius: BorderRadius.circular(12),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: isSel ? const Color(0xFF0F766E) : const Color(0xFFF1F5F9),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: isSel ? const Color(0xFF0F766E) : const Color(0xFFCBD5E1),
-                            ),
+                    return InkWell(
+                      onTap: () {
+                        setState(() => _selectedReportStudentId = st['id']);
+                        _sfx.playPopSound();
+                      },
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: isSel ? const Color(0xFF0F766E) : const Color(0xFFF1F5F9),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: isSel ? const Color(0xFF0F766E) : const Color(0xFFCBD5E1),
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(st['avatar'] ?? '👦', style: const TextStyle(fontSize: 14)),
-                              const SizedBox(width: 6),
-                              Text(
-                                st['name'],
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w800,
-                                  color: isSel ? Colors.white : const Color(0xFF334155),
-                                ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(st['avatar'] ?? '👦', style: const TextStyle(fontSize: 14)),
+                            const SizedBox(width: 6),
+                            Text(
+                              st['name'],
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                                color: isSel ? Colors.white : const Color(0xFF334155),
                               ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
                     );
-                  }).toList(),
-                ),
-                const SizedBox(width: 4),
-              // Yazdır / PDF Butonu
-              ElevatedButton.icon(
-                onPressed: () => _printFullStudentReport(currentStudent),
-                icon: const Icon(Icons.print_rounded, size: 16, color: Colors.white),
-                label: const Text('Raporu Yazdır / PDF', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5, color: Colors.white)),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF334155),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
+                  }),
+                ],
               ),
-              const SizedBox(width: 8),
-              // Veliye Gönder Butonu
-              ElevatedButton.icon(
-                onPressed: () => _showSendToParentDialog(currentStudent),
-                icon: const Icon(Icons.send_rounded, size: 16, color: Colors.white),
-                label: const Text('Veliye İlet', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5, color: Colors.white)),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF16A34A),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-              ),
-              const SizedBox(width: 8),
-              // Verileri Sıfırla / Temizle Butonu
-              ElevatedButton.icon(
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  // Yazdır / PDF Butonu
+                  ElevatedButton.icon(
+                    onPressed: () => _printFullStudentReport(currentStudent),
+                    icon: const Icon(Icons.print_rounded, size: 16, color: Colors.white),
+                    label: const Text('Raporu Yazdır / PDF', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5, color: Colors.white)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF334155),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                  ),
+                  // Veliye Gönder Butonu
+                  ElevatedButton.icon(
+                    onPressed: () => _showSendToParentDialog(currentStudent),
+                    icon: const Icon(Icons.send_rounded, size: 16, color: Colors.white),
+                    label: const Text('Veliye İlet', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11.5, color: Colors.white)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF16A34A),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                  ),
+                  // Verileri Sıfırla / Temizle Butonu
+                  ElevatedButton.icon(
                 onPressed: () {
                   showDialog(
                     context: context,
@@ -2943,8 +2950,9 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),
+                ],
+              ),
             ],
-            ),
           ),
         ),
         const SizedBox(height: 18),
