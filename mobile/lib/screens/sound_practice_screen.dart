@@ -2961,7 +2961,7 @@ class _CelebrationConfettiDialogState extends State<_CelebrationConfettiDialog>
   }
 }
 
-/// 🎈 DERS ARASI HIZLI EĞLENCE MOLASI (4 doğru sonrası 3 balon patlat -> +5 💎)
+/// 🎁 DERS ARASI SÜRPRİZ HAZİNE KUTUSU MOLASI (Üst üste doğru sonrası 3 kutudan 1'ini seç -> +5..+15 💎)
 class _LessonBreakFunDialog extends StatefulWidget {
   final int streakCount;
   final void Function(int bonusGems) onFinished;
@@ -2976,12 +2976,23 @@ class _LessonBreakFunDialog extends StatefulWidget {
 }
 
 class _LessonBreakFunDialogState extends State<_LessonBreakFunDialog> {
-  final List<bool> _popped = [false, false, false];
-  int get _poppedCount => _popped.where((e) => e).length;
+  late final List<int> _boxRewards;
+  int? _pickedIndex;
+
+  @override
+  void initState() {
+    super.initState();
+    final shift = DateTime.now().microsecondsSinceEpoch % 3;
+    const base = [5, 10, 15];
+    _boxRewards = [base[shift % 3], base[(shift + 1) % 3], base[(shift + 2) % 3]];
+  }
 
   @override
   Widget build(BuildContext context) {
-    final allPopped = _poppedCount == 3;
+    final picked = _pickedIndex != null;
+    final wonGems = picked ? _boxRewards[_pickedIndex!] : 0;
+    const boxEmojis = ['🎁', '🧰', '👑'];
+
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
       child: Container(
@@ -2999,7 +3010,7 @@ class _LessonBreakFunDialogState extends State<_LessonBreakFunDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('🎉', style: TextStyle(fontSize: 40)),
+            Text(picked ? '💎' : '🎉', style: const TextStyle(fontSize: 40)),
             const SizedBox(height: 6),
             Text(
               'Harika! ${widget.streakCount} Doğru Üst Üste!',
@@ -3007,42 +3018,64 @@ class _LessonBreakFunDialogState extends State<_LessonBreakFunDialog> {
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 6),
-            const Text(
-              'Kısa Eğlence Molası: 3 balonu patlat ve +5 💎 kap!',
-              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF334155)),
+            Text(
+              picked
+                  ? 'Süper seçim! Kutudan +$wonGems 💎 Elmas çıktı!'
+                  : 'Sürpriz Hazine Molası: 3 kutudan birini seç ve elmasları kap!',
+              style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFF334155)),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 18),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: List.generate(3, (i) {
-                final popped = _popped[i];
-                final emojis = ['🎈', '🫧', '🌟'];
+                final isChosen = _pickedIndex == i;
+                final reward = _boxRewards[i];
                 return GestureDetector(
-                  onTap: popped
+                  onTap: picked
                       ? null
                       : () {
-                          setState(() => _popped[i] = true);
+                          setState(() => _pickedIndex = i);
                         },
                   child: AnimatedScale(
-                    scale: popped ? 0.75 : 1.12,
+                    scale: isChosen ? 1.14 : (picked ? 0.88 : 1.04),
                     duration: const Duration(milliseconds: 220),
                     child: Container(
-                      width: 68,
-                      height: 68,
+                      width: 78,
+                      height: 82,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: popped ? const Color(0xFFDCFCE7) : Colors.white,
+                        borderRadius: BorderRadius.circular(20),
+                        color: isChosen
+                            ? const Color(0xFFDCFCE7)
+                            : (picked ? const Color(0xFFF1F5F9) : Colors.white),
                         border: Border.all(
-                          color: popped ? const Color(0xFF22C55E) : const Color(0xFFFF9800),
+                          color: isChosen
+                              ? const Color(0xFF22C55E)
+                              : (picked ? const Color(0xFFCBD5E1) : const Color(0xFFFF9800)),
                           width: 2.5,
                         ),
                         boxShadow: [
                           BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 8, offset: const Offset(0, 3)),
                         ],
                       ),
-                      child: Text(popped ? '💥' : emojis[i], style: const TextStyle(fontSize: 32)),
+                      child: picked
+                          ? Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(isChosen ? '✨' : boxEmojis[i], style: const TextStyle(fontSize: 22)),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '+$reward 💎',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w900,
+                                    color: isChosen ? const Color(0xFF15803D) : const Color(0xFF64748B),
+                                  ),
+                                ),
+                              ],
+                            )
+                          : Text(boxEmojis[i], style: const TextStyle(fontSize: 34)),
                     ),
                   ),
                 );
@@ -3051,14 +3084,14 @@ class _LessonBreakFunDialogState extends State<_LessonBreakFunDialog> {
             const SizedBox(height: 20),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: allPopped ? const Color(0xFF22C55E) : const Color(0xFFFF9800),
+                backgroundColor: picked ? const Color(0xFF22C55E) : const Color(0xFFFF9800),
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
               ),
-              onPressed: () => widget.onFinished(allPopped ? 5 : 0),
+              onPressed: () => widget.onFinished(wonGems),
               child: Text(
-                allPopped ? '+5 💎 AL & DEVAM ET 🚀' : 'Molayı Geç',
+                picked ? '+$wonGems 💎 AL & DEVAM ET 🚀' : 'Molayı Geç',
                 style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13),
               ),
             ),
