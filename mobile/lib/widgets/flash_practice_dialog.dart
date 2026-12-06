@@ -549,13 +549,6 @@ class _FlashPracticeDialogState extends State<FlashPracticeDialog> {
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 3),
-                            Text(
-                              'Söylenen: "$_lastRecognized"',
-                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.black87),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
                           ],
                         ),
                       ),
