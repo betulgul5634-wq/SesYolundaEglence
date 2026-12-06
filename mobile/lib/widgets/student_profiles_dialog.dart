@@ -135,7 +135,7 @@ class _StudentProfilesDialogState extends State<StudentProfilesDialog> {
                           style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF64748B)),
                         ),
                         Text(
-                          _rewardState.therapistCode.isNotEmpty ? _rewardState.therapistCode : 'Tanımlı kod yok (Bağlantı ekle)',
+                          _rewardState.therapistCode.isNotEmpty ? _rewardState.therapistCode : 'Tanımlı kod yok',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w900,
@@ -143,18 +143,6 @@ class _StudentProfilesDialogState extends State<StudentProfilesDialog> {
                           ),
                         ),
                       ],
-                    ),
-                  ),
-                  TextButton.icon(
-                    onPressed: () => _showLinkTherapistDialog(context),
-                    icon: Icon(_rewardState.therapistCode.isNotEmpty ? Icons.edit_rounded : Icons.link_rounded, size: 14, color: const Color(0xFF0284C7)),
-                    label: Text(
-                      _rewardState.therapistCode.isNotEmpty ? 'Değiştir' : 'Kod Gir',
-                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF0284C7)),
-                    ),
-                    style: TextButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                      minimumSize: Size.zero,
                     ),
                   ),
                 ],

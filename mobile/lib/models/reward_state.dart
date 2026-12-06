@@ -488,6 +488,8 @@ class RewardState extends ChangeNotifier {
       _lastDailyChestDate = storage['sye_daily_chest_date'] ?? '';
       _dailyChestStep = int.tryParse(storage['sye_daily_chest_step'] ?? '') ?? 0;
       _bestWeeklyWords = int.tryParse(storage['sye_best_weekly_words'] ?? '') ?? 0;
+      _claimedGoalTarget = int.tryParse(storage['sye_claimed_goal_target'] ?? '') ??
+          ((effectivePracticedWords ~/ 50) * 50);
       if (storage.containsKey('sye_last_spin_date')) {
         _lastSpinDate = storage['sye_last_spin_date'];
       }
@@ -591,6 +593,7 @@ class RewardState extends ChangeNotifier {
       storage['sye_daily_chest_date'] = _lastDailyChestDate;
       storage['sye_daily_chest_step'] = _dailyChestStep.toString();
       storage['sye_best_weekly_words'] = _bestWeeklyWords.toString();
+      storage['sye_claimed_goal_target'] = _claimedGoalTarget.toString();
       storage['sye_streak_days'] = _streakDays.toString();
       if (_lastPracticeDate != null) storage['sye_last_practice_date'] = _lastPracticeDate!;
       if (_lastSpinDate != null) storage['sye_last_spin_date'] = _lastSpinDate!;
@@ -800,14 +803,30 @@ class RewardState extends ChangeNotifier {
 
   // 🏆 Haftalık Kişisel Rekor & Hedef
   int _bestWeeklyWords = 0;
+  int _claimedGoalTarget = 0;
   int get bestWeeklyWords => _bestWeeklyWords > effectivePracticedWords ? _bestWeeklyWords : effectivePracticedWords;
   int get weeklyGoalTarget {
-    final w = effectivePracticedWords;
-    if (w < 15) return 15;
-    if (w < 30) return 30;
-    if (w < 50) return 50;
-    if (w < 100) return 100;
-    return ((w ~/ 50) + 1) * 50;
+    if (_claimedGoalTarget < 15) return 15;
+    if (_claimedGoalTarget < 30) return 30;
+    if (_claimedGoalTarget < 50) return 50;
+    if (_claimedGoalTarget < 100) return 100;
+    return ((_claimedGoalTarget ~/ 50) + 1) * 50;
+  }
+
+  bool get canClaimWeeklyGoalChest => effectivePracticedWords >= weeklyGoalTarget;
+
+  Map<String, dynamic> claimWeeklyGoalChest() {
+    final target = weeklyGoalTarget;
+    if (effectivePracticedWords < target) {
+      return {'claimed': false, 'target': target, 'gems': 0};
+    }
+    _claimedGoalTarget = target;
+    const bonusGems = 50;
+    _gems += bonusGems;
+    _saveToLocalStorage();
+    _syncStatsToBackend();
+    notifyListeners();
+    return {'claimed': true, 'target': target, 'gems': bonusGems};
   }
 
   // Seviye Yıldız İlerlemesi: id -> 1, 2, 3 yıldız (Haritada sesler tamamlandıkça dolar)
@@ -1074,6 +1093,19 @@ class RewardState extends ChangeNotifier {
     _saveToLocalStorage();
     _syncStatsToBackend();
     notifyListeners();
+  }
+
+  bool buyHeroSticker(String stickerId, {int gemCost = 120}) {
+    final key = stickerId.toLowerCase().trim();
+    if (_gems >= gemCost && !_unlockedStickers.contains(key)) {
+      _gems -= gemCost;
+      _unlockedStickers.add(key);
+      _saveToLocalStorage();
+      _syncStatsToBackend();
+      notifyListeners();
+      return true;
+    }
+    return false;
   }
 
   bool isStickerUnlocked(String stickerId) =>

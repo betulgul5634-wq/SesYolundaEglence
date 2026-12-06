@@ -84,10 +84,7 @@ class StickerAlbumDialog extends StatelessWidget {
           final title = spec?.title ?? stage.soundLetter;
           final emoji = spec?.emoji ?? stage.emoji;
           final unlocked = rewardState.getStageStars(stage.id) > 0 ||
-              rewardState.isStickerUnlocked(title) ||
-              (stage.content.wordsBeginning.isNotEmpty &&
-                  rewardState.isStickerUnlocked(stage.content.wordsBeginning.first));
-          seenTitles.add(title.toLowerCase());
+              rewardState.isStickerUnlocked(title);
           allStickers.add(
             _AlbumSticker(
               title: title,
@@ -97,23 +94,6 @@ class StickerAlbumDialog extends StatelessWidget {
               bgTop: spec?.bgTop ?? const Color(0xFFFFFDE7),
               bgBottom: spec?.bgBottom ?? const Color(0xFFFFF59D),
               isUnlocked: unlocked,
-            ),
-          );
-        }
-
-        for (final extra in rewardState.unlockedStickers) {
-          final clean = extra.trim();
-          if (clean.isEmpty || seenTitles.contains(clean.toLowerCase())) continue;
-          seenTitles.add(clean.toLowerCase());
-          allStickers.add(
-            _AlbumSticker(
-              title: clean[0].toUpperCase() + clean.substring(1),
-              emoji: WordPictogramHelper.getPictogram(clean),
-              phonemeLabel: 'Kazanıldı',
-              soundLetter: '',
-              bgTop: const Color(0xFFFFFDE7),
-              bgBottom: const Color(0xFFFFECB3),
-              isUnlocked: true,
             ),
           );
         }
@@ -150,7 +130,7 @@ class StickerAlbumDialog extends StatelessWidget {
                               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Color(0xFF5D4037)),
                             ),
                             Text(
-                              '$unlockedCount / ${allStickers.length} kahraman açık • Sesleri tamamla, kahramanları topla!',
+                              '$unlockedCount / ${allStickers.length} kahraman açık • ⭐ ${rewardState.totalStars} • 💎 ${rewardState.gems}',
                               style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF8D6E63)),
                             ),
                           ],
@@ -180,10 +160,20 @@ class StickerAlbumDialog extends StatelessWidget {
                           sfx.playPopSound();
                           if (st.isUnlocked) {
                             audio.speakTurkish(st.title, phoneme: st.soundLetter);
+                          } else if (rewardState.buyHeroSticker(st.title, gemCost: 120)) {
+                            sfx.playVictoryFanfare();
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('💎 "${st.title}" çıkartması 120 Elmasla açıldı!'),
+                                duration: const Duration(seconds: 2),
+                                backgroundColor: const Color(0xFF0284C7),
+                                behavior: SnackBarBehavior.floating,
+                              ),
+                            );
                           } else {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text('🎯 "${st.title}" çıkartması için ${st.phonemeLabel} sesini tamamla!'),
+                                content: Text('🎯 "${st.title}" için ${st.phonemeLabel} sesinden ⭐ kazan veya 120 💎 biriktir!'),
                                 duration: const Duration(seconds: 2),
                                 backgroundColor: const Color(0xFF7B1FA2),
                                 behavior: SnackBarBehavior.floating,
@@ -239,7 +229,7 @@ class StickerAlbumDialog extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Text(
-                                  st.isUnlocked ? '✅ ${st.phonemeLabel}' : '🔒 ${st.phonemeLabel} Sesi',
+                                  st.isUnlocked ? '✅ ${st.phonemeLabel}' : '🔒 ${st.phonemeLabel} • 120 💎',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(

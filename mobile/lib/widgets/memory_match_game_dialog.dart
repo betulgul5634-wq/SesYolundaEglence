@@ -256,7 +256,7 @@ class _MemoryMatchGameDialogState extends State<MemoryMatchGameDialog> {
                       ),
                       Text(
                         'Aynı kelimeleri bul ve yüksek sesle tekrar et! 🗣️',
-                        style: const TextStyle(fontSize: 13.5, color: Colors.black87, fontWeight: FontWeight.w700),
+                        style: const TextStyle(fontSize: 16, color: Colors.black87, fontWeight: FontWeight.w700),
                       ),
                     ],
                   ),
@@ -327,7 +327,7 @@ class _MemoryMatchGameDialogState extends State<MemoryMatchGameDialog> {
                                 children: [
                                   Text(
                                     card.emoji,
-                                    style: TextStyle(fontSize: card.word.length > 18 ? 22 : 28),
+                                    style: TextStyle(fontSize: card.word.length > 18 ? 26 : 32),
                                   ),
                                   const SizedBox(height: 3),
                                   Flexible(
@@ -337,7 +337,7 @@ class _MemoryMatchGameDialogState extends State<MemoryMatchGameDialog> {
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
-                                        fontSize: card.word.length > 18 ? 14 : 18,
+                                        fontSize: card.word.length > 18 ? 17 : 21,
                                         height: 1.15,
                                         fontWeight: FontWeight.w900,
                                         color: card.isMatched
@@ -357,7 +357,7 @@ class _MemoryMatchGameDialogState extends State<MemoryMatchGameDialog> {
                                 Text(
                                   widget.phoneme,
                                   style: const TextStyle(
-                                    fontSize: 16,
+                                    fontSize: 19,
                                     fontWeight: FontWeight.w900,
                                     color: Colors.white,
                                   ),

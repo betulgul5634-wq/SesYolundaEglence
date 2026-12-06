@@ -806,10 +806,11 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen>
       return;
     }
     var email = _childParentEmailCtrl.text.trim();
-    if (email.isEmpty) {
+    final emailRegex = RegExp(r'^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$');
+    if (email.isEmpty || !emailRegex.hasMatch(email)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('⚠️ Lütfen e-posta adresinizi giriniz.'),
+          content: Text('⚠️ Lütfen geçerli bir e-posta adresi giriniz (ör. isim@gmail.com).'),
           backgroundColor: Colors.orangeAccent,
         ),
       );
@@ -1155,9 +1156,10 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen>
       );
       return;
     }
-    if (email.isEmpty || pass.isEmpty) {
+    final emailRegex = RegExp(r'^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$');
+    if (email.isEmpty || !emailRegex.hasMatch(email) || pass.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Lütfen e-posta ve şifrenizi giriniz.')),
+        const SnackBar(content: Text('Lütfen geçerli bir e-posta adresi ve şifrenizi giriniz.')),
       );
       return;
     }

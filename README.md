@@ -17,11 +17,12 @@ Uygulamanın klinik hiyerarşisi, dil ve konuşma terapisi (DKT) alanının teme
 
 ### 🌟 Öne Çıkan Özellikler
 * **20 Klinik Fonem:** Patlamalı, sürtünmeli, durak-sürtünmeli, genizsi, akıcı ve daralmalı 20 ses aşaması (`/p/`, `/b/`, `/t/`, `/d/`, `/k/`, `/g/`, `/f/`, `/v/`, `/s/`, `/z/`, `/ş/`, `/j/`, `/h/`, `/ç/`, `/c/`, `/m/`, `/n/`, `/l/`, `/r/`, `/y/`).
-* **640 Standart Hece:** Her aşamada pedagojik olarak yapılandırılmış 32 hece (8 CV, 8 VC, 8 VCV, 8 CVC). Tepe genlikleri 26.000 seviyesine normalize edilmiş, %100 temiz ve çakışmasız.
-* **100% Pikogram Kapsayıcılığı:** 2.765 klinik sözcüğün tamamı gerçek çocuk dostu emojilerle eşleştirilmiştir (0 harf fallback).
-* **Canlı Dans Eden 3D Avatarlar:** Subway Surfers tarzı, bacakları ve kolları ritimle hareket eden, kostümleri ve aksesuarları özelleştirilebilen ödül avatarları (`Süper Kaykaycı Can`, `Fütüristik Robo-B`, `Gölge Ninja Kaan` vb.).
-* **Yapay Zeka Destekli Konuşma Değerlendirme:** Mikrofondan alınan konuşmayı Google STT (`tr-TR`) ve difflib SequenceMatcher ile analiz ederek artikülasyon hatasını (atlama, yerine koyma, bozma) tespit eden ve anında sesli terapist dönütü veren AI motoru.
-* **Klinik Veli ve Terapist Raporu:** Kelime başı, ortası ve sonundaki sesletim doğruluğunu (Initial, Medial, Final Position) grafiklerle raporlama.
+* **640 Standart Hece & 8.276 Pratik Öğesi:** 20 ses / 258 alt aşamada pedagojik olarak yapılandırılmış 640 hece (8 CV, 8 VC, 8 VCV, 8 CVC), 5.519 kelime öğesi (1.920 benzersiz sözcük), 1.139 tamlama/kalıp ve 978 cümle. Tepe genlikleri normalize edilmiş, %100 temiz ve çakışmasız.
+* **100% Piktogram Kapsayıcılığı:** Klinik sözcüklerin tamamı gerçek çocuk dostu emojilerle eşleştirilmiştir.
+* **Elmas Mağazası & Çıkartma Albümü:** `350 💎` – `33.000 💎` aralığında elmasla açılan dans eden 3D avatarlar, tema-bazlı çıkartma albümü (`120 💎` veya `⭐` ödülleri), günlük görevler ve haftalık hedef sandığı.
+* **Yapay Zeka Destekli Konuşma Değerlendirme:** Mikrofondan alınan konuşmayı **Wav2Vec2-CTC + Faster-Whisper** tabanlı Türkçe fonolojik analiz motoruyla inceleyerek artikülasyon hatasını (atlama, yerine koyma, bozma) tespit eden ve anında terapist dönütü veren AI motoru.
+* **Klinik Veli ve Terapist Lig Filtresi:** Terapist hesaplarını (`🗣️`) danışan sıralamasından izole eden, "Tüm Lig" ve "Danışanlarım" filtreli Elmas Ligi; kelime başı, ortası ve sonundaki sesletim doğruluğunu (Initial, Medial, Final Position) raporlayan analizler.
+* **Gerçek E-posta Doğrulama & Kayıt Bildirimi:** Kayıt sırasında e-posta format kontrolü ve `backend/.env.example` üzerinden yapılandırılabilen asenkron SMTP bildirim desteği.
 * **Çevrimdışı (Offline) CanvasKit:** CDN erişimi olmasa dahi yerel CanvasKit ile 60 FPS hızında çalışan bağımsız Web platformu.
 * **Başarı Sertifikası & Çalışma Kağıdı:** Çocuğun adına özel başarı diploması ve yazdırılabilir çalışma kağıtları.
 
@@ -35,7 +36,7 @@ flowchart TD
     API["FastAPI REST Sunucusu (Python 3.10+)"]
     AudioStore["Pure Syllables Arşivi (640 Hece WAV)"]
     EdgeTTS["Microsoft Edge-TTS Nöral Motoru (EmelNeural)"]
-    SpeechEngine["AI Konuşma Tanıma & Hata Analizi (Google STT)"]
+    SpeechEngine["AI Konuşma Tanıma & Hata Analizi (Wav2Vec2-CTC + Faster-Whisper)"]
 
     Client -->|"1. TTS Ses İsteği (/api/tts)"| API
     API -->|"2. Önbellekteki Hece/Fonem"| AudioStore
@@ -119,7 +120,7 @@ SesYolundaEglence/
 │   │   ├── models/              # SoundStage, RewardState, StudentProfile modelleri
 │   │   ├── screens/             # HomeScreen, SoundPracticeScreen
 │   │   ├── services/            # AudioSpeechService, SoundEffectsService
-│   │   ├── utils/               # WordPictogramHelper (2.765 emoji sözlüğü)
+│   │   ├── utils/               # WordPictogramHelper (çocuk dostu emoji sözlüğü)
 │   │   └── widgets/             # Canlı 3D avatarlar, mini oyunlar, raporlar
 │   ├── test/                    # sound_groups_unit_test.dart
 │   └── web/                     # Web CanvasKit şablonu, index.html
@@ -138,4 +139,4 @@ SesYolundaEglence/
 1. **Bengisu, S., ve ark. (2020).** *Heceden Hikayeye Konuşma Sesi Bozuklukları Terapi Alıştırma Kitabı.* Nobel Tıp Kitabevleri.
 2. **Topbaş, S. (2006).** *Türkçe Konuşan Çocuklarda Sesletim ve Sesbilgisi Süreçleri.* Türk Psikoloji Dergisi.
 3. **Microsoft Edge-TTS (2026).** *Azure Cognitive Services Neural Speech Platform.*
-4. **Google Speech-to-Text API (2026).** *Cloud Speech Recognition Documentation.*
+4. **Wav2Vec2-CTC & Faster-Whisper (2026).** *Türkçe Fonem & Konuşma Tanıma Modelleri.*

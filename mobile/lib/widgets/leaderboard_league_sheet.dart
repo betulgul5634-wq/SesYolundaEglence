@@ -11,6 +11,7 @@ class _LeagueUser {
   final String avatar;
   final int xp;
   final bool isCurrentUser;
+  final bool isMyClient;
   final String badge;
 
   _LeagueUser({
@@ -18,6 +19,7 @@ class _LeagueUser {
     required this.avatar,
     required this.xp,
     this.isCurrentUser = false,
+    this.isMyClient = false,
     this.badge = '',
   });
 }
@@ -131,6 +133,7 @@ class LeaderboardLeagueSheet extends StatefulWidget {
 
 class _LeaderboardLeagueSheetState extends State<LeaderboardLeagueSheet> {
   List<Map<String, dynamic>> _backendLeaderboard = [];
+  bool _onlyMyClients = false;
 
   @override
   void initState() {
@@ -447,33 +450,38 @@ class _LeaderboardLeagueSheetState extends State<LeaderboardLeagueSheet> {
         final List<_LeagueUser> competitors = [];
         final Set<String> registeredNames = {};
 
-        // 1. Aktif Öğrenci (Kendisi)
-        final rawName = rewardState.studentName.trim();
-        final activeName = (rawName.isEmpty || rawName.toLowerCase() == 'd' || rawName == 'Yeni Kahraman')
-            ? (rewardState.parentEmail.isNotEmpty ? rewardState.parentEmail.split('@').first : 'Danışan')
-            : rawName;
-        competitors.add(
-          _LeagueUser(
-            name: '$activeName (Sen)',
-            avatar: rewardState.activeAvatar,
-            xp: userXp,
-            isCurrentUser: true,
-            badge: rewardState.streakDays >= 3
-                ? '🔥 ${rewardState.streakDays} Gün Serisi'
-                : (userXp > 0 ? 'Yükselen Yıldız ⭐' : 'Yeni Başlayan 🌱'),
-          ),
-        );
-        registeredNames.add(activeName.toLowerCase());
+        // 1. Aktif Öğrenci (Kendisi) - Terapist hesabıyla giriş yapıldıysa lige ekleme
+        if (!dktService.isLoggedIn) {
+          final rawName = rewardState.studentName.trim();
+          final activeName = (rawName.isEmpty || rawName.toLowerCase() == 'd' || rawName == 'Yeni Kahraman')
+              ? (rewardState.parentEmail.isNotEmpty ? rewardState.parentEmail.split('@').first : 'Danışan')
+              : rawName;
+          competitors.add(
+            _LeagueUser(
+              name: '$activeName (Sen)',
+              avatar: rewardState.activeAvatar,
+              xp: userXp,
+              isCurrentUser: true,
+              badge: rewardState.streakDays >= 3
+                  ? '🔥 ${rewardState.streakDays} Gün Serisi'
+                  : (userXp > 0 ? 'Yükselen Yıldız ⭐' : 'Yeni Başlayan 🌱'),
+            ),
+          );
+          registeredNames.add(activeName.toLowerCase());
+        }
         registeredNames.add('d');
         registeredNames.add('yeni kahraman');
         registeredNames.add('can');
 
         // 2. Veritabanındaki canlı kayıtlı danışanlar (/api/leaderboard)
+        final myDktCode = dktService.therapistCode.trim().toUpperCase();
         if (_backendLeaderboard.isNotEmpty) {
           for (final row in _backendLeaderboard) {
             final sName = (row['name'] as String? ?? '').trim();
             final clean = sName.toLowerCase();
             final activeLower = rewardState.studentName.trim().toLowerCase();
+            final rowCode = (row['therapist_code'] as String? ?? '').trim().toUpperCase();
+            final isMine = dktService.isLoggedIn && myDktCode.isNotEmpty && rowCode == myDktCode;
             if (clean.isNotEmpty &&
                 !registeredNames.contains(clean) &&
                 !clean.contains(activeLower) &&
@@ -484,6 +492,7 @@ class _LeaderboardLeagueSheetState extends State<LeaderboardLeagueSheet> {
                   name: sName,
                   avatar: row['avatar'] as String? ?? '🧒',
                   xp: (row['xp'] as num?)?.toInt() ?? 0,
+                  isMyClient: isMine,
                   badge: row['badge'] as String? ?? 'Kayıtlı Danışan 🌱',
                 ),
               );
@@ -507,6 +516,7 @@ class _LeaderboardLeagueSheetState extends State<LeaderboardLeagueSheet> {
                   name: sName,
                   avatar: st['avatar'] as String? ?? '🧒',
                   xp: realXp,
+                  isMyClient: dktService.isLoggedIn,
                   badge: sessionsCount > 0 ? '$sessionsCount Seans Tamamlandı' : 'Kayıtlı Danışan 🌱',
                 ),
               );
@@ -643,13 +653,15 @@ class _LeaderboardLeagueSheetState extends State<LeaderboardLeagueSheet> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        userXp == 0
-                            ? '🌱 Lig haftası sıfırlandı ve yeni başladı! Henüz yıldız kazanılmadı. Hemen bir konuşma pratiği yap, ilk ⭐ Yıldızını kazan ve #1. sıraya yerleş! 🚀'
-                            : (isUserInTop3
-                                ? '🎉 Harika! Şu an #$userRank. sıradasın ve ${currentTier.nextLeagueName}\'ne (${currentTier.nextLeagueEmoji}) terfi bölgesindesin! Ödül: ${currentTier.rewardGems} Elmas 💎'
-                                : (isUserInDanger
-                                    ? 'Düşme hattındasın! Alt lige düşmemek için kelime pratikleri yaparak ⭐ Yıldız topla.'
-                                    : 'İlk 3 sıradaki konuşma ustaları ${currentTier.nextLeagueName}\'ne (${currentTier.nextLeagueEmoji}) yükselir ve ${currentTier.rewardGems} Elmas kazanır! (İlk 3 için: ${(xpNeededForTop3 / 10).ceil()} ⭐)')),
+                        dktService.isLoggedIn
+                            ? '🗣️ Terapist Görünümü: Genel lig sıralamasını ve kendi danışanlarının yerini canlı olarak takip ediyorsun.'
+                            : (userXp == 0
+                                ? '🌱 Lig haftası sıfırlandı ve yeni başladı! Henüz yıldız kazanılmadı. Hemen bir konuşma pratiği yap, ilk ⭐ Yıldızını kazan ve #1. sıraya yerleş! 🚀'
+                                : (isUserInTop3
+                                    ? '🎉 Harika! Şu an #$userRank. sıradasın ve ${currentTier.nextLeagueName}\'ne (${currentTier.nextLeagueEmoji}) terfi bölgesindesin! Ödül: ${currentTier.rewardGems} Elmas 💎'
+                                    : (isUserInDanger
+                                        ? 'Düşme hattındasın! Alt lige düşmemek için kelime pratikleri yaparak ⭐ Yıldız topla.'
+                                        : 'İlk 3 sıradaki konuşma ustaları ${currentTier.nextLeagueName}\'ne (${currentTier.nextLeagueEmoji}) yükselir ve ${currentTier.rewardGems} Elmas kazanır! (İlk 3 için: ${(xpNeededForTop3 / 10).ceil()} ⭐)'))),
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
@@ -663,14 +675,58 @@ class _LeaderboardLeagueSheetState extends State<LeaderboardLeagueSheet> {
                 ),
               ),
 
+              if (dktService.isLoggedIn) ...[
+                const SizedBox(height: 10),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    children: [
+                      ChoiceChip(
+                        label: Text('🌐 Tüm Lig (${competitors.length})'),
+                        selected: !_onlyMyClients,
+                        onSelected: (_) => setState(() => _onlyMyClients = false),
+                        selectedColor: const Color(0xFFE0F2FE),
+                        labelStyle: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12,
+                          color: !_onlyMyClients ? const Color(0xFF0369A1) : const Color(0xFF475569),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      ChoiceChip(
+                        label: Text('🗣️ Danışanlarım (${competitors.where((u) => u.isMyClient).length})'),
+                        selected: _onlyMyClients,
+                        onSelected: (_) => setState(() => _onlyMyClients = true),
+                        selectedColor: const Color(0xFFDCFCE7),
+                        labelStyle: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12,
+                          color: _onlyMyClients ? const Color(0xFF15803D) : const Color(0xFF475569),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+
               // CANLI SIRALAMA LİSTESİ
               Expanded(
-                child: ListView.separated(
-                  padding: const EdgeInsets.all(16),
-                  itemCount: competitors.length + (competitors.length <= 2 ? 1 : 0),
-                  separatorBuilder: (_, _) => const SizedBox(height: 8),
-                  itemBuilder: (ctx, i) {
-                    if (i == competitors.length) {
+                child: Builder(
+                  builder: (ctx) {
+                    final rankedList = <({int rank, _LeagueUser user})>[];
+                    for (int idx = 0; idx < competitors.length; idx++) {
+                      final u = competitors[idx];
+                      if (!_onlyMyClients || u.isMyClient) {
+                        rankedList.add((rank: idx + 1, user: u));
+                      }
+                    }
+                    final showEmptyBanner = !_onlyMyClients && competitors.length <= 2;
+                    return ListView.separated(
+                      padding: const EdgeInsets.all(16),
+                      itemCount: rankedList.length + (showEmptyBanner ? 1 : 0),
+                      separatorBuilder: (_, _) => const SizedBox(height: 8),
+                      itemBuilder: (ctx, i) {
+                        if (i == rankedList.length) {
                       return Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
@@ -696,8 +752,8 @@ class _LeaderboardLeagueSheetState extends State<LeaderboardLeagueSheet> {
                         ),
                       );
                     }
-                    final user = competitors[i];
-                    final rank = i + 1;
+                    final user = rankedList[i].user;
+                    final rank = rankedList[i].rank;
                     final isTop3 = rank <= 3;
                     final isDanger = rank >= 9;
 
@@ -709,13 +765,17 @@ class _LeaderboardLeagueSheetState extends State<LeaderboardLeagueSheet> {
                         decoration: BoxDecoration(
                           color: user.isCurrentUser
                               ? const Color(0xFFFFF9C4)
-                              : (isTop3 ? Colors.white : (isDanger ? const Color(0xFFFFFDE7) : const Color(0xFFFAFAFA))),
+                              : (user.isMyClient
+                                  ? const Color(0xFFF0FDF4)
+                                  : (isTop3 ? Colors.white : (isDanger ? const Color(0xFFFFFDE7) : const Color(0xFFFAFAFA)))),
                           borderRadius: BorderRadius.circular(18),
                           border: Border.all(
                             color: user.isCurrentUser
                                 ? const Color(0xFFFBC02D)
-                                : (isTop3 ? const Color(0xFFFFD54F) : (isDanger ? const Color(0xFFFFCCBC) : Colors.grey[200]!)),
-                            width: user.isCurrentUser ? 2.5 : (isTop3 ? 1.5 : 1.0),
+                                : (user.isMyClient
+                                    ? const Color(0xFF4ADE80)
+                                    : (isTop3 ? const Color(0xFFFFD54F) : (isDanger ? const Color(0xFFFFCCBC) : Colors.grey[200]!))),
+                            width: user.isCurrentUser ? 2.5 : (user.isMyClient || isTop3 ? 1.5 : 1.0),
                           ),
                           boxShadow: [
                             BoxShadow(
@@ -774,6 +834,20 @@ class _LeaderboardLeagueSheetState extends State<LeaderboardLeagueSheet> {
                                           ),
                                         ),
                                       ),
+                                      if (user.isMyClient) ...[
+                                        const SizedBox(width: 6),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFF16A34A),
+                                            borderRadius: BorderRadius.circular(8),
+                                          ),
+                                          child: const Text(
+                                            '🗣️ Danışanın',
+                                            style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, color: Colors.white),
+                                          ),
+                                        ),
+                                      ],
                                       if (user.isCurrentUser) ...[
                                         const SizedBox(width: 6),
                                         Container(
@@ -826,8 +900,9 @@ class _LeaderboardLeagueSheetState extends State<LeaderboardLeagueSheet> {
                       ),
                     );
                   },
-                ),
-              ),
+                );
+              }),
+            ),
 
               // ALT AKSİYON BAR
               Container(

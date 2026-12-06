@@ -365,20 +365,6 @@ class _AvatarShowcaseWidgetState extends State<AvatarShowcaseWidget>
                   fontSize: 10.5,
                 ),
               ),
-              const SizedBox(height: 6),
-
-              // Kilit Açma İpucu Rozeti
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.05),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  'Aşama $stageNum Ödülü',
-                  style: const TextStyle(color: Colors.white38, fontSize: 9, fontWeight: FontWeight.bold),
-                ),
-              ),
             ],
           ),
         ),

@@ -294,18 +294,14 @@ class _SoundMiniGameDialogState extends State<SoundMiniGameDialog>
           _audioService.speakTurkish(orb.word, phoneme: widget.phoneme, mode: 'game');
 
           if (_collectedCount >= _targetGoal) {
-            // 8 DOĞRU YENDİ ➔ BU SESİN KARAKTERİ KAZANILDI!
-            _wonCharacter = SubwaySurfersUnlockDialog.getCharacterForLevel(
-              widget.stageLevel,
-              phoneme: widget.phoneme,
-            );
+            // 8 DOĞRU YENDİ ➔ ELMAS & XP ÖDÜLÜ KAZANILDI!
             _sfx.playVictoryFanfare();
             setState(() {
               _isGameWon = true;
             });
             _gameTimer?.cancel();
             _audioService.speakTurkish(
-              'Tebrikler! 8 kelimeyi başarıyla yedin ve dev gibi büyüdün!',
+              'Tebrikler! 8 kelimeyi başarıyla yedin ve elmas kazandın!',
               phoneme: widget.phoneme,
               mode: 'game',
             );
@@ -1075,197 +1071,108 @@ class _SoundMiniGameDialogState extends State<SoundMiniGameDialog>
     );
   }
 
-  /// 🏆 KAZANINCA DİREKT AÇILAN DEV KOCA AVATAR KARTI
+  /// 🏆 KAZANINCA AÇILAN ELMAS & XP ÖDÜL KARTI
   Widget _buildGiantAvatarUnlockScreen() {
-    final char = _wonCharacter ??
-        SubwaySurfersUnlockDialog.getCharacterForLevel(
-          widget.stageLevel,
-          phoneme: widget.phoneme,
-        );
-
     return Dialog(
       backgroundColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 20),
       elevation: 0,
       child: Center(
         child: Container(
-          constraints: const BoxConstraints(maxWidth: 420),
+          constraints: const BoxConstraints(maxWidth: 400),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
               colors: [Color(0xFF1A1A2E), Color(0xFF16213E), Color(0xFF0F3460)],
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
             ),
-            borderRadius: BorderRadius.circular(36),
-            border: Border.all(color: const Color(0xFFFFD700), width: 3.5),
+            borderRadius: BorderRadius.circular(32),
+            border: Border.all(color: Colors.cyanAccent, width: 3),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFFFFD700).withValues(alpha: 0.5),
-                blurRadius: 35,
-                spreadRadius: 4,
+                color: Colors.cyanAccent.withValues(alpha: 0.35),
+                blurRadius: 28,
+                spreadRadius: 2,
               ),
             ],
           ),
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+          padding: const EdgeInsets.fromLTRB(22, 24, 22, 24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // ÜST BAŞLIK
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(colors: [Color(0xFFFFD700), Color(0xFFFF8C00)]),
+                  gradient: const LinearGradient(colors: [Color(0xFF06B6D4), Color(0xFF0284C7)]),
                   borderRadius: BorderRadius.circular(20),
                   boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 6, offset: Offset(0, 3))],
                 ),
                 child: const Text(
-                  '🎉 YENİ DEV AVATAR KİLİDİ AÇILDI! 🔓',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Colors.black87),
+                  '🏆 SES CANAVARI ŞAMPİYONU!',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Colors.white),
                 ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               Text(
-                '${widget.stageName} Ses Canavarı Şampiyonu!',
-                style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w700),
+                '${widget.stageName} oyununu başarıyla tamamladın!',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white70, fontSize: 12.5, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 18),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(color: Colors.cyanAccent.withAlpha(140), width: 1.5),
+                ),
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    Column(
+                      children: [
+                        Text('💎', style: TextStyle(fontSize: 34)),
+                        SizedBox(height: 4),
+                        Text('+20 Elmas', style: TextStyle(color: Colors.cyanAccent, fontWeight: FontWeight.w900, fontSize: 15)),
+                      ],
+                    ),
+                    Column(
+                      children: [
+                        Text('⭐', style: TextStyle(fontSize: 34)),
+                        SizedBox(height: 4),
+                        Text('+4 Yıldız', style: TextStyle(color: Colors.amberAccent, fontWeight: FontWeight.w900, fontSize: 15)),
+                      ],
+                    ),
+                    Column(
+                      children: [
+                        Text('⚡', style: TextStyle(fontSize: 34)),
+                        SizedBox(height: 4),
+                        Text('+40 XP', style: TextStyle(color: Colors.greenAccent, fontWeight: FontWeight.w900, fontSize: 15)),
+                      ],
+                    ),
+                  ],
+                ),
               ),
               const SizedBox(height: 14),
-
-              // DEVASA DÖNEN GÜNEŞ IŞIĞI & KOCA 220x220 AVATAR KARTI
-              SizedBox(
-                height: 220,
-                width: 220,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    // Dönen Altın Işık Huzmeleri
-                    RotationTransition(
-                      turns: _rayController,
-                      child: Container(
-                        width: 215,
-                        height: 215,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: SweepGradient(
-                            colors: [
-                              Colors.amber.withValues(alpha: 0.0),
-                              Colors.amber.withValues(alpha: 0.45),
-                              Colors.orange.withValues(alpha: 0.0),
-                              Colors.amber.withValues(alpha: 0.45),
-                              Colors.orange.withValues(alpha: 0.0),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-
-                    // KOCA DEV AVATAR KUTUSU
-                    Container(
-                      width: 175,
-                      height: 175,
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: char.gradientColors,
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 4.5),
-                        boxShadow: [
-                          BoxShadow(
-                            color: char.gradientColors.first.withValues(alpha: 0.65),
-                            blurRadius: 25,
-                            offset: const Offset(0, 8),
-                          ),
-                        ],
-                      ),
-                      alignment: Alignment.center,
-                      child: AnimatedDancingCharacter(
-                        characterId: char.id,
-                        size: 115,
-                        isDancing: true,
-                        showPedestal: false,
-                        showShadow: true,
-                      ),
-                    ),
-
-                    // Rozet
-                    Positioned(
-                      bottom: 8,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFFD700),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: Colors.white, width: 2),
-                          boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 4)],
-                        ),
-                        child: const Text(
-                          '⚡ DEV MEGA V.I.P',
-                          style: TextStyle(fontWeight: FontWeight.w900, fontSize: 11, color: Colors.black87),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+              const Text(
+                'Kazandığın elmaslarla Karakter Mağazasından yeni kahramanlar satın alabilirsin!',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w600),
               ),
-
-              const SizedBox(height: 12),
-
-              // Karakter İsmi ve Yeteneği
-              Text(
-                char.name,
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w900,
-                  color: Color(0xFFFFD700),
-                  letterSpacing: 1.2,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                char.title,
-                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Colors.white),
-              ),
-              const SizedBox(height: 8),
-
-              // Özel Yetenek Rozeti
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: Colors.white24),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text('⚡', style: TextStyle(fontSize: 14)),
-                    const SizedBox(width: 6),
-                    Text(
-                      char.ability,
-                      style: const TextStyle(color: Colors.amberAccent, fontSize: 11.5, fontWeight: FontWeight.w800),
-                    ),
-                  ],
-                ),
-              ),
-
               const SizedBox(height: 20),
-
-              // 🔥 "HEMEN KUŞAN! 🚀" DEV BUTONU
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFFF9800),
+                    backgroundColor: const Color(0xFF0EA5E9),
                     foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                    elevation: 8,
-                    shadowColor: Colors.orangeAccent.withValues(alpha: 0.7),
+                    padding: const EdgeInsets.symmetric(vertical: 15),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                    elevation: 6,
                   ),
-                  icon: const Text('⭐', style: TextStyle(fontSize: 24)),
+                  icon: const Text('💎', style: TextStyle(fontSize: 20)),
                   label: const Text(
-                    'HARİKA! OYUNA DÖN 🚀',
+                    'HARİKA! DEVAM ET 🚀',
                     style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15, letterSpacing: 0.8),
                   ),
                   onPressed: () {

@@ -319,15 +319,39 @@ class _DailyQuestsDialogState extends State<DailyQuestsDialog> {
                           ] else ...[
                             // Henüz bitmemiş görevler için hızlı eylem
                             if (q.id == 'q3')
-                              OutlinedButton(
-                                onPressed: _openMirrorQuest,
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: const Color(0xFF1976D2),
-                                  side: const BorderSide(color: Color(0xFF64B5F6)),
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                                ),
-                                child: const Text('Aynayı Aç 🪞', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800)),
+                              Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: Colors.lightBlue.withOpacity(0.14),
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      '+${q.gemReward} 💎',
+                                      style: const TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w900,
+                                        color: Color(0xFF0277BD),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  OutlinedButton(
+                                    onPressed: _openMirrorQuest,
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: const Color(0xFF1976D2),
+                                      side: const BorderSide(color: Color(0xFF64B5F6)),
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                      minimumSize: Size.zero,
+                                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                    ),
+                                    child: const Text('Aynayı Aç 🪞', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800)),
+                                  ),
+                                ],
                               )
                             else
                               Container(
@@ -397,7 +421,7 @@ class _DailyQuestsDialogState extends State<DailyQuestsDialog> {
                                     ? 'Bugünkü hazine alındı! Yarın yeni ödüller gelecek ✨'
                                     : (allCompleted
                                         ? 'Tebrikler! 3 görevi de bitirdin, hazinen hazır!'
-                                        : '3 görevi de bitir, dev hazineyi aç! (+100 💎, +5 ⭐)'),
+                                        : '3 görevi de bitir, aç!\n(+100 💎 • +5 ⭐)'),
                                 style: TextStyle(
                                   fontSize: 10.5,
                                   color: isChestClaimed ? Colors.grey[700] : Colors.black87,

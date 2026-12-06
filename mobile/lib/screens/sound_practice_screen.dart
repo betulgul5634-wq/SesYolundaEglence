@@ -110,6 +110,7 @@ class _SoundPracticeScreenState extends State<SoundPracticeScreen>
 
   @override
   void dispose() {
+    _audioService.setPlaybackRate(1.0);
     _tabController.dispose();
     super.dispose();
   }
@@ -499,19 +500,7 @@ class _SoundPracticeScreenState extends State<SoundPracticeScreen>
       _rewardState.setStageStars(widget.stage.id, earnedStageStars);
       _rewardState.addReward(earnedStars: 3, earnedXp: 50, earnedGems: 25);
 
-      SubwayCharacter? newlyUnlockedChar;
-      if (isEntireSoundFinished) {
-        final soundChar = SubwaySurfersUnlockDialog.getCharacterForLevel(
-          1,
-          phoneme: widget.stage.soundLetter,
-        );
-        if (!_rewardState.isCharacterUnlocked(soundChar.id)) {
-          _rewardState.unlockCharacter(soundChar.id);
-          newlyUnlockedChar = soundChar;
-        }
-      }
-
-      final showQuickFunBreak = newlyUnlockedChar == null && _consecutiveCorrectStreak == 3;
+      final showQuickFunBreak = _consecutiveCorrectStreak == 3;
       showDialog(
         context: context,
         barrierDismissible: false,
@@ -520,23 +509,6 @@ class _SoundPracticeScreenState extends State<SoundPracticeScreen>
           comboStreak: _consecutiveCorrectStreak,
           onContinue: () {
             Navigator.pop(ctx);
-            if (newlyUnlockedChar != null && mounted) {
-              final unlocked = newlyUnlockedChar;
-              Future.delayed(const Duration(milliseconds: 300), () {
-                if (!mounted) return;
-                showDialog(
-                  context: context,
-                  builder: (uCtx) => SubwaySurfersUnlockDialog(
-                    character: unlocked,
-                    stageName: widget.stage.phoneme,
-                    onEquip: () {
-                      _rewardState.equipCharacter(unlocked.id, unlocked.name, unlocked.avatarEmoji);
-                    },
-                  ),
-                );
-              });
-              return;
-            }
             if (showQuickFunBreak && mounted) {
               Future.delayed(const Duration(milliseconds: 250), () {
                 if (!mounted) return;
@@ -1013,6 +985,7 @@ class _SoundPracticeScreenState extends State<SoundPracticeScreen>
           InkWell(
             onTap: () {
               setState(() => _isTurtlePacingMode = !_isTurtlePacingMode);
+              _audioService.setPlaybackRate(_isTurtlePacingMode ? 0.65 : 1.0);
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(_isTurtlePacingMode
@@ -2157,12 +2130,12 @@ class _SoundPracticeScreenState extends State<SoundPracticeScreen>
                     children: [
                       Text(
                         title,
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: primaryColor),
+                        style: TextStyle(fontSize: 21, fontWeight: FontWeight.w900, color: primaryColor),
                       ),
                       const SizedBox(height: 2),
                       const Text(
                         'Cümlelerin üzerine dokunarak tek tek dinle ve takip et! 🎈',
-                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.black54),
+                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Colors.black54),
                       ),
                     ],
                   ),
@@ -2289,7 +2262,7 @@ class _SoundPracticeScreenState extends State<SoundPracticeScreen>
           TextSpan(
             text: char,
             style: TextStyle(
-              fontSize: 15,
+              fontSize: 19,
               fontWeight: FontWeight.w900,
               color: primaryColor,
               decoration: TextDecoration.underline,
@@ -2303,7 +2276,7 @@ class _SoundPracticeScreenState extends State<SoundPracticeScreen>
           TextSpan(
             text: char,
             style: const TextStyle(
-              fontSize: 15,
+              fontSize: 19,
               height: 1.5,
               fontWeight: FontWeight.w600,
               color: Color(0xFF37474F),

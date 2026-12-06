@@ -194,6 +194,17 @@ class AudioSpeechService {
     }
   }
 
+  double _playbackRate = 1.0;
+
+  void setPlaybackRate(double rate) {
+    _playbackRate = rate.clamp(0.4, 1.5);
+    if (_currentAudio != null) {
+      try {
+        _currentAudio!.playbackRate = _playbackRate;
+      } catch (_) {}
+    }
+  }
+
   /// 1. DOĞAL TÜRKÇE KADIN SESİ (FastAPI Edge-TTS MP3 Çalma)
   /// Heceleri çocukların net algılaması için uzatarak ve canlı tempoda seslendirir!
   Future<void> speakTurkish(
@@ -201,6 +212,7 @@ class AudioSpeechService {
     String? phoneme,
     bool withInstruction = false,
     String? mode,
+    double? playbackRate,
     void Function()? onAudioStarted,
     void Function(double currentSec, double totalSec)? onTimeUpdate,
     void Function()? onAudioCompleted,
@@ -211,6 +223,7 @@ class AudioSpeechService {
         _currentAudio?.pause();
         _currentAudio = null;
 
+        final effectiveRate = (playbackRate ?? _playbackRate).clamp(0.4, 1.5);
         final effectiveMode = mode ?? (withInstruction ? 'explain' : (text.trim().length <= 3 && !text.contains(' ') ? 'syllable' : 'natural'));
         final cleanKey = '${text.trim().toLowerCase()}_${effectiveMode}_${phoneme ?? ''}_$withInstruction';
         html.AudioElement audio;
@@ -254,6 +267,8 @@ class AudioSpeechService {
           debugPrint('Backend TTS ses çalma hatası, yeniden deneniyor: $e');
           final retryUrl = '$backendUrl/api/tts?text=${Uri.encodeComponent(text)}&phoneme=${Uri.encodeComponent(phoneme ?? '')}&mode=$effectiveMode&v=64&t=${DateTime.now().millisecondsSinceEpoch}';
           final retryAudio = html.AudioElement(retryUrl);
+          retryAudio.defaultPlaybackRate = effectiveRate;
+          retryAudio.playbackRate = effectiveRate;
           _currentAudio = retryAudio;
           retryAudio.onPlay.listen((_) => onAudioStarted?.call());
           retryAudio.onEnded.listen((_) {
@@ -268,6 +283,8 @@ class AudioSpeechService {
           retryAudio.play();
         });
 
+        audio.defaultPlaybackRate = effectiveRate;
+        audio.playbackRate = effectiveRate;
         audio.play();
 
         final safetySeconds = (mode == 'explain' || withInstruction) ? 35 : 10;

@@ -2664,6 +2664,75 @@ class RecordSessionPayload(BaseModel):
     error_distribution: Optional[dict] = {}
     therapist_note: Optional[str] = "Klinik seans tamamlandı."
 
+def _load_smtp_config() -> dict:
+    cfg = {
+        "host": os.environ.get("SMTP_HOST", "smtp.gmail.com"),
+        "port": int(os.environ.get("SMTP_PORT", "587")),
+        "user": os.environ.get("SMTP_USER", ""),
+        "password": os.environ.get("SMTP_PASS", ""),
+        "admin": os.environ.get("ADMIN_NOTIFY_EMAIL", ""),
+    }
+    env_path = os.path.join(os.path.dirname(__file__), ".env")
+    if os.path.exists(env_path):
+        try:
+            with open(env_path, "r", encoding="utf-8") as f:
+                for line in f:
+                    line = line.strip()
+                    if not line or line.startswith("#") or "=" not in line:
+                        continue
+                    k, v = line.split("=", 1)
+                    k, v = k.strip(), v.strip().strip('"').strip("'")
+                    if k == "SMTP_HOST" and v: cfg["host"] = v
+                    elif k == "SMTP_PORT" and v: cfg["port"] = int(v)
+                    elif k == "SMTP_USER" and v: cfg["user"] = v
+                    elif k == "SMTP_PASS" and v: cfg["password"] = v
+                    elif k == "ADMIN_NOTIFY_EMAIL" and v: cfg["admin"] = v
+        except Exception as e:
+            print(f"[MAIL] .env okuma hatası: {e}")
+    return cfg
+
+
+def _send_email_async(to_email: str, subject: str, body: str) -> None:
+    if not to_email:
+        return
+    cfg = _load_smtp_config()
+    if not cfg["user"] or not cfg["password"]:
+        print(f"[MAIL] SMTP_USER/SMTP_PASS tanımlı değil, atlandı -> {to_email}: {subject}")
+        return
+
+    def _worker():
+        import smtplib
+        from email.message import EmailMessage
+        try:
+            msg = EmailMessage()
+            msg["Subject"] = subject
+            msg["From"] = f"Ses Yolunda Eğlence <{cfg['user']}>"
+            msg["To"] = to_email
+            msg.set_content(body)
+            with smtplib.SMTP(cfg["host"], cfg["port"], timeout=15) as server:
+                server.starttls()
+                server.login(cfg["user"], cfg["password"])
+                server.send_message(msg)
+            print(f"[MAIL] Gönderildi -> {to_email}: {subject}")
+        except Exception as exc:
+            print(f"[MAIL] Gönderim hatası ({to_email}): {exc}")
+
+    threading.Thread(target=_worker, daemon=True).start()
+
+
+def _is_valid_real_email(email: str) -> bool:
+    import socket
+    if not re.match(r"^[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$", email):
+        return False
+    local, domain = email.rsplit("@", 1)
+    if len(local) < 2 or domain in ("test.com", "example.com", "fake.com", "deneme.com", "sallama.com", "asd.com"):
+        return False
+    try:
+        socket.getaddrinfo(domain, None)
+        return True
+    except socket.gaierror:
+        return False
+
 @app.post("/api/auth/student/register")
 def api_register_student(payload: StudentRegisterPayload):
     conn = get_connection()
@@ -2675,6 +2744,9 @@ def api_register_student(payload: StudentRegisterPayload):
     if not clean_email or not clean_name:
         conn.close()
         raise HTTPException(status_code=400, detail="Kullanıcı adı ve e-posta adresi zorunludur!")
+    if not _is_valid_real_email(clean_email):
+        conn.close()
+        raise HTTPException(status_code=400, detail="Lütfen gerçek ve geçerli bir e-posta adresi giriniz!")
     
     hashed = hash_password(payload.password)
     
@@ -2687,11 +2759,18 @@ def api_register_student(payload: StudentRegisterPayload):
 
     # Terapist id tespiti
     therapist_id = 1
+    therapist_email = ""
     if clean_code:
-        cur.execute("SELECT id FROM therapists WHERE UPPER(therapist_code) = ?", (clean_code,))
+        cur.execute("SELECT id, email FROM therapists WHERE UPPER(therapist_code) = ?", (clean_code,))
         t_row = cur.fetchone()
         if t_row:
             therapist_id = t_row["id"]
+            therapist_email = (t_row["email"] or "").strip()
+    if not therapist_email:
+        cur.execute("SELECT email FROM therapists WHERE id = ?", (therapist_id,))
+        t_row2 = cur.fetchone()
+        if t_row2:
+            therapist_email = (t_row2["email"] or "").strip()
 
     cur.execute("""
     INSERT INTO students (therapist_id, full_name, age, avatar, parent_email, password_hash, therapist_code, total_stars, xp, gems, hearts, streak_days, overall_accuracy)
@@ -2699,6 +2778,20 @@ def api_register_student(payload: StudentRegisterPayload):
     """, (therapist_id, clean_name, payload.age or 6, payload.avatar or "👦", clean_email, hashed, clean_code))
     conn.commit()
     s_id = cur.lastrowid
+
+    _send_email_async(
+        clean_email,
+        "Ses Yolunda Eğlence - Kaydınız Tamamlandı! 🎉",
+        f"Merhaba {clean_name},\n\nSes Yolunda Eğlence platformuna kaydınız başarıyla oluşturuldu.\n"
+        f"{f'Bağlı Terapist Kodu: {clean_code}' if clean_code else ''}\n\nKeyifli çalışmalar dileriz!",
+    )
+    notify_to = therapist_email or _load_smtp_config().get("admin", "")
+    if notify_to and notify_to.lower() != clean_email:
+        _send_email_async(
+            notify_to,
+            f"Yeni Danışan Kaydı: {clean_name}",
+            f"Platforma yeni bir danışan kayıt oldu:\n\nAd Soyad: {clean_name}\nE-posta: {clean_email}\nTerapist Kodu: {clean_code or '-'}",
+        )
         
     cur.execute("SELECT * FROM students WHERE id = ?", (s_id,))
     s_row = cur.fetchone()
@@ -2755,7 +2848,7 @@ def get_student_profile_by_email(email: str = Query(...), role: str = Query(""),
                 "found": True,
                 "id": t_row["id"],
                 "full_name": t_row["full_name"] or "",
-                "avatar": "🩺",
+                "avatar": "🗣️",
                 "therapist_code": t_row["therapist_code"] or "",
                 "target_phonemes": "",
                 "total_stars": ps.get("total_stars", 0),
@@ -2842,9 +2935,12 @@ def _generate_unique_therapist_code(full_name: str, cur=None) -> str:
 @app.post("/api/auth/register")
 @app.post("/api/auth/therapist/register")
 def api_register_therapist(payload: RegisterTherapistPayload):
+    clean_t_email = payload.email.strip().lower()
+    if not _is_valid_real_email(clean_t_email):
+        raise HTTPException(status_code=400, detail="Lütfen gerçek ve geçerli bir e-posta adresi giriniz!")
     conn = get_connection()
     cur = conn.cursor()
-    cur.execute("SELECT id FROM therapists WHERE email = ?", (payload.email.strip().lower(),))
+    cur.execute("SELECT id FROM therapists WHERE email = ?", (clean_t_email,))
     if cur.fetchone():
         conn.close()
         raise HTTPException(status_code=400, detail="Bu e-posta adresiyle zaten bir terapist kayıtlı!")
@@ -2871,6 +2967,20 @@ def api_register_therapist(payload: RegisterTherapistPayload):
     ))
     conn.commit()
     new_id = cur.lastrowid
+
+    _send_email_async(
+        clean_t_email,
+        "Ses Yolunda Eğlence - Terapist Hesabınız Oluşturuldu! 🗣️",
+        f"Merhaba {payload.full_name.strip()},\n\nTerapist hesabınız başarıyla oluşturuldu.\n"
+        f"Danışanlarınızla paylaşacağınız Terapist Kodunuz: {t_code}\n\nİyi çalışmalar dileriz!",
+    )
+    admin_email = _load_smtp_config().get("admin", "")
+    if admin_email and admin_email.lower() != clean_t_email:
+        _send_email_async(
+            admin_email,
+            f"Yeni Terapist Kaydı: {payload.full_name.strip()}",
+            f"Yeni terapist kaydı:\nAd Soyad: {payload.full_name.strip()}\nE-posta: {clean_t_email}\nKod: {t_code}",
+        )
     
     token = create_access_token({
         "therapist_id": new_id,
@@ -3277,7 +3387,7 @@ def get_leaderboard():
         conn = get_connection()
         cur = conn.cursor()
         cur.execute("""
-        SELECT s.id, s.full_name, s.avatar, s.total_stars, s.overall_accuracy, s.xp,
+        SELECT s.id, s.full_name, s.avatar, s.total_stars, s.overall_accuracy, s.xp, s.therapist_code,
                COUNT(ts.id) as sessions_count
         FROM students s
         LEFT JOIN therapy_sessions ts ON s.id = ts.student_id AND ts.phoneme != 'Klinik Not & Ödev' AND ts.words_attempted > 0
@@ -3306,6 +3416,7 @@ def get_leaderboard():
                 "xp": final_xp,
                 "stars": stars,
                 "badge": badge_text,
+                "therapist_code": (r.get("therapist_code") or "").strip().upper(),
             })
         results.sort(key=lambda x: x["xp"], reverse=True)
         return {"status": "success", "leaderboard": results}
@@ -3442,6 +3553,13 @@ def add_student(payload: AddStudentPayload, therapist_id: int = Depends(require_
     """, (therapist_id, payload.full_name, payload.age, payload.avatar, payload.diagnosis, payload.target_phonemes, payload.parent_email or ""))
     conn.commit()
     new_id = cur.lastrowid
+    parent_mail = (payload.parent_email or "").strip().lower()
+    if parent_mail and _is_valid_real_email(parent_mail):
+        _send_email_async(
+            parent_mail,
+            "Ses Yolunda Eğlence - Danışan Kaydınız Oluşturuldu! 🎉",
+            f"Merhaba {payload.full_name.strip()},\n\nTerapistiniz tarafından Ses Yolunda Eğlence hesabınız oluşturuldu.\nİyi çalışmalar dileriz!",
+        )
     conn.close()
     return {"status": "success", "student_id": new_id, "message": "Öğrenci başarıyla eklendi."}
 

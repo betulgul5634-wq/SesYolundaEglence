@@ -218,7 +218,7 @@ class _BalloonPopGameDialogState extends State<BalloonPopGameDialog> {
                       ),
                       Text(
                         'Hedef sesi taşıyan balonları patlat! ($_score / $_targetGoal)',
-                        style: const TextStyle(fontSize: 13.5, color: Colors.black87, fontWeight: FontWeight.w700),
+                        style: const TextStyle(fontSize: 16, color: Colors.black87, fontWeight: FontWeight.w700),
                       ),
                     ],
                   ),
@@ -283,7 +283,7 @@ class _BalloonPopGameDialogState extends State<BalloonPopGameDialog> {
                                   child: Column(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      Text(b.emoji, style: const TextStyle(fontSize: 30)),
+                                      Text(b.emoji, style: const TextStyle(fontSize: 34)),
                                       const SizedBox(height: 3),
                                       Padding(
                                         padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -293,7 +293,7 @@ class _BalloonPopGameDialogState extends State<BalloonPopGameDialog> {
                                             b.word,
                                             maxLines: 1,
                                             style: const TextStyle(
-                                              fontSize: 16,
+                                              fontSize: 20,
                                               fontWeight: FontWeight.w900,
                                               color: Colors.white,
                                               shadows: [Shadow(color: Colors.black54, blurRadius: 3)],

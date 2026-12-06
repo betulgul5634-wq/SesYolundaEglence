@@ -1034,17 +1034,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   child: _buildTopStat('💎', '${_rewardState.gems}', const Color(0xFF1CB0F6)),
                 ),
                 const SizedBox(width: 6),
-                InkWell(
-                  onTap: () {
-                    _sfx.playPopSound();
-                    showDialog(
-                      context: context,
-                      builder: (_) => const HeartsRefillDialog(),
-                    );
-                  },
-                  borderRadius: BorderRadius.circular(16),
-                  child: _buildTopStat('❤️', '${_rewardState.hearts}', const Color(0xFFFF4B4B)),
-                ),
+                _buildTopStat('⭐', '${_rewardState.totalStars}', const Color(0xFFFFB300)),
                 const SizedBox(width: 6),
                 // 🏆 Süper Lig Butonu
                 InkWell(
@@ -1528,10 +1518,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   Widget _buildDailyChestAndRecordCard() {
-    final canClaim = _rewardState.canClaimDailyLoginChest;
     final wordsDone = _rewardState.effectivePracticedWords;
     final target = _rewardState.weeklyGoalTarget;
     final best = _rewardState.bestWeeklyWords;
+    final canClaim = _rewardState.canClaimWeeklyGoalChest;
     final progress = (wordsDone / target).clamp(0.0, 1.0);
 
     return Container(
@@ -1574,22 +1564,19 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 ),
                 onPressed: canClaim
                     ? () {
-                        final res = _rewardState.claimDailyLoginChest();
+                        final res = _rewardState.claimWeeklyGoalChest();
                         if (res['claimed'] == true) {
                           _sfx.playSuccessSound();
                           setState(() {});
-                          final step = res['step'];
+                          final claimedTarget = res['target'];
                           final gems = res['gems'];
-                          final heart = res['heart'] == true;
                           showDialog(
                             context: context,
                             builder: (dCtx) => AlertDialog(
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-                              title: Text('🎁 $step. Gün Hazine Sandığı!', style: const TextStyle(fontWeight: FontWeight.w900)),
+                              title: Text('🎁 $claimedTarget Kelime Hedef Sandığı!', style: const TextStyle(fontWeight: FontWeight.w900)),
                               content: Text(
-                                heart
-                                    ? '🎉 Harika! 7. gün büyük ödülü: +$gems 💎 Elmas ve +1 ❤️ Can kazandın!'
-                                    : '🎉 Bugünkü giriş ödülün: +$gems 💎 Elmas kazandın! Yarın daha büyüğü gelecek!',
+                                '🎉 Tebrikler! $claimedTarget kelime hedefine ulaştın ve +$gems 💎 Elmas kazandın!',
                                 style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
                               ),
                               actions: [
@@ -1604,9 +1591,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         }
                       }
                     : null,
-                icon: const Text('🎁', style: TextStyle(fontSize: 15)),
+                icon: Text(canClaim ? '🎁' : '🔒', style: const TextStyle(fontSize: 15)),
                 label: Text(
-                  canClaim ? 'Günlük Sandık' : 'Açıldı ✓',
+                  canClaim ? 'Sandığı Aç!' : 'Kilitli ($wordsDone/$target)',
                   style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w900),
                 ),
               ),

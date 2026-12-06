@@ -11,6 +11,30 @@ class SubwayRosterCharacter {
   final String ability;
   final int requiredStage;
   final int requiredStars;
+  static const Map<String, int> _gemCostTable = {
+    'char_skater_can': 0,
+    'char_robo_b': 350,
+    'char_ninja': 750,
+    'char_prenses': 1200,
+    'char_superhero': 1800,
+    'char_dino': 2500,
+    'char_korsan': 3300,
+    'char_astronot': 4200,
+    'char_sihirbaz': 5200,
+    'char_dedektif': 6400,
+    'char_sef': 7800,
+    'char_denizkizi': 9400,
+    'char_itfaiye': 11200,
+    'char_cicek': 13200,
+    'char_canavar': 15400,
+    'char_muhendis': 17800,
+    'char_ninni': 20400,
+    'char_aslan': 23200,
+    'char_pilot': 26200,
+    'char_yildiz': 29400,
+    'char_ejder': 33000,
+  };
+  int get requiredGems => _gemCostTable[id] ?? (requiredStars * 2);
   final int speed;
   final int rhythm;
   final int articulation;
@@ -55,7 +79,7 @@ const List<SubwayRosterCharacter> kSubwayRoster = [
     avatarEmoji: '🤖',
     ability: 'Lazer Ses Dalgası & Çelik Dudaklar 💥',
     requiredStage: 2,
-    requiredStars: 10,
+    requiredStars: 150,
     speed: 85,
     rhythm: 98,
     articulation: 95,
@@ -69,7 +93,7 @@ const List<SubwayRosterCharacter> kSubwayRoster = [
     avatarEmoji: '🥷',
     ability: 'Sessiz Hızlı Atlayış & Keskin Dil 🎯',
     requiredStage: 3,
-    requiredStars: 20,
+    requiredStars: 350,
     speed: 98,
     rhythm: 92,
     articulation: 94,
@@ -83,7 +107,7 @@ const List<SubwayRosterCharacter> kSubwayRoster = [
     avatarEmoji: '👸',
     ability: 'Sihirli Yıldız Yağmuru & Berrak Ton 🌟',
     requiredStage: 4,
-    requiredStars: 30,
+    requiredStars: 600,
     speed: 88,
     rhythm: 96,
     articulation: 99,
@@ -97,7 +121,7 @@ const List<SubwayRosterCharacter> kSubwayRoster = [
     avatarEmoji: '🦸',
     ability: 'Altın Pelerin & Süper Ses Gücü 🏆',
     requiredStage: 5,
-    requiredStars: 40,
+    requiredStars: 900,
     speed: 100,
     rhythm: 95,
     articulation: 100,
@@ -111,7 +135,7 @@ const List<SubwayRosterCharacter> kSubwayRoster = [
     avatarEmoji: '🦖',
     ability: 'Dinozor Kükremesi & Güçlü Diyafram 🐾',
     requiredStage: 6,
-    requiredStars: 50,
+    requiredStars: 1300,
     speed: 82,
     rhythm: 90,
     articulation: 92,
@@ -125,7 +149,7 @@ const List<SubwayRosterCharacter> kSubwayRoster = [
     avatarEmoji: '🏴‍☠️',
     ability: 'Korsan Narası & Güçlü Yankı Ritmi ⚓',
     requiredStage: 7,
-    requiredStars: 60,
+    requiredStars: 1800,
     speed: 86,
     rhythm: 92,
     articulation: 91,
@@ -139,7 +163,7 @@ const List<SubwayRosterCharacter> kSubwayRoster = [
     avatarEmoji: '👨‍🚀',
     ability: 'Yerçekimsiz Ses Süzülüşü & Radyo Netliği 🪐',
     requiredStage: 8,
-    requiredStars: 75,
+    requiredStars: 2400,
     speed: 94,
     rhythm: 95,
     articulation: 98,
@@ -153,7 +177,7 @@ const List<SubwayRosterCharacter> kSubwayRoster = [
     avatarEmoji: '🧙‍♀️',
     ability: 'Kristal Ses Asası & Sihirli Yankı ✨',
     requiredStage: 9,
-    requiredStars: 85,
+    requiredStars: 3100,
     speed: 88,
     rhythm: 94,
     articulation: 93,
@@ -167,7 +191,7 @@ const List<SubwayRosterCharacter> kSubwayRoster = [
     avatarEmoji: '🕵️',
     ability: 'Büyüteçle Harf Avı & Süper Kulak 🔍',
     requiredStage: 10,
-    requiredStars: 95,
+    requiredStars: 3900,
     speed: 85,
     rhythm: 90,
     articulation: 96,
@@ -181,7 +205,7 @@ const List<SubwayRosterCharacter> kSubwayRoster = [
     avatarEmoji: '👨‍🍳',
     ability: 'Sıcak Çorba Üfleme & Net Artikülasyon 🍲',
     requiredStage: 11,
-    requiredStars: 105,
+    requiredStars: 4800,
     speed: 84,
     rhythm: 91,
     articulation: 95,
@@ -195,7 +219,7 @@ const List<SubwayRosterCharacter> kSubwayRoster = [
     avatarEmoji: '🧜‍♀️',
     ability: 'Mercan Melodisi & Akıcı Nefes 🌊',
     requiredStage: 12,
-    requiredStars: 115,
+    requiredStars: 5800,
     speed: 90,
     rhythm: 97,
     articulation: 94,
@@ -209,7 +233,7 @@ const List<SubwayRosterCharacter> kSubwayRoster = [
     avatarEmoji: '👨‍🚒',
     ability: 'Güçlü Nefes Püskürtme & Cesur Ses 🚒',
     requiredStage: 13,
-    requiredStars: 125,
+    requiredStars: 7000,
     speed: 93,
     rhythm: 89,
     articulation: 92,
@@ -223,7 +247,7 @@ const List<SubwayRosterCharacter> kSubwayRoster = [
     avatarEmoji: '🧚‍♀️',
     ability: 'Papatya Tozu & Tatlı Hece Ritmi 🌺',
     requiredStage: 14,
-    requiredStars: 135,
+    requiredStars: 8300,
     speed: 91,
     rhythm: 96,
     articulation: 95,
@@ -237,7 +261,7 @@ const List<SubwayRosterCharacter> kSubwayRoster = [
     avatarEmoji: '👾',
     ability: 'Dev Kelime Yutma & Süper Enerji ⚡',
     requiredStage: 15,
-    requiredStars: 145,
+    requiredStars: 9700,
     speed: 87,
     rhythm: 93,
     articulation: 91,
@@ -251,7 +275,7 @@ const List<SubwayRosterCharacter> kSubwayRoster = [
     avatarEmoji: '👷',
     ability: 'Dişli Çark Senkronu & Tam Vuruş ⚙️',
     requiredStage: 16,
-    requiredStars: 155,
+    requiredStars: 11200,
     speed: 89,
     rhythm: 95,
     articulation: 94,
@@ -265,7 +289,7 @@ const List<SubwayRosterCharacter> kSubwayRoster = [
     avatarEmoji: '🦉',
     ability: 'Dikkatli Dinleme & Keskin Kulak 🌙',
     requiredStage: 17,
-    requiredStars: 165,
+    requiredStars: 12800,
     speed: 86,
     rhythm: 92,
     articulation: 97,
@@ -279,7 +303,7 @@ const List<SubwayRosterCharacter> kSubwayRoster = [
     avatarEmoji: '🦁',
     ability: 'Altın Yele & Güçlü Ses Çıkışı 👑',
     requiredStage: 18,
-    requiredStars: 175,
+    requiredStars: 14500,
     speed: 95,
     rhythm: 94,
     articulation: 96,
@@ -293,7 +317,7 @@ const List<SubwayRosterCharacter> kSubwayRoster = [
     avatarEmoji: '👨‍✈️',
     ability: 'Turbo Motor Titreşimi & Hızlı Uçuş 🛩️',
     requiredStage: 19,
-    requiredStars: 185,
+    requiredStars: 16500,
     speed: 97,
     rhythm: 95,
     articulation: 96,
@@ -307,7 +331,7 @@ const List<SubwayRosterCharacter> kSubwayRoster = [
     avatarEmoji: '🧑‍🎤',
     ability: 'Sahne Mikrofonu & Kristal Ses Tonu 🎤',
     requiredStage: 20,
-    requiredStars: 195,
+    requiredStars: 18500,
     speed: 98,
     rhythm: 99,
     articulation: 99,
@@ -321,7 +345,7 @@ const List<SubwayRosterCharacter> kSubwayRoster = [
     avatarEmoji: '🐉',
     ability: 'Kristal Alev & Güçlü Ses Çıkışı 🔥',
     requiredStage: 21,
-    requiredStars: 205,
+    requiredStars: 21000,
     speed: 99,
     rhythm: 98,
     articulation: 100,
@@ -378,9 +402,38 @@ class _SubwayCharacterHubDialogState extends State<SubwayCharacterHubDialog> {
     );
   }
 
-  void _unlockWithStars(SubwayRosterCharacter c) {
+  void _unlockWithGems(SubwayRosterCharacter c) {
+    if (widget.rewardState.gems >= c.requiredGems) {
+      final ok = widget.rewardState.buyAndEquipCharacter(
+        charId: c.id,
+        name: c.name,
+        emoji: c.avatarEmoji,
+        gemCost: c.requiredGems,
+      );
+      if (ok) {
+        _sfx.playVictoryFanfare();
+        setState(() {});
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('💎 ${c.name} ${c.requiredGems} Elmasla SATIN ALINDI VE KUŞANILDI!'),
+            backgroundColor: const Color(0xFF0284C7),
+            behavior: SnackBarBehavior.floating,
+            duration: const Duration(milliseconds: 2200),
+          ),
+        );
+        return;
+      }
+    }
     _sfx.playPopSound();
-    _showHowToEarnDialog(c);
+    final remaining = (c.requiredGems - widget.rewardState.gems).clamp(0, c.requiredGems);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('💎 $remaining Elmas daha gerekli! Kelime pratikleri ve mini oyunlarla elmas kazanabilirsin.'),
+        backgroundColor: const Color(0xFF334155),
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(milliseconds: 2400),
+      ),
+    );
   }
 
   void _showHowToEarnDialog(SubwayRosterCharacter c) {
@@ -549,23 +602,23 @@ class _SubwayCharacterHubDialogState extends State<SubwayCharacterHubDialog> {
                     ),
                   ),
                   const Spacer(),
-                  // Toplam Yıldız Rozeti
+                  // Toplam Elmas Bakiyesi Rozeti
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
                       color: Colors.black45,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: Colors.amberAccent, width: 1.5),
+                      border: Border.all(color: Colors.cyanAccent, width: 1.5),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.star_rounded, color: Colors.amber, size: 18),
+                        const Text('💎', style: TextStyle(fontSize: 15)),
                         const SizedBox(width: 4),
                         Text(
-                          '${widget.rewardState.totalStars}',
+                          '${widget.rewardState.gems}',
                           style: const TextStyle(
-                            color: Colors.amber,
+                            color: Colors.cyanAccent,
                             fontSize: 14,
                             fontWeight: FontWeight.bold,
                           ),
@@ -655,7 +708,7 @@ class _SubwayCharacterHubDialogState extends State<SubwayCharacterHubDialog> {
                             },
                           ),
 
-                          // Eğer Kilitliyse Kilit Rozeti (Yıldız & Aşama Bilgisi)
+                          // Eğer Kilitliyse Elmas Fiyat Rozeti
                           if (!unlocked)
                             Positioned(
                               top: 16,
@@ -665,7 +718,7 @@ class _SubwayCharacterHubDialogState extends State<SubwayCharacterHubDialog> {
                                 decoration: BoxDecoration(
                                   color: Colors.black.withAlpha(220),
                                   borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(color: Colors.amberAccent, width: 2),
+                                  border: Border.all(color: Colors.cyanAccent, width: 2),
                                   boxShadow: const [
                                     BoxShadow(color: Colors.black45, blurRadius: 6, offset: Offset(0, 2)),
                                   ],
@@ -673,10 +726,10 @@ class _SubwayCharacterHubDialogState extends State<SubwayCharacterHubDialog> {
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const Icon(Icons.stars_rounded, color: Colors.amberAccent, size: 16),
+                                    const Text('💎', style: TextStyle(fontSize: 14)),
                                     const SizedBox(width: 4),
                                     Text(
-                                      '${c.requiredStars} ⭐ veya Aşama ${c.requiredStage}',
+                                      '${c.requiredGems}',
                                       style: const TextStyle(
                                         color: Colors.white,
                                         fontSize: 12,
@@ -722,7 +775,7 @@ class _SubwayCharacterHubDialogState extends State<SubwayCharacterHubDialog> {
                       ),
                     ),
 
-                    // EĞER KİLİTLİYSE: BU KAHRAMAN NASIL KAZANILIR? (Rehber Kutusu)
+                    // EĞER KİLİTLİYSE: ELMAS İLERLEMESİ
                     if (!unlocked) ...[
                       const SizedBox(height: 10),
                       Padding(
@@ -734,7 +787,7 @@ class _SubwayCharacterHubDialogState extends State<SubwayCharacterHubDialog> {
                               colors: [Color(0xFF1E293B), Color(0xFF0F172A)],
                             ),
                             borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: Colors.amberAccent.withAlpha(160), width: 1.5),
+                            border: Border.all(color: Colors.cyanAccent.withAlpha(160), width: 1.5),
                             boxShadow: const [
                               BoxShadow(color: Colors.black38, blurRadius: 8, offset: Offset(0, 2)),
                             ],
@@ -744,12 +797,12 @@ class _SubwayCharacterHubDialogState extends State<SubwayCharacterHubDialog> {
                             children: [
                               Row(
                                 children: [
-                                  const Icon(Icons.emoji_events_rounded, color: Colors.amberAccent, size: 18),
+                                  const Text('💎', style: TextStyle(fontSize: 16)),
                                   const SizedBox(width: 6),
                                   const Text(
-                                    'BU KAHRAMAN NASIL KAZANILIR?',
+                                    'ELMASLA SATIN AL',
                                     style: TextStyle(
-                                      color: Colors.amberAccent,
+                                      color: Colors.cyanAccent,
                                       fontSize: 12,
                                       fontWeight: FontWeight.w900,
                                       letterSpacing: 0.5,
@@ -763,9 +816,9 @@ class _SubwayCharacterHubDialogState extends State<SubwayCharacterHubDialog> {
                                       borderRadius: BorderRadius.circular(8),
                                     ),
                                     child: Text(
-                                      '${widget.rewardState.totalStars} / ${c.requiredStars} ⭐',
+                                      '${widget.rewardState.gems} / ${c.requiredGems} 💎',
                                       style: const TextStyle(
-                                        color: Colors.amberAccent,
+                                        color: Colors.cyanAccent,
                                         fontWeight: FontWeight.w900,
                                         fontSize: 11,
                                       ),
@@ -777,36 +830,22 @@ class _SubwayCharacterHubDialogState extends State<SubwayCharacterHubDialog> {
                               ClipRRect(
                                 borderRadius: BorderRadius.circular(6),
                                 child: LinearProgressIndicator(
-                                  value: (widget.rewardState.totalStars / (c.requiredStars == 0 ? 1 : c.requiredStars)).clamp(0.0, 1.0),
+                                  value: (widget.rewardState.gems / (c.requiredGems == 0 ? 1 : c.requiredGems)).clamp(0.0, 1.0),
                                   minHeight: 8,
                                   backgroundColor: Colors.white12,
-                                  valueColor: const AlwaysStoppedAnimation<Color>(Colors.amberAccent),
+                                  valueColor: const AlwaysStoppedAnimation<Color>(Colors.cyanAccent),
                                 ),
                               ),
                               const SizedBox(height: 8),
-                              Row(
+                              const Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Text('⭐', style: TextStyle(fontSize: 13)),
-                                  const SizedBox(width: 6),
+                                  Text('🎮', style: TextStyle(fontSize: 13)),
+                                  SizedBox(width: 6),
                                   Expanded(
                                     child: Text(
-                                      '1. Yol: ${c.requiredStars} Yıldız topla. (Kelimeleri söyledikçe yıldız kazanırsın)',
-                                      style: const TextStyle(color: Colors.white70, fontSize: 11, height: 1.2),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 4),
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Text('🗺️', style: TextStyle(fontSize: 13)),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: Text(
-                                      '2. Yol: Haritada ${c.requiredStage}. Ses Seviyesini bitir, ücretsiz hediye açılsın!',
-                                      style: const TextStyle(color: Colors.white70, fontSize: 11, height: 1.2),
+                                      'Kelime pratikleri, mini oyunlar ve sandıklardan Elmas (💎) kazanıp bu kahramanı alabilirsin!',
+                                      style: TextStyle(color: Colors.white70, fontSize: 11, height: 1.2),
                                     ),
                                   ),
                                 ],
@@ -843,99 +882,128 @@ class _SubwayCharacterHubDialogState extends State<SubwayCharacterHubDialog> {
                       ),
                     ),
 
-                    const SizedBox(height: 14),
-
-                    // EYLEM BUTONU (KUŞAN / KİLİTLİ / KUŞANILDI)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 24),
-                      child: isEquipped
-                          ? Container(
-                              width: double.infinity,
-                              height: 52,
-                              decoration: BoxDecoration(
-                                color: const Color(0xFF2E7D32),
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(color: const Color(0xFF66BB6A), width: 2),
-                              ),
-                              child: const Center(
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(Icons.check_circle_rounded, color: Colors.white, size: 22),
-                                    SizedBox(width: 8),
-                                    Text(
-                                      'BU KARAKTER KUŞANILDI ✓',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w900,
-                                        letterSpacing: 0.8,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            )
-                          : unlocked
-                              ? ElevatedButton(
-                                  onPressed: () => _equipCharacter(c),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: c.themeColors.first,
-                                    foregroundColor: Colors.white,
-                                    minimumSize: const Size(double.infinity, 52),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(20),
-                                    ),
-                                    elevation: 8,
-                                    shadowColor: c.themeColors.first.withAlpha(180),
-                                  ),
-                                  child: const Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Text('🌟', style: TextStyle(fontSize: 20)),
-                                      SizedBox(width: 8),
-                                      Text(
-                                        'KARAKTERİ KUŞAN!',
-                                        style: TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.w900,
-                                          letterSpacing: 1.0,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                )
-                              : ElevatedButton(
-                                  onPressed: () => _unlockWithStars(c),
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: const Color(0xFF334155),
-                                    foregroundColor: Colors.white,
-                                    minimumSize: const Size(double.infinity, 52),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(20),
-                                    ),
-                                    elevation: 2,
-                                  ),
-                                  child: const Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Icon(Icons.lock_rounded, size: 20, color: Colors.amberAccent),
-                                      SizedBox(width: 8),
-                                      Flexible(
-                                        child: Text(
-                                          '🔒 İlgili Ses Aşamasını Bitir (Nasıl Kazanılır?)',
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w900),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                    ),
+                    const SizedBox(height: 12),
                   ],
                 ),
               ),
+            ),
+
+            // SABİT EYLEM BUTONU (Her zaman görünür: KARAKTERİ AL / KUŞAN / KUŞANILDI)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 10),
+              child: isEquipped
+                  ? Container(
+                      width: double.infinity,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF2E7D32),
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: const Color(0xFF66BB6A), width: 2),
+                      ),
+                      child: const Center(
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
+                            SizedBox(width: 8),
+                            Text(
+                              'BU KARAKTER KUŞANILDI ✓',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 0.8,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : unlocked
+                      ? ElevatedButton(
+                          onPressed: () => _equipCharacter(c),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: c.themeColors.first,
+                            foregroundColor: Colors.white,
+                            minimumSize: const Size(double.infinity, 48),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                            elevation: 8,
+                            shadowColor: c.themeColors.first.withAlpha(180),
+                          ),
+                          child: const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text('🌟', style: TextStyle(fontSize: 18)),
+                              SizedBox(width: 8),
+                              Text(
+                                'KARAKTERİ KUŞAN!',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w900,
+                                  letterSpacing: 1.0,
+                                ),
+                              ),
+                            ],
+                          ),
+                        )
+                      : widget.rewardState.gems >= c.requiredGems
+                          ? ElevatedButton(
+                              onPressed: () => _unlockWithGems(c),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF0EA5E9),
+                                foregroundColor: Colors.white,
+                                minimumSize: const Size(double.infinity, 48),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(18),
+                                ),
+                                elevation: 8,
+                                shadowColor: const Color(0xFF0EA5E9).withAlpha(180),
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Text('💎', style: TextStyle(fontSize: 18)),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    'SATIN AL VE KUŞAN! (${c.requiredGems} 💎)',
+                                    style: const TextStyle(
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: 0.8,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            )
+                          : ElevatedButton(
+                              onPressed: () => _unlockWithGems(c),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF334155),
+                                foregroundColor: Colors.white,
+                                minimumSize: const Size(double.infinity, 48),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(18),
+                                ),
+                                elevation: 2,
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  const Icon(Icons.lock_rounded, size: 18, color: Colors.cyanAccent),
+                                  const SizedBox(width: 8),
+                                  Flexible(
+                                    child: Text(
+                                      '🔒 ${(c.requiredGems - widget.rewardState.gems).clamp(0, c.requiredGems)} 💎 Daha Gerekli',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
             ),
 
             // 3. ALT BÖLÜM: YATAY KARAKTER SEÇİM ŞERİDİ (Carousel Ribbon)
