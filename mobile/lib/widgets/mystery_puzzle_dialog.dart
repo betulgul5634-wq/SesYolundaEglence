@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/audio_speech_service.dart';
 import '../services/sound_effects_service.dart';
 import '../models/reward_state.dart';
+import 'live_soundwave_visualizer.dart';
 
 class _PuzzleTile {
   final int id;
@@ -250,7 +251,6 @@ class _PhonemeMysteryPuzzleDialogState extends State<PhonemeMysteryPuzzleDialog>
       builder: (dialogCtx) {
         bool isListening = false;
         bool isEvaluating = false;
-        String currentHeard = '';
         String? feedbackText;
         bool? isSuccess;
 
@@ -263,7 +263,6 @@ class _PhonemeMysteryPuzzleDialogState extends State<PhonemeMysteryPuzzleDialog>
               setDialogState(() {
                 isListening = true;
                 isEvaluating = false;
-                currentHeard = '';
                 feedbackText = null;
                 isSuccess = null;
               });
@@ -273,13 +272,7 @@ class _PhonemeMysteryPuzzleDialogState extends State<PhonemeMysteryPuzzleDialog>
                 final result = await _audioService.listenAndEvaluate(
                   targetText: tile.word,
                   phoneme: widget.phoneme,
-                  duration: const Duration(seconds: 6),
-                  onLiveSpeech: (interim) {
-                    if (!dialogCtx.mounted) return;
-                    setDialogState(() {
-                      currentHeard = interim;
-                    });
-                  },
+                  duration: const Duration(seconds: 10),
                   onRecordingEnded: () {
                     if (!dialogCtx.mounted) return;
                     setDialogState(() {
@@ -302,7 +295,6 @@ class _PhonemeMysteryPuzzleDialogState extends State<PhonemeMysteryPuzzleDialog>
                     isListening = false;
                     isEvaluating = false;
                     isSuccess = true;
-                    currentHeard = result.recognizedText.isNotEmpty ? result.recognizedText : tile.word;
                     feedbackText = '🎉 ${result.feedback} (%${result.score})';
                   });
                   _sfx.playSuccessDing();
@@ -316,12 +308,7 @@ class _PhonemeMysteryPuzzleDialogState extends State<PhonemeMysteryPuzzleDialog>
                     isListening = false;
                     isEvaluating = false;
                     isSuccess = false;
-                    currentHeard = result.recognizedText;
-                    if (result.recognizedText.isEmpty) {
-                      feedbackText = '🎤 ${result.feedback}';
-                    } else {
-                      feedbackText = '%${result.score} • ${result.feedback}';
-                    }
+                    feedbackText = '%${result.score} • ${result.feedback}';
                   });
                   _sfx.playPopSound();
                 }
@@ -442,20 +429,8 @@ class _PhonemeMysteryPuzzleDialogState extends State<PhonemeMysteryPuzzleDialog>
                             textAlign: TextAlign.center,
                             style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: Colors.black87),
                           ),
-                          if (currentHeard.isNotEmpty) ...[
-                            const SizedBox(height: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Text(
-                                'Duyuluyor: "$currentHeard"',
-                                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: Color(0xFF00897B)),
-                              ),
-                            ),
-                          ],
+                          const SizedBox(height: 10),
+                          const LiveSoundwaveVisualizer(label: 'Seni Dinliyorum 🎙️'),
                           const SizedBox(height: 10),
                           TextButton.icon(
                             icon: const Icon(Icons.stop_circle_rounded, color: Color(0xFFE91E63)),
@@ -562,6 +537,7 @@ class _PhonemeMysteryPuzzleDialogState extends State<PhonemeMysteryPuzzleDialog>
   }
 
   void _revealTile(_PuzzleTile tile) {
+    bool completedNow = false;
     setState(() {
       tile.isRevealed = true;
       _sfx.playSuccessDing();
@@ -569,10 +545,25 @@ class _PhonemeMysteryPuzzleDialogState extends State<PhonemeMysteryPuzzleDialog>
 
       if (_tiles.every((t) => t.isRevealed)) {
         _isAllRevealed = true;
+        completedNow = true;
         _sfx.playVictoryFanfare();
         _rewardState.addReward(earnedStars: 5, earnedXp: 80, earnedGems: 40);
       }
     });
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            completedNow
+                ? '🏆 Yapboz Tamamlandı! Toplam +6 ⭐ Yıldız ve +50 💎 Elmas kazandın!'
+                : '🎉 Parça açıldı! +1 ⭐ Yıldız ve +10 💎 Elmas kazandın!',
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
+          backgroundColor: completedNow ? const Color(0xFFFF8F00) : const Color(0xFF2E7D32),
+          duration: Duration(seconds: completedNow ? 4 : 2),
+        ),
+      );
+    }
   }
 
   @override
@@ -612,6 +603,13 @@ class _PhonemeMysteryPuzzleDialogState extends State<PhonemeMysteryPuzzleDialog>
                         const Text(
                           'Gizemli Ses Yapbozu',
                           style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w900),
+                        ),
+                        ListenableBuilder(
+                          listenable: _rewardState,
+                          builder: (_, _) => Text(
+                            '⭐ ${_rewardState.totalStars} • 💎 ${_rewardState.gems}',
+                            style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w800),
+                          ),
                         ),
                         Text(
                           'İlerleme: $revealedCount / 6 Parça Açıldı 🏆',
