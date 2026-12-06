@@ -16,43 +16,6 @@ class _GemsShopDialogState extends State<GemsShopDialog> {
   final _rewardState = RewardState();
   final _sfx = SoundEffectsService();
 
-  void _refillHeartsWithGems() {
-    if (_rewardState.hearts >= 5) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('❤️ Canların zaten tamamen dolu (5/5)!'),
-          backgroundColor: Color(0xFF2E7D32),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      return;
-    }
-
-    if (_rewardState.gems < 50) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('⚠️ Yetersiz elmas! Kelime pratikleri yaparak elmas kazanabilirsin.'),
-          backgroundColor: Color(0xFFD32F2F),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      return;
-    }
-
-    final success = _rewardState.refillHeartsWithGems(gemCost: 50);
-    if (success) {
-      _sfx.playSuccessSound();
-      setState(() {});
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('🎉 Harika! 50 💎 karşılığında canların 5/5 olarak yenilendi! ❤️'),
-          backgroundColor: Color(0xFF2E7D32),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Dialog(
@@ -108,62 +71,7 @@ class _GemsShopDialogState extends State<GemsShopDialog> {
               ),
               const SizedBox(height: 18),
 
-              // 1. Kart: Canları Yenile
-              Container(
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: const Color(0xFFFFCDD2), width: 1.5),
-                  boxShadow: [
-                    BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 6, offset: const Offset(0, 2)),
-                  ],
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFEBEE),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: const Text('❤️', style: TextStyle(fontSize: 24)),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Canları Doldur (5/5)',
-                            style: TextStyle(fontWeight: FontWeight.w900, fontSize: 14, color: Color(0xFFC62828)),
-                          ),
-                          Text(
-                            'Şu anki canın: ${_rewardState.hearts}/5',
-                            style: const TextStyle(fontSize: 11.5, color: Colors.black54, fontWeight: FontWeight.w700),
-                          ),
-                        ],
-                      ),
-                    ),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: _rewardState.hearts >= 5 ? Colors.grey[300] : const Color(0xFFE53935),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      ),
-                      onPressed: _rewardState.hearts >= 5 ? null : _refillHeartsWithGems,
-                      child: Text(
-                        _rewardState.hearts >= 5 ? 'Dolu ❤️' : '50 💎',
-                        style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 12),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 12),
-
-              // 2. Kart: Gardırop & Aksesuarlar
+              // Gardırop & Aksesuarlar Kartı
               Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
