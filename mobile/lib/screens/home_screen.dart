@@ -1008,8 +1008,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       child: const Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text('🗣️', style: TextStyle(fontSize: 15)),
-                          SizedBox(width: 4),
+                          Icon(Icons.medical_services_rounded, color: Colors.white, size: 14),
+                          SizedBox(width: 5),
                           Text(
                             'DKT Paneli',
                             style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 11.5),

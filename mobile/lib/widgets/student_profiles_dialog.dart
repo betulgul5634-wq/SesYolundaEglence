@@ -133,7 +133,7 @@ class _StudentProfilesDialogState extends State<StudentProfilesDialog> {
                       ),
                     );
                   },
-                  icon: const Text('🗣️', style: TextStyle(fontSize: 16)),
+                  icon: const Icon(Icons.medical_services_rounded, color: Colors.white, size: 16),
                   label: Text(
                     'Kendi Oyun Profilime Dön (${_dkt.therapistName})',
                     style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Colors.white),

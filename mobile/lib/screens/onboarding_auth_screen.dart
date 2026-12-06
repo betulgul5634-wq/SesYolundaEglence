@@ -505,7 +505,11 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen>
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Text('🗣️', style: TextStyle(fontSize: 15)),
+                    Icon(
+                      Icons.medical_services_rounded,
+                      size: 15,
+                      color: !isChild ? const Color(0xFF0369A1) : Colors.white,
+                    ),
                     const SizedBox(width: 5),
                     Flexible(
                       child: Text(

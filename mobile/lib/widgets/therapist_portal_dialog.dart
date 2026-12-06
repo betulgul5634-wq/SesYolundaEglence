@@ -2106,26 +2106,22 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
               // Fonem Filtresi (Tüm 20 Klinik Ses)
               Flexible(
                 flex: 2,
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      'ALL', '/p/', '/b/', '/t/', '/d/', '/k/', '/g/', '/f/', '/v/',
-                      '/s/', '/z/', '/ş/', '/j/', '/h/', '/ç/', '/c/', '/m/', '/n/',
-                      '/l/', '/r/', '/y/'
-                    ].map((f) {
-                      final isSelected = _filterPhoneme == f;
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: ChoiceChip(
-                          label: Text(f == 'ALL' ? 'Tümü' : f, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: isSelected ? Colors.white : Colors.black87)),
-                          selected: isSelected,
-                          selectedColor: const Color(0xFF1E88E5),
-                          onSelected: (v) => setState(() => _filterPhoneme = f),
-                        ),
-                      );
-                    }).toList(),
-                  ),
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    'ALL', '/p/', '/b/', '/t/', '/d/', '/k/', '/g/', '/f/', '/v/',
+                    '/s/', '/z/', '/ş/', '/j/', '/h/', '/ç/', '/c/', '/m/', '/n/',
+                    '/l/', '/r/', '/y/'
+                  ].map((f) {
+                    final isSelected = _filterPhoneme == f;
+                    return ChoiceChip(
+                      label: Text(f == 'ALL' ? 'Tümü' : f, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: isSelected ? Colors.white : Colors.black87)),
+                      selected: isSelected,
+                      selectedColor: const Color(0xFF1E88E5),
+                      onSelected: (v) => setState(() => _filterPhoneme = f),
+                    );
+                  }).toList(),
                 ),
               ),
             ],

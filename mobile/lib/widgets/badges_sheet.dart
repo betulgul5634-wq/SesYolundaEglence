@@ -896,23 +896,18 @@ class _BadgesSheetState extends State<BadgesSheet> {
                     ),
 
                     // 🏷️ KATEGORİ FİLTRELEME SEKMELERİ
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
+                    Padding(
                       padding: const EdgeInsets.only(bottom: 12),
-                      child: Row(
+                      child: Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
                         children: [
                           _buildFilterChip('all', '🌟 Tümü (${BadgesSheet.allBadges.length})'),
-                          const SizedBox(width: 6),
                           _buildFilterChip('unlocked', '🏆 Açılanlar ($unlockedCount)'),
-                          const SizedBox(width: 6),
                           _buildFilterChip('locked', '🔒 Kilitli (${BadgesSheet.allBadges.length - unlockedCount})'),
-                          const SizedBox(width: 6),
                           _buildFilterChip('speech', '🗣️ Konuşma'),
-                          const SizedBox(width: 6),
                           _buildFilterChip('stars', '⭐ Yıldız & Harita'),
-                          const SizedBox(width: 6),
                           _buildFilterChip('habits', '🔥 Seri & Alışkanlık'),
-                          const SizedBox(width: 6),
                           _buildFilterChip('rewards', '🎮 Oyun & Koleksiyon'),
                         ],
                       ),

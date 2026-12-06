@@ -1448,7 +1448,7 @@ class _PreciseClinicalAnatomyPainter extends CustomPainter {
           ),
           textDirection: TextDirection.ltr,
         )..layout();
-        textPainter.paint(canvas, Offset(center.dx + 6, center.dy - 32));
+        textPainter.paint(canvas, Offset(center.dx - 44, center.dy - 46));
 
         // 2. Adım: Boğazda hava basıncı birikmesi (Hava tıkacı)
         if (isStep2) {
