@@ -2289,17 +2289,17 @@ def _evaluate_audio_core(
         err_parts = [f"/{tc}/ ➔ /{sc}/" for tc, sc in all_word_subs[:3]] + [f"/{tc}/ atlandı" for tc in all_word_omits[:2]]
         pairs_str = ", ".join(err_parts)
         err_type = f"Çoklu Fonem Hatası ({pairs_str})"
-        err_detail = f"Sen '{spoken}' dedin. Kelimede birden fazla ses hatası algılandı ({pairs_str})."
+        err_detail = f"Kelimede birden fazla ses hatası algılandı ({pairs_str})."
         art_corr = default_hint
         acc = max(25, base_accuracy)
     elif len(all_word_omits) == 1 and all_word_omits[0] == p_clean and not all_word_subs:
         err_type = f"Fonem Atlama (/{p_clean}/ Söylenmedi)"
-        err_detail = f"Sen '{spoken}' dedin. Hedef /{p_clean}/ sesi kelimede atlandı."
+        err_detail = f"Hedef /{p_clean}/ sesi kelimede atlandı."
         art_corr = default_hint
         acc = max(30, base_accuracy)
     elif p_clean in ["p", "b", "t", "d", "k", "g"] and any(f in clean_spoken and (f not in clean_target or not has_target_phoneme) for f in ["s", "ş", "z"]):
         err_type = f"Sürtünmelileştirme Hatası (/{p_clean}/ ➔ /s/)"
-        err_detail = f"Sen '{spoken}' dedin. Hedef patlamalı /{p_clean}/ sesi yerine sürtünmeli /s/ sesi çıkardın."
+        err_detail = f"Hedef patlamalı /{p_clean}/ sesi yerine sürtünmeli /s/ sesi çıkardın."
         art_corr = default_hint
         acc = 30
     elif p_clean in ["p", "t", "k", "f", "s", "ş", "ç"] and detected_sub in ["b", "d", "g", "v", "z", "j", "c"]:
@@ -2329,7 +2329,7 @@ def _evaluate_audio_core(
         acc = max(40, base_accuracy)
     elif detected_sub:
         err_type = f"Fonem Değiştirme (/{p_clean}/ ➔ /{detected_sub}/)"
-        err_detail = f"Sen '{spoken}' dedin. Hedef /{p_clean}/ sesi yerine sık karıştırılan /{detected_sub}/ sesi algılandı."
+        err_detail = f"Hedef /{p_clean}/ sesi yerine sık karıştırılan /{detected_sub}/ sesi algılandı."
         art_corr = default_hint
         acc = max(35, base_accuracy)
     elif has_target_phoneme:
@@ -2339,7 +2339,7 @@ def _evaluate_audio_core(
         acc = max(65, base_accuracy)
     else:
         err_type = f"Fonem Atlama / Değiştirme (Hedef /{p_clean}/ Eksik)"
-        err_detail = f"Sen '{spoken}' dedin. Kelimede hedef /{p_clean}/ sesi tespit edilemedi."
+        err_detail = f"Kelimede hedef /{p_clean}/ sesi tespit edilemedi."
         art_corr = default_hint
         acc = max(20, base_accuracy)
 

@@ -623,7 +623,7 @@ class _QuickStickerUnlockModalState extends State<_QuickStickerUnlockModal> {
       duration: const Duration(seconds: 6),
       onLiveSpeech: (text) {
         if (mounted) {
-          setState(() => _liveTranscript = '🗣️ Algılanan: "$text"');
+          setState(() => _liveTranscript = '🎙️ Sesin dinleniyor...');
         }
       },
     );
@@ -634,7 +634,7 @@ class _QuickStickerUnlockModalState extends State<_QuickStickerUnlockModal> {
     setState(() {
       _isListening = false;
       _evalResult = res;
-      _liveTranscript = res.recognizedText.isNotEmpty ? res.recognizedText : '(Ses algılanamadı)';
+      _liveTranscript = res.isMatched ? 'Harika! 🎉' : 'Tekrar deneyelim! 💪';
     });
 
     if (res.isMatched) {

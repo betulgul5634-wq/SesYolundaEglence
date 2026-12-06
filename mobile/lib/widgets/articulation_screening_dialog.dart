@@ -235,7 +235,7 @@ class _ArticulationScreeningDialogState extends State<ArticulationScreeningDialo
       duration: const Duration(seconds: 8),
       onLiveSpeech: (text) {
         if (mounted) {
-          setState(() => _liveSpeech = '🗣️ Algılanan: "$text"');
+          setState(() => _liveSpeech = '🎙️ Sesin dinleniyor...');
         }
       },
     );
