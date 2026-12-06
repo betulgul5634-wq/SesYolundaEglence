@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/reward_state.dart';
 import '../models/student_profile.dart';
 import '../services/sound_effects_service.dart';
+import '../services/therapist_state_service.dart';
 import 'kvkk_privacy_dialog.dart';
 
 /// 👥 ÖĞRENCİ VE ÇOCUK PROFİLLERİ YÖNETİM MERKEZİ (KLİNİK & AİLE SİSTEMİ)
@@ -17,6 +18,7 @@ class StudentProfilesDialog extends StatefulWidget {
 class _StudentProfilesDialogState extends State<StudentProfilesDialog> {
   final RewardState _rewardState = RewardState();
   final SoundEffectsService _sfx = SoundEffectsService();
+  final TherapistStateService _dkt = TherapistStateService();
 
   @override
   Widget build(BuildContext context) {
@@ -113,6 +115,38 @@ class _StudentProfilesDialogState extends State<StudentProfilesDialog> {
               ),
             ),
             const SizedBox(height: 12),
+
+            if (_dkt.isLoggedIn &&
+                _rewardState.studentName.trim().toLowerCase() !=
+                    _dkt.therapistName.trim().toLowerCase()) ...[
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    _sfx.playSuccessDing();
+                    _rewardState.setStudentName(_dkt.therapistName);
+                    Navigator.pop(context);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('🗣️ ${_dkt.therapistName} (Terapist Oyun Profili) aktif edildi!'),
+                        backgroundColor: const Color(0xFF0284C7),
+                      ),
+                    );
+                  },
+                  icon: const Text('🗣️', style: TextStyle(fontSize: 16)),
+                  label: Text(
+                    'Kendi Oyun Profilime Dön (${_dkt.therapistName})',
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Colors.white),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF0284C7),
+                    padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 14),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+            ],
 
             // 🔑 Terapist Eşleştirme Kodu Bağlantısı
             Container(
