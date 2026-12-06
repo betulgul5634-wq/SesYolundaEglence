@@ -596,10 +596,10 @@ class _ArticulationScreeningDialogState extends State<ArticulationScreeningDialo
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text(_lastResult!.isMatched ? '🎉' : '👂', style: const TextStyle(fontSize: 22)),
+                          Text(_lastResult!.isMatched ? '🎉' : '💪', style: const TextStyle(fontSize: 22)),
                           const SizedBox(width: 8),
                           Text(
-                            _lastResult!.isMatched ? 'DOĞRU SESLETİM! (+1 ⭐)' : 'FARKLI BİR SES DUYULDU',
+                            _lastResult!.isMatched ? 'DOĞRU SESLETİM! (+1 ⭐)' : 'TEKRAR DENEYELİM!',
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w900,
