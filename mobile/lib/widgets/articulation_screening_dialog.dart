@@ -610,7 +610,7 @@ class _ArticulationScreeningDialogState extends State<ArticulationScreeningDialo
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Hedef: "${posWord.word}"  •  Duyulan: "${_lastResult!.recognizedText.isNotEmpty ? _lastResult!.recognizedText : '(Net duyulamadı)'}"',
+                        'Hedef: "${posWord.word}"',
                         textAlign: TextAlign.center,
                         style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFF37474F)),
                       ),

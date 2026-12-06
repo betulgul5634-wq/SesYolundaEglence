@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 // ignore: avoid_web_libraries_in_flutter, deprecated_member_use
 import 'dart:html' as html;
@@ -630,6 +631,7 @@ class RewardState extends ChangeNotifier {
     if (_gems >= gemCost) {
       _gems -= gemCost;
       _saveToLocalStorage();
+      _syncStatsToBackend();
       notifyListeners();
       return true;
     }
@@ -704,6 +706,7 @@ class RewardState extends ChangeNotifier {
     _claimedQuestIds.add(questId);
     _gems += gemReward;
     _saveToLocalStorage();
+    _syncStatsToBackend();
     notifyListeners();
     return true;
   }
@@ -719,6 +722,7 @@ class RewardState extends ChangeNotifier {
     _totalStars += stars;
     _xp += xp;
     _saveToLocalStorage();
+    _syncStatsToBackend();
     notifyListeners();
     return true;
   }
@@ -972,6 +976,7 @@ class RewardState extends ChangeNotifier {
       _gems -= gemCost;
       _hearts = 5;
       _saveToLocalStorage();
+      _syncStatsToBackend();
       notifyListeners();
       return true;
     }
@@ -1045,6 +1050,7 @@ class RewardState extends ChangeNotifier {
       _unlockedAccessories.add(itemId);
       equipAccessory(category, emoji);
       _saveToLocalStorage();
+      _syncStatsToBackend();
       notifyListeners();
       return true;
     }
@@ -1057,6 +1063,7 @@ class RewardState extends ChangeNotifier {
     if (category == 'prop') _equippedProp = emoji;
     if (category == 'pet') _equippedPet = emoji;
     _saveToLocalStorage();
+    _syncStatsToBackend();
     notifyListeners();
   }
 
@@ -1112,11 +1119,18 @@ class RewardState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Timer? _syncDebounceTimer;
+
   void _syncStatsToBackend() {
     if (!kIsWeb || _isGuest) return;
     if (_parentEmail.trim().isEmpty && _therapistEmail.trim().isEmpty && (_studentName.trim().isEmpty || _studentName == 'Yeni Kahraman')) {
       return;
     }
+    _syncDebounceTimer?.cancel();
+    _syncDebounceTimer = Timer(const Duration(milliseconds: 350), _performSyncStats);
+  }
+
+  void _performSyncStats() {
     try {
       final token = html.window.localStorage['sye_auth_token'] ?? '';
       if (token.isEmpty) return;
@@ -1225,7 +1239,7 @@ class RewardState extends ChangeNotifier {
 
     try {
       final sName = _studentName.trim().toLowerCase();
-      if (!_isGuest && sName.length > 1 && sName != 'd' && sName != 'test' && sName != 'betül') {
+      if (!_isGuest && sName.length > 1 && sName != 'd' && sName != 'test') {
         TherapistStateService().recordSession(
           studentName: _studentName,
           phoneme: cleanP,
@@ -1237,6 +1251,8 @@ class RewardState extends ChangeNotifier {
       }
     } catch (_) {}
 
+    _saveToLocalStorage();
+    _syncStatsToBackend();
     notifyListeners();
   }
 

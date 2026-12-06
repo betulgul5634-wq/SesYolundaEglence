@@ -773,7 +773,7 @@ class _QuickStickerUnlockModalState extends State<_QuickStickerUnlockModal> {
                           Text(
                             isSuccess
                                 ? '+1 ⭐ & +10 Elmas Kazandın! ⭐'
-                                : 'Duyulan: "$_liveTranscript" • Tekrar dene!',
+                                : 'Harika gidiyorsun • Tekrar dene!',
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,

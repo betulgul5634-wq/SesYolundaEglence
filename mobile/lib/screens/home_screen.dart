@@ -124,7 +124,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _syncStudentNameFromBackend();
       final studentParam = Uri.base.queryParameters['student'] ?? Uri.base.queryParameters['name'];
-      if (studentParam != null && studentParam.trim().isNotEmpty) {
+      if (_rewardState.isGuest && studentParam != null && studentParam.trim().isNotEmpty) {
         final decoded = Uri.decodeComponent(studentParam.trim());
         _rewardState.setStudentName(decoded);
         ScaffoldMessenger.of(context).showSnackBar(
@@ -170,7 +170,14 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       final baseUrl = Uri.base.origin;
       final roleParam = isTherapist ? '&role=therapist' : '';
       final url = '$baseUrl/api/students/profile?email=${Uri.encodeQueryComponent(email)}$roleParam';
-      final body = await html.HttpRequest.getString(url).timeout(const Duration(seconds: 4));
+      final token = (html.window.localStorage['sye_auth_token'] ?? '').trim();
+      if (token.isEmpty) return;
+      final req = await html.HttpRequest.request(
+        url,
+        requestHeaders: {'Authorization': 'Bearer $token'},
+      ).timeout(const Duration(seconds: 4));
+      final body = req.responseText ?? '';
+      if (body.isEmpty) return;
       final data = jsonDecode(body) as Map<String, dynamic>;
       if (data['found'] != true) return;
       final fullName = (data['full_name']?.toString() ?? '').trim();
@@ -239,10 +246,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     }
   }
 
-  /// 🔒 Misafir Modu Kısıt Kontrolü: İlk 3 ses durağı (/p/, /b/, /t/) açıktır
+  /// 🔒 Misafir Modu Kısıt Kontrolü: İlk 3 ses durağı (/p/, /b/, /m/) açıktır
   bool _isStageLockedForGuest(SoundStage stage) {
     if (!_rewardState.isGuest) return false;
-    const allowed = {'/p/', '/b/', '/t/'};
+    const allowed = {'/p/', '/b/', '/m/'};
     return !allowed.contains(stage.phoneme);
   }
 

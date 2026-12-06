@@ -141,10 +141,10 @@ class TherapistStateService extends ChangeNotifier {
   bool loginTherapist(String emailInput, String passwordInput) {
     final cleanEmail = emailInput.trim().toLowerCase();
 
-    // Daha önce kayıt varsa şifre doğrula, ilk defa ise doğrudan giriş yap
+    // Daha önce kayıt varsa şifreyi doğrula
     if (_email.isNotEmpty && _password.isNotEmpty) {
       if (_email != cleanEmail || _password != passwordInput) {
-        // Kolaylık ve demo için şifre kontrolünü yumuşat
+        return false;
       }
     }
 
@@ -165,7 +165,24 @@ class TherapistStateService extends ChangeNotifier {
   /// 3. Çıkış Yap
   void logout() {
     _isLoggedIn = false;
-    _saveToLocalStorage();
+    _students.clear();
+    if (kIsWeb) {
+      try {
+        final s = html.window.localStorage;
+        for (final key in [
+          'sye_auth_token',
+          'sye_dkt_logged_in',
+          'sye_dkt_email',
+          'sye_dkt_edevlet',
+          'sye_dkt_name',
+          'sye_dkt_clinic',
+          'sye_dkt_code',
+          'sye_dkt_students',
+        ]) {
+          s.remove(key);
+        }
+      } catch (_) {}
+    }
     notifyListeners();
   }
 
@@ -382,8 +399,7 @@ class TherapistStateService extends ChangeNotifier {
              name == 'zeynep su' ||
              name == 'can (aktif danışan)' ||
              name.contains('ali kaya') ||
-             name == _therapistName.trim().toLowerCase() ||
-             name == 'betül';
+             name == _therapistName.trim().toLowerCase();
     });
     for (final s in _students) {
       final sessList = (s['sessions'] as List<dynamic>?) ?? [];

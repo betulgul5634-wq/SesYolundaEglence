@@ -320,7 +320,7 @@ class _PhonemeMysteryPuzzleDialogState extends State<PhonemeMysteryPuzzleDialog>
                     if (result.recognizedText.isEmpty) {
                       feedbackText = '🎤 ${result.feedback}';
                     } else {
-                      feedbackText = 'Duyulan: "${result.recognizedText}" (%${result.score})\n${result.feedback}';
+                      feedbackText = '%${result.score} • ${result.feedback}';
                     }
                   });
                   _sfx.playPopSound();

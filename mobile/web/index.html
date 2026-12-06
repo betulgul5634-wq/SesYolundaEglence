@@ -360,6 +360,11 @@
       if (silenceTimer) clearTimeout(silenceTimer);
       if (vadCheckInterval) clearInterval(vadCheckInterval);
 
+      const targetWordCount = (targetText || '').trim().split(/\s+/).filter(Boolean).length;
+      const vadSilenceMs = targetWordCount >= 3 ? 3000 : (targetWordCount === 2 ? 2000 : 1300);
+      const minTurnMs = targetWordCount >= 3 ? 3500 : (targetWordCount === 2 ? 2000 : 1400);
+      const sttSilenceMs = targetWordCount >= 3 ? 2800 : (targetWordCount === 2 ? 1700 : 900);
+
       // TERTEMİZ, TAZE MİKROFON AKIŞI AL (Mobil cihazda donanım serbest kalmamışsa 150ms bekleyip tekrar dene)
       const acquireMic = async () => {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -475,7 +480,7 @@
         wavScriptProcessor.connect(muteNode);
         muteNode.connect(audioContext.destination);
 
-        // VAD Otomatik Dinleme Bitirici (Kullanıcı konuştu ve 1.3 saniye sustuysa bitir)
+        // VAD Otomatik Dinleme Bitirici (Kelime/cümle uzunluğuna göre esnek sessizlik süresi)
         if (!isContinuous) {
           vadCheckInterval = setInterval(() => {
             if (!window.isListeningActive) {
@@ -485,7 +490,7 @@
             if (window.hasUserSpokenThisTurn && window.lastVocalTime > 0) {
               const elapsedSinceStart = Date.now() - (window.turnStartTime || 0);
               const elapsedSinceSpeech = Date.now() - window.lastVocalTime;
-              if (elapsedSinceStart >= 1400 && elapsedSinceSpeech >= 1300) {
+              if (elapsedSinceStart >= minTurnMs && elapsedSinceSpeech >= vadSilenceMs) {
                 console.log('[VAD] Kullanıcı konuştu ve sustu, otomatik değerlendirme başlatılıyor...');
                 clearInterval(vadCheckInterval);
                 window.stopSpeechRecognition();
@@ -552,19 +557,24 @@
                   console.log('Kelime söylendi ve sessizlik algılandı, otomatik analiz ediliyor:', heard);
                   window.stopSpeechRecognition();
                 }
-              }, 900);
+              }, sttSilenceMs);
             }
           }
         };
 
         recognition.onerror = function(event) {
           console.warn('STT bildirimi / hata:', event.error);
+          if (event.error === 'not-allowed' || event.error === 'audio-capture' || event.error === 'service-not-allowed') {
+            window.lastMicError = event.error;
+            window.isListeningActive = false;
+            try { recognition.abort(); } catch(e) {}
+          }
         };
 
         recognition.onend = function() {
           console.log('STT onend. isListeningActive:', window.isListeningActive);
           if (window.isListeningActive) {
-            if (isContinuous && window.currentSpokenTranscript) {
+            if (window.currentSpokenTranscript) {
               accumulatedBase = window.currentSpokenTranscript.trim();
             }
             try {
@@ -772,12 +782,24 @@
       }
     };
 
+    function _getSharedPlaybackCtx() {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      if (!window._sharedPlaybackCtx || window._sharedPlaybackCtx.state === 'closed') {
+        window._sharedPlaybackCtx = new Ctx();
+      }
+      if (window._sharedPlaybackCtx.state === 'suspended') {
+        window._sharedPlaybackCtx.resume();
+      }
+      return window._sharedPlaybackCtx;
+    }
+
     function playWavWithWebAudio(blob) {
       if (!blob) return;
       try {
         blob.arrayBuffer().then(buf => {
-          const actx = new (window.AudioContext || window.webkitAudioContext)();
-          if (actx.state === 'suspended') actx.resume();
+          const actx = _getSharedPlaybackCtx();
+          if (!actx) return;
           actx.decodeAudioData(buf, (audioBuf) => {
             const source = actx.createBufferSource();
             const gainNode = actx.createGain();
@@ -803,8 +825,11 @@
         try {
           // Doğrudan Web Audio API ile gecikmesiz, anında ve güçlü çalma
           blob.arrayBuffer().then(buf => {
-            const actx = new (window.AudioContext || window.webkitAudioContext)();
-            if (actx.state === 'suspended') actx.resume();
+            const actx = _getSharedPlaybackCtx();
+            if (!actx) {
+              playWithHtmlAudio(blob);
+              return;
+            }
             actx.decodeAudioData(buf.slice(0), (audioBuf) => {
               if (window._currentPlaybackSource) {
                 try { window._currentPlaybackSource.stop(); } catch(e) {}
@@ -846,7 +871,10 @@
         const audio = new Audio();
         audio.src = url;
         audio.volume = 1.0;
-        audio.onended = () => window.dispatchEvent(new CustomEvent('playback_ended'));
+        audio.onended = () => {
+          URL.revokeObjectURL(url);
+          window.dispatchEvent(new CustomEvent('playback_ended'));
+        };
         audio.play();
       } catch(e) {}
     }

@@ -10,6 +10,16 @@ class SoundEffectsService {
   factory SoundEffectsService() => _instance;
   SoundEffectsService._internal();
 
+  static const String _sharedCtxHelper = """
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    if (!window._sfxAudioCtx || window._sfxAudioCtx.state === 'closed') {
+      window._sfxAudioCtx = new Ctx();
+    }
+    const ctx = window._sfxAudioCtx;
+    if (ctx.state === 'suspended') ctx.resume();
+  """;
+
   /// Başarı / Doğru Cevap Çanı (Ding! 🔔)
   void playSuccessDing() {
     if (!kIsWeb) return;
@@ -17,7 +27,7 @@ class SoundEffectsService {
       js.context.callMethod('eval', ["""
         (function() {
           try {
-            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            $_sharedCtxHelper
             const osc = ctx.createOscillator();
             const gain = ctx.createGain();
             osc.type = 'sine';
@@ -50,7 +60,7 @@ class SoundEffectsService {
       js.context.callMethod('eval', ["""
         (function() {
           try {
-            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            $_sharedCtxHelper
             const osc = ctx.createOscillator();
             const gain = ctx.createGain();
             osc.type = 'triangle';
@@ -75,7 +85,7 @@ class SoundEffectsService {
       js.context.callMethod('eval', ["""
         (function() {
           try {
-            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            $_sharedCtxHelper
             [987.77, 1318.51].forEach((freq, idx) => {
               const osc = ctx.createOscillator();
               const gain = ctx.createGain();
@@ -101,7 +111,7 @@ class SoundEffectsService {
       js.context.callMethod('eval', ["""
         (function() {
           try {
-            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            $_sharedCtxHelper
             const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
             notes.forEach((freq, idx) => {
               const osc = ctx.createOscillator();

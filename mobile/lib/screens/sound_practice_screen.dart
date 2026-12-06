@@ -24,6 +24,9 @@ import '../widgets/hearts_refill_dialog.dart';
 import '../widgets/gems_shop_dialog.dart';
 import '../services/audio_speech_service.dart';
 
+// Tekrar açmak için true yapın: başarı/hata/canlı dinleme ekranlarındaki "Duyulan:" yazılarını kontrol eder.
+const bool _showDuyulanText = false;
+
 class SoundPracticeScreen extends StatefulWidget {
   final SoundStage stage;
   final int stageIndex;
@@ -477,7 +480,6 @@ class _SoundPracticeScreenState extends State<SoundPracticeScreen>
     }
     if (result.isMatched) {
       _rewardState.unlockSticker(result.targetText);
-      _rewardState.recordPracticeToday();
       _rewardState.recordQuestWord();
       _rewardState.gainHeart(1);
       final c = widget.stage.content;
@@ -2403,12 +2405,15 @@ class _SpeechInteractiveSheetState extends State<_SpeechInteractiveSheet> {
       return;
     }
 
+    final wordCount = widget.targetText.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).length;
+    final listenSeconds = wordCount >= 4 ? 18 : (wordCount == 3 ? 15 : (wordCount == 2 ? 11 : 8));
+
     setState(() {
       _isPlayingAudio = false;
       _isListeningMic = true;
       _isEvaluating = false;
       _liveTranscript = '';
-      _secondsLeft = 8;
+      _secondsLeft = listenSeconds;
     });
 
     _countdownTimer?.cancel();
@@ -2424,7 +2429,7 @@ class _SpeechInteractiveSheetState extends State<_SpeechInteractiveSheet> {
     final result = await widget.audioService.listenAndEvaluate(
       targetText: widget.targetText,
       phoneme: widget.phoneme,
-      duration: const Duration(seconds: 8),
+      duration: Duration(seconds: listenSeconds),
       onLiveSpeech: (text) {
         if (mounted) {
           setState(() => _liveTranscript = text);
@@ -2856,18 +2861,20 @@ class _CelebrationConfettiDialogState extends State<_CelebrationConfettiDialog>
                     fontWeight: FontWeight.w600,
                   ),
                 ),
-                const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: Colors.blueGrey.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(14),
+                if (_showDuyulanText) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: Colors.blueGrey.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Text(
+                      'Duyulan: "${widget.result.recognizedText}"',
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Colors.blueGrey),
+                    ),
                   ),
-                  child: Text(
-                    'Duyulan: "${widget.result.recognizedText}"',
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Colors.blueGrey),
-                  ),
-                ),
+                ],
                 const SizedBox(height: 18),
 
                 // Kazanılan Ödüller Rozeti
@@ -2875,7 +2882,7 @@ class _CelebrationConfettiDialogState extends State<_CelebrationConfettiDialog>
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
                     _buildRewardMini('⭐', '+3', 'Yıldız', const Color(0xFFFFB300)),
-                    _buildRewardMini('💎', '+15', 'Elmas', const Color(0xFF00BCD4)),
+                    _buildRewardMini('💎', '+25', 'Elmas', const Color(0xFF00BCD4)),
                   ],
                 ),
                 const SizedBox(height: 22),
@@ -3408,46 +3415,48 @@ class _DiagnosticErrorDialogState extends State<_DiagnosticErrorDialog> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            const SizedBox(
-                              width: 65,
-                              child: Text(
-                                'Duyulan:',
-                                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: Colors.black54),
+                        if (_showDuyulanText) ...[
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              const SizedBox(
+                                width: 65,
+                                child: Text(
+                                  'Duyulan:',
+                                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: Colors.black54),
+                                ),
                               ),
-                            ),
-                            Expanded(
-                              child: Wrap(
-                                spacing: 6,
-                                children: widget.result.letterAnalysis.map((item) {
-                                  return Container(
-                                    width: 30,
-                                    height: 30,
-                                    alignment: Alignment.center,
-                                    decoration: BoxDecoration(
-                                      color: item.isMatch ? const Color(0xFFE8F5E9) : const Color(0xFFFFEBEE),
-                                      borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(
-                                        color: item.isMatch ? const Color(0xFF58CC02) : const Color(0xFFE53935),
-                                        width: 1.5,
+                              Expanded(
+                                child: Wrap(
+                                  spacing: 6,
+                                  children: widget.result.letterAnalysis.map((item) {
+                                    return Container(
+                                      width: 30,
+                                      height: 30,
+                                      alignment: Alignment.center,
+                                      decoration: BoxDecoration(
+                                        color: item.isMatch ? const Color(0xFFE8F5E9) : const Color(0xFFFFEBEE),
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(
+                                          color: item.isMatch ? const Color(0xFF58CC02) : const Color(0xFFE53935),
+                                          width: 1.5,
+                                        ),
                                       ),
-                                    ),
-                                    child: Text(
-                                      item.spokenChar,
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w900,
-                                        fontSize: 13,
-                                        color: item.isMatch ? const Color(0xFF2E7D32) : const Color(0xFFC62828),
+                                      child: Text(
+                                        item.spokenChar,
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w900,
+                                          fontSize: 13,
+                                          color: item.isMatch ? const Color(0xFF2E7D32) : const Color(0xFFC62828),
+                                        ),
                                       ),
-                                    ),
-                                  );
-                                }).toList(),
+                                    );
+                                  }).toList(),
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
+                            ],
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -3862,7 +3871,7 @@ class _StorySpeechInteractiveSheetState extends State<_StorySpeechInteractiveShe
                 ],
               ),
             ),
-          ] else if (_spokenText.isNotEmpty) ...[
+          ] else if (_showDuyulanText && _spokenText.isNotEmpty) ...[
             const SizedBox(height: 8),
             Container(
               width: double.infinity,

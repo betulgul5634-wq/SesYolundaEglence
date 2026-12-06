@@ -308,17 +308,21 @@ class AudioSpeechService {
   /// Kullanıcının az önce mikrofondan söylediği kendi ham ses kaydını (WAV) dinletir
   bool playLastRecordedAudio({void Function()? onEnded}) {
     if (kIsWeb) {
+      StreamSubscription? sub;
       try {
         if (onEnded != null) {
-          StreamSubscription? sub;
           sub = html.window.on['playback_ended'].listen((_) {
             sub?.cancel();
             onEnded();
           });
         }
         final res = js.context.callMethod('playLastRecordedAudio');
+        if (res != true) {
+          sub?.cancel();
+        }
         return res == true;
       } catch (e) {
+        sub?.cancel();
         debugPrint('playLastRecordedAudio hatası: $e');
       }
     }
@@ -346,9 +350,8 @@ class AudioSpeechService {
   void _fallbackBrowserTts(String text, Completer<void> completer) {
     if (kIsWeb) {
       try {
-        final safeText = text.replaceAll("'", "\\'");
-        html.document.body?.append(
-          html.ScriptElement()..innerHtml = """
+        final safeText = jsonEncode(text).replaceAll('</', '<\\/');
+        final script = html.ScriptElement()..innerHtml = """
             if ('speechSynthesis' in window) {
               window.speechSynthesis.cancel();
               const voices = window.speechSynthesis.getVoices();
@@ -358,15 +361,16 @@ class AudioSpeechService {
               );
               // KESİNLİKLE erkek sesi (Tolga vb.) çalınmasın! Sadece gerçek kadın terapist sesi varsa çal!
               if (femaleVoice) {
-                const u = new SpeechSynthesisUtterance('$safeText');
+                const u = new SpeechSynthesisUtterance($safeText);
                 u.lang = 'tr-TR';
                 u.rate = 0.85;
                 u.voice = femaleVoice;
                 window.speechSynthesis.speak(u);
               }
             }
-          """
-        );
+          """;
+        html.document.body?.append(script);
+        script.remove();
       } catch (_) {}
     }
     if (!completer.isCompleted) completer.complete();
@@ -787,6 +791,10 @@ class AudioSpeechService {
       final req = html.HttpRequest();
       req.open('POST', '$backendUrl/api/sessions/record');
       req.setRequestHeader('Content-Type', 'application/json');
+      final token = (html.window.localStorage['sye_auth_token'] ?? '').trim();
+      if (token.isNotEmpty) {
+        req.setRequestHeader('Authorization', 'Bearer $token');
+      }
       req.send(jsonEncode({
         'student_name': studentName,
         'phoneme': phoneme,

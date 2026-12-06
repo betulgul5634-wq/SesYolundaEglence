@@ -1462,7 +1462,7 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen>
                   if (_rememberChild) {
                     storage['sye_remember_child'] = 'true';
                     storage['sye_remember_child_email'] = email;
-                    storage['sye_remember_child_pass'] = pass;
+                    storage.remove('sye_remember_child_pass');
                   } else {
                     storage.remove('sye_remember_child');
                     storage.remove('sye_remember_child_email');
@@ -1896,11 +1896,18 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen>
                     final scaffoldMessenger = ScaffoldMessenger.of(context);
                     final dialogNav = Navigator.of(dialogCtx);
 
-                    await _postAuthJson('/api/auth/forgot-password', {
+                    final resetRes = await _postAuthJson('/api/auth/forgot-password', {
                       'email': rawEmail,
                       'new_password': newPass,
                     });
                     if (!mounted) return;
+                    if ((resetRes['status'] as int? ?? 0) != 200) {
+                      final errMsg = resetRes['detail']?.toString() ?? 'Şifre sıfırlama başarısız oldu. Hesap bulunamadı veya sunucuya ulaşılamadı.';
+                      scaffoldMessenger.showSnackBar(
+                        SnackBar(content: Text(errMsg), backgroundColor: const Color(0xFFDC2626)),
+                      );
+                      return;
+                    }
 
                     // Terapist ve Veli Şifrelerini Güncelle
                     _dkt.resetPassword(rawEmail, newPass);

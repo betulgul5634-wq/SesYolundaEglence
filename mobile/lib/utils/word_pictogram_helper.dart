@@ -1608,6 +1608,8 @@ class WordPictogramHelper {
     'stüdyo': '🎙️',
     'su': '💧',
     'su samuru': '🦦',
+    'subay': '🎖️',
+    'zarif subay': '🎖️',
     'sucuk': '🌭',
     'sörf': '🏄',
     'söylev': '🎤',

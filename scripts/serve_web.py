@@ -24,7 +24,14 @@ class CustomHandler(http.server.SimpleHTTPRequestHandler):
         headers = {k: v for k, v in self.headers.items() if k.lower() not in ['host', 'content-length']}
         data = None
         if 'Content-Length' in self.headers:
-            content_length = int(self.headers['Content-Length'])
+            try:
+                content_length = int(self.headers['Content-Length'])
+            except ValueError:
+                self.send_error(400, "Invalid Content-Length")
+                return
+            if content_length < 0 or content_length > 10 * 1024 * 1024:
+                self.send_error(413, "Payload Too Large")
+                return
             data = self.rfile.read(content_length)
 
         try:
@@ -53,12 +60,12 @@ class CustomHandler(http.server.SimpleHTTPRequestHandler):
                     self.wfile.write(view[i:i + 65536])
             except (ConnectionResetError, ConnectionAbortedError, BrokenPipeError):
                 pass
-        except Exception as e:
+        except Exception:
             self.send_response(502)
             self.send_header('Content-Type', 'text/plain; charset=utf-8')
             self.send_header('Access-Control-Allow-Origin', '*')
             self.end_headers()
-            self.wfile.write(f"Proxy Error: {e}".encode())
+            self.wfile.write(b"Backend proxy error")
 
     def do_GET(self):
         if self.path.startswith('/api/') or self.path in ['/docs', '/openapi.json']:

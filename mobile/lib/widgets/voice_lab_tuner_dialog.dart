@@ -45,6 +45,7 @@ class _VoiceLabPitchTunerDialogState extends State<VoiceLabPitchTunerDialog>
 
   void _startTuner() {
     _audioService.requestMicrophonePermission();
+    _audioService.listenToSpeech(continuous: true, duration: const Duration(minutes: 5));
     _volumeSub?.cancel();
     _volumeSub = _audioService.onMicVolume.listen((vol) {
       if (!mounted) return;
