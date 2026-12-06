@@ -361,9 +361,9 @@
       if (vadCheckInterval) clearInterval(vadCheckInterval);
 
       const targetWordCount = (targetText || '').trim().split(/\s+/).filter(Boolean).length;
-      const vadSilenceMs = targetWordCount >= 3 ? 3000 : (targetWordCount === 2 ? 2000 : 1300);
-      const minTurnMs = targetWordCount >= 3 ? 3500 : (targetWordCount === 2 ? 2000 : 1400);
-      const sttSilenceMs = targetWordCount >= 3 ? 2800 : (targetWordCount === 2 ? 1700 : 900);
+      const vadSilenceMs = targetWordCount >= 3 ? 1700 : (targetWordCount === 2 ? 1200 : 850);
+      const minTurnMs = targetWordCount >= 3 ? 2100 : (targetWordCount === 2 ? 1300 : 950);
+      const sttSilenceMs = targetWordCount >= 3 ? 1600 : (targetWordCount === 2 ? 1100 : 750);
 
       // TERTEMİZ, TAZE MİKROFON AKIŞI AL (Mobil cihazda donanım serbest kalmamışsa 150ms bekleyip tekrar dene)
       const acquireMic = async () => {

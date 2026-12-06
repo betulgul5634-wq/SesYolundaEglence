@@ -832,8 +832,11 @@ _w2v2_processor = None
 _w2v2_model = None
 _w2v2_lock = threading.Lock()
 
+_w2v2_vocab_cache = None
+_audio_prep_cache: dict = {}
+
 def _get_w2v2_ctc():
-    global _w2v2_processor, _w2v2_model
+    global _w2v2_processor, _w2v2_model, _w2v2_vocab_cache
     if _w2v2_model is None:
         with _w2v2_lock:
             if _w2v2_model is None:
@@ -847,8 +850,41 @@ def _get_w2v2_ctc():
                 _w2v2_processor = Wav2Vec2Processor.from_pretrained(model_id, cache_dir=cache_dir)
                 _w2v2_model = Wav2Vec2ForCTC.from_pretrained(model_id, cache_dir=cache_dir)
                 _w2v2_model.eval()
+                vocab_raw = _w2v2_processor.tokenizer.get_vocab()
+                _w2v2_vocab_cache = {k.lower(): idx for k, idx in vocab_raw.items()}
                 print("[Wav2Vec2-CTC] XLS-R-300M Turkish CTC phoneme/letter model ready!", flush=True)
     return _w2v2_processor, _w2v2_model
+
+def _prepare_audio_16k(wav_bytes: bytes) -> Optional[np.ndarray]:
+    """Decode WAV, resample to 16kHz, trim silence, and normalize once per clip."""
+    if not wav_bytes or len(wav_bytes) < 44:
+        return None
+    cache_key = (len(wav_bytes), wav_bytes[:64], wav_bytes[-64:])
+    cached = _audio_prep_cache.get(cache_key)
+    if cached is not None:
+        return cached
+    with wave.open(io.BytesIO(wav_bytes), "rb") as wf:
+        sr_in, nch, sw = wf.getframerate(), wf.getnchannels(), wf.getsampwidth()
+        raw = wf.readframes(wf.getnframes())
+    if sw == 2:
+        audio = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
+    elif sw == 1:
+        audio = (np.frombuffer(raw, dtype=np.uint8).astype(np.float32) - 128.0) / 128.0
+    else:
+        return None
+    if nch > 1:
+        audio = audio[::nch]
+    if len(audio) < int(sr_in * 0.06):
+        return None
+    if sr_in != 16000:
+        g = gcd(sr_in, 16000)
+        audio = resample_poly(audio, 16000 // g, sr_in // g).astype(np.float32)
+    audio = _trim_silence_16k(audio)
+    audio = _normalize_audio_16k(audio)
+    if len(_audio_prep_cache) > 8:
+        _audio_prep_cache.clear()
+    _audio_prep_cache[cache_key] = audio
+    return audio
 
 def _trim_silence_16k(audio: np.ndarray) -> np.ndarray:
     """Remove DC/low-freq room hum (<80Hz) and trim leading/trailing silence with 150ms margins."""
@@ -1009,29 +1045,14 @@ def _analyze_syllable_with_w2v2_ctc(wav_bytes: bytes, clean_target: str, p_clean
     """Pure acoustic Turkish Wav2Vec2-CTC (zero word dictionary) + GOP phoneme probability."""
     try:
         import torch
-        with wave.open(io.BytesIO(wav_bytes), "rb") as wf:
-            sr_in, nch, sw = wf.getframerate(), wf.getnchannels(), wf.getsampwidth()
-            raw = wf.readframes(wf.getnframes())
-        if sw == 2:
-            audio = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
-        elif sw == 1:
-            audio = (np.frombuffer(raw, dtype=np.uint8).astype(np.float32) - 128.0) / 128.0
-        else:
+        base_audio = _prepare_audio_16k(wav_bytes)
+        if base_audio is None:
             return {"decoded": "", "target_prob": 0.0, "top_consonant": "", "top_prob": 0.0}
-        if nch > 1:
-            audio = audio[::nch]
-        if len(audio) < int(sr_in * 0.06):
-            return {"decoded": "", "target_prob": 0.0, "top_consonant": "", "top_prob": 0.0}
-        if sr_in != 16000:
-            g = gcd(sr_in, 16000)
-            audio = resample_poly(audio, 16000 // g, sr_in // g).astype(np.float32)
-        audio = _trim_silence_16k(audio)
-        audio = _normalize_audio_16k(audio)
-        audio = np.pad(audio, (3200, 3200), mode="constant")
+        audio = np.pad(base_audio, (3200, 3200), mode="constant")
 
         processor, model = _get_w2v2_ctc()
         inputs = processor(audio, sampling_rate=16000, return_tensors="pt", padding=True)
-        with torch.no_grad():
+        with torch.inference_mode():
             logits = model(inputs.input_values).logits[0]
         probs = torch.softmax(logits, dim=-1).numpy()
         pred_ids = torch.argmax(logits, dim=-1)
@@ -1043,8 +1064,7 @@ def _analyze_syllable_with_w2v2_ctc(wav_bytes: bytes, clean_target: str, p_clean
             else:
                 decoded = tokens[-1]
 
-        vocab_raw = processor.tokenizer.get_vocab()
-        vocab = {k.lower(): idx for k, idx in vocab_raw.items()}
+        vocab = _w2v2_vocab_cache or {k.lower(): idx for k, idx in processor.tokenizer.get_vocab().items()}
         cons = [c for c in ["p","b","t","d","k","g","f","v","s","z","ş","j","h","ç","c","m","n","l","r","y"] if c in vocab]
         c_scores = sorted([(float(probs[:, vocab[c]].max()), c) for c in cons], reverse=True)
         target_prob = float(probs[:, vocab[p_clean]].max()) if p_clean in vocab else 0.0
@@ -1125,28 +1145,11 @@ def _build_contrastive_syllable_prompt(clean_target: str, p_clean: str) -> str:
 
 def _transcribe_with_whisper(wav_bytes: bytes, clean_target: str, p_clean: str, is_syllable: bool) -> str:
     try:
-        with wave.open(io.BytesIO(wav_bytes), "rb") as wf:
-            sr_in = wf.getframerate()
-            nch = wf.getnchannels()
-            sw = wf.getsampwidth()
-            raw = wf.readframes(wf.getnframes())
-        if sw == 2:
-            audio = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
-        elif sw == 1:
-            audio = (np.frombuffer(raw, dtype=np.uint8).astype(np.float32) - 128.0) / 128.0
-        else:
+        base_audio = _prepare_audio_16k(wav_bytes)
+        if base_audio is None:
             return ""
-        if nch > 1:
-            audio = audio[::nch]
-        if len(audio) < int(sr_in * 0.06):
-            return ""
-        if sr_in != 16000:
-            g = gcd(sr_in, 16000)
-            audio = resample_poly(audio, 16000 // g, sr_in // g).astype(np.float32)
-        audio = _trim_silence_16k(audio)
-        audio = _normalize_audio_16k(audio)
         # 0.25s silence padding on both sides prevents short-syllable hallucination
-        audio = np.pad(audio, (4000, 4000), mode="constant")
+        audio = np.pad(base_audio, (4000, 4000), mode="constant")
         model = _get_whisper_model()
         syl_prompt = _build_contrastive_syllable_prompt(clean_target, p_clean) if is_syllable else None
         segs, _ = model.transcribe(
@@ -1525,7 +1528,15 @@ def _evaluate_audio_core(
     whisper_recognized = ""
     ctc_voicing_diff = False
     if file_bytes and len(file_bytes) > 200 and acoustics.get("has_voice"):
-        if len(clean_target) <= 28:
+        if " " in clean_target and len(clean_target) <= 28:
+            from concurrent.futures import ThreadPoolExecutor
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                f_ctc = pool.submit(_analyze_syllable_with_w2v2_ctc, file_bytes, clean_target, p_clean)
+                f_wh = pool.submit(_transcribe_with_whisper, file_bytes, clean_target, p_clean, False)
+                ctc_result = f_ctc.result()
+                whisper_recognized = f_wh.result()
+            ctc_holder["res"] = ctc_result
+        elif len(clean_target) <= 28:
             ctc_result = _analyze_syllable_with_w2v2_ctc(file_bytes, clean_target, p_clean)
             ctc_holder["res"] = ctc_result
 
@@ -1588,8 +1599,11 @@ def _evaluate_audio_core(
             )
             # Tek kelimede tarayıcı + CTC zaten uyumluysa veya CTC ikame yakaladıysa Whisper'ı atla (~3sn kazanç)
             need_whisper = (
-                " " in clean_target
-                or (not ctc_voicing_diff and not (browser_clean == clean_target and ctc_confirms_target))
+                not whisper_recognized
+                and (
+                    " " in clean_target
+                    or (not ctc_voicing_diff and not (browser_clean == clean_target and ctc_confirms_target))
+                )
             )
             if need_whisper:
                 whisper_recognized = _transcribe_with_whisper(file_bytes, clean_target, p_clean, False)
