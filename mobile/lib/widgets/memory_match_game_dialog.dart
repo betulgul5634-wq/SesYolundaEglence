@@ -331,18 +331,25 @@ class _MemoryMatchGameDialogState extends State<MemoryMatchGameDialog> {
                                   ),
                                   const SizedBox(height: 3),
                                   Flexible(
-                                    child: Text(
-                                      card.word,
-                                      textAlign: TextAlign.center,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: card.word.length > 18 ? 17 : 21,
-                                        height: 1.15,
-                                        fontWeight: FontWeight.w900,
-                                        color: card.isMatched
-                                            ? const Color(0xFF2E7D32)
-                                            : const Color(0xFF311B92),
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: ConstrainedBox(
+                                        constraints: const BoxConstraints(maxWidth: 145),
+                                        child: Text(
+                                          card.word,
+                                          textAlign: TextAlign.center,
+                                          softWrap: true,
+                                          style: TextStyle(
+                                            fontSize: card.word.length > 24
+                                                ? 13.5
+                                                : (card.word.length > 14 ? 16 : 20),
+                                            height: 1.15,
+                                            fontWeight: FontWeight.w900,
+                                            color: card.isMatched
+                                                ? const Color(0xFF2E7D32)
+                                                : const Color(0xFF311B92),
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),
