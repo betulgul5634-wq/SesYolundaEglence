@@ -859,7 +859,8 @@ def _prepare_audio_16k(wav_bytes: bytes) -> Optional[np.ndarray]:
     """Decode WAV, resample to 16kHz, trim silence, and normalize once per clip."""
     if not wav_bytes or len(wav_bytes) < 44:
         return None
-    cache_key = (len(wav_bytes), wav_bytes[:64], wav_bytes[-64:])
+    import hashlib
+    cache_key = (len(wav_bytes), hashlib.md5(wav_bytes).digest())
     cached = _audio_prep_cache.get(cache_key)
     if cached is not None:
         return cached
