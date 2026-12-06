@@ -539,7 +539,7 @@ async def text_to_speech(
         if as_file and os.path.exists(as_file):
             with open(as_file, "rb") as f:
                 wav_bytes = f.read()
-            return Response(content=wav_bytes, media_type="audio/wav")
+            return Response(content=wav_bytes, media_type="audio/wav", headers={"Cache-Control": "no-store, no-cache, must-revalidate"})
 
     # Kesin Oncelik 2: Mini oyunda harf harf harfleme ('je-je', 'se-se') olmasin!
     if mode == "game" and "sesi bulunan" in trimmed_text.lower():
@@ -568,7 +568,7 @@ async def text_to_speech(
         if story_file and os.path.exists(story_file):
             with open(story_file, "rb") as f:
                 wav_bytes = f.read()
-            return Response(content=wav_bytes, media_type="audio/wav")
+            return Response(content=wav_bytes, media_type="audio/wav", headers={"Cache-Control": "no-store, no-cache, must-revalidate"})
 
     if mode != "explain":
         pure_file = _safe_pure_path(pure_dir, f"{clean_syl}.wav")
@@ -577,7 +577,7 @@ async def text_to_speech(
                 wav_bytes = f.read()
             if clean_syl and clean_syl[-1] in ("s", "z", "k", "t", "p", "b", "l") and len(clean_syl) >= 2:
                 wav_bytes = _boost_final_consonant_wav(wav_bytes)
-            return Response(content=wav_bytes, media_type="audio/wav")
+            return Response(content=wav_bytes, media_type="audio/wav", headers={"Cache-Control": "no-store, no-cache, must-revalidate"})
 
     pitch = "+6Hz"  # Çok daha enerjik, neşeli çocuk terapisti tonu
     if mode == "explain" and clean_p in anatomy_explanations:
@@ -603,7 +603,7 @@ async def text_to_speech(
         if os.path.exists(p_file):
             with open(p_file, "rb") as f:
                 wav_bytes = f.read()
-            return Response(content=wav_bytes, media_type="audio/wav")
+            return Response(content=wav_bytes, media_type="audio/wav", headers={"Cache-Control": "no-store, no-cache, must-revalidate"})
         speech_text = "P! P! P!"
         rate = "+4%"
         pitch = "+5Hz"
@@ -612,7 +612,7 @@ async def text_to_speech(
         if os.path.exists(h_file):
             with open(h_file, "rb") as f:
                 wav_bytes = f.read()
-            return Response(content=wav_bytes, media_type="audio/wav")
+            return Response(content=wav_bytes, media_type="audio/wav", headers={"Cache-Control": "no-store, no-cache, must-revalidate"})
         speech_text = "Ha sesi! Boğazından sıcak bir nefes ver: Ha!"
         rate = "+6%"
         pitch = "+6Hz"
@@ -621,7 +621,7 @@ async def text_to_speech(
         if os.path.exists(ch_file):
             with open(ch_file, "rb") as f:
                 wav_bytes = f.read()
-            return Response(content=wav_bytes, media_type="audio/wav")
+            return Response(content=wav_bytes, media_type="audio/wav", headers={"Cache-Control": "no-store, no-cache, must-revalidate"})
         speech_text = "Ç! Dil ucu damağa bas ve kuvvetli bir nefesle patlat: Ç! Ç! Ç!"
         rate = "+6%"
         pitch = "+6Hz"
@@ -630,7 +630,7 @@ async def text_to_speech(
         if os.path.exists(c_file):
             with open(c_file, "rb") as f:
                 wav_bytes = f.read()
-            return Response(content=wav_bytes, media_type="audio/wav")
+            return Response(content=wav_bytes, media_type="audio/wav", headers={"Cache-Control": "no-store, no-cache, must-revalidate"})
         speech_text = "C! Dilinin ön kısmını damağa yapıştır ve neşeyle patlat: C! C! C!"
         rate = "+6%"
         pitch = "+6Hz"
@@ -639,7 +639,7 @@ async def text_to_speech(
         if os.path.exists(m_file):
             with open(m_file, "rb") as f:
                 wav_bytes = f.read()
-            return Response(content=wav_bytes, media_type="audio/wav")
+            return Response(content=wav_bytes, media_type="audio/wav", headers={"Cache-Control": "no-store, no-cache, must-revalidate"})
         speech_text = "M! Dudaklarını birbirine yapıştır ve burnundan lezzetli bir ses çıkar: Mmm!"
         rate = "+6%"
         pitch = "+6Hz"
@@ -648,7 +648,7 @@ async def text_to_speech(
         if os.path.exists(n_file):
             with open(n_file, "rb") as f:
                 wav_bytes = f.read()
-            return Response(content=wav_bytes, media_type="audio/wav")
+            return Response(content=wav_bytes, media_type="audio/wav", headers={"Cache-Control": "no-store, no-cache, must-revalidate"})
         speech_text = "N! Dilinin ucunu üst dişlerinin arkasındaki damağa değdir ve burnundan ses çıkar: Nnnn!"
         rate = "+6%"
         pitch = "+6Hz"
@@ -657,7 +657,7 @@ async def text_to_speech(
         if os.path.exists(l_file):
             with open(l_file, "rb") as f:
                 wav_bytes = f.read()
-            return Response(content=wav_bytes, media_type="audio/wav")
+            return Response(content=wav_bytes, media_type="audio/wav", headers={"Cache-Control": "no-store, no-cache, must-revalidate"})
         speech_text = "L! Dilinin ucunu üst dişlerinin arkasındaki damağa değdir ve neşeyle akıt: Llll!"
         rate = "+6%"
         pitch = "+6Hz"
@@ -666,7 +666,7 @@ async def text_to_speech(
         if os.path.exists(r_file):
             with open(r_file, "rb") as f:
                 wav_bytes = f.read()
-            return Response(content=wav_bytes, media_type="audio/wav")
+            return Response(content=wav_bytes, media_type="audio/wav", headers={"Cache-Control": "no-store, no-cache, must-revalidate"})
         speech_text = "R! Dil ucunu üst damağa doğru yaklaştır ve araba motoru gibi çalıştır: Rrrr!"
         rate = "+6%"
         pitch = "+6Hz"
@@ -675,7 +675,7 @@ async def text_to_speech(
         if os.path.exists(y_file):
             with open(y_file, "rb") as f:
                 wav_bytes = f.read()
-            return Response(content=wav_bytes, media_type="audio/wav")
+            return Response(content=wav_bytes, media_type="audio/wav", headers={"Cache-Control": "no-store, no-cache, must-revalidate"})
         speech_text = "Y! Ağzını hafifçe yay ve dilinin ortasını yukarı kaldırarak neşeyle kaydır: Yyyy!"
         rate = "+6%"
         pitch = "+6Hz"
@@ -684,7 +684,7 @@ async def text_to_speech(
         if os.path.exists(j_file):
             with open(j_file, "rb") as f:
                 wav_bytes = f.read()
-            return Response(content=wav_bytes, media_type="audio/wav")
+            return Response(content=wav_bytes, media_type="audio/wav", headers={"Cache-Control": "no-store, no-cache, must-revalidate"})
         speech_text = "J! Araba motoru gibi ses tellerini titreterek vızıldat: Jjj! J! J!"
         rate = "+6%"
         pitch = "+6Hz"
