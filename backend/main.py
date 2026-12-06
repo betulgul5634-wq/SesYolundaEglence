@@ -1162,15 +1162,17 @@ def _transcribe_with_whisper(wav_bytes: bytes, clean_target: str, p_clean: str, 
             repetition_penalty=1.25,
             no_speech_threshold=0.70,
             initial_prompt=syl_prompt,
-            max_new_tokens=6 if is_syllable else None,
+            max_new_tokens=6 if is_syllable else (14 if " " not in clean_target else None),
             vad_filter=(not is_syllable and len(audio) > 48000),
             condition_on_previous_text=False,
         )
         text = " ".join(s.text.strip() for s in segs).strip().strip(" .,!?;:\"'")
         lower_txt = text.lower()
-        # Filter classic Whisper YouTube-subtitle/filler hallucinations on short syllable clips
-        bad_phrases = ("altyazı", "abone ol", "izlediğiniz için", "m.k.", "sağ ol", "teşekkür", "iyi günler", "iyi akşamlar", "hoşça kal", "görüşürüz")
-        if is_syllable and (any(bad in lower_txt for bad in bad_phrases) or (lower_txt == "tamam" and p_clean != "t")):
+        # Filter classic Whisper YouTube-subtitle/filler hallucinations on short clips & single words
+        bad_phrases = ("altyazı", "abone ol", "beğenmeyi unutmayın", "izlediğiniz için", "m.k.", "sağ ol", "teşekkür", "iyi günler", "iyi akşamlar", "hoşça kal", "görüşürüz")
+        is_single_word = (" " not in clean_target)
+        is_repeat_halluc = len(lower_txt) > 18 and len(set(lower_txt.replace(" ", ""))) <= 4
+        if (is_syllable or is_single_word) and (any(bad in lower_txt for bad in bad_phrases) or is_repeat_halluc or (is_syllable and lower_txt == "tamam" and p_clean != "t")):
             print(f"[Whisper STT] Filtered hallucination: '{text}'", flush=True)
             return ""
         # Çocuk duraksayıp ("ııı büb") veya iki kez tekrarlayıp ("büb büb") söylediyse hedef/son anlamlı heceyi al
