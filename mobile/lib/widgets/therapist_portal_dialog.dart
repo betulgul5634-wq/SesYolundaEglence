@@ -63,6 +63,27 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
 
   List<Map<String, dynamic>> get _students => _dkt.students;
 
+  List<PhonemeStat> _extractPhonemeStats(Map<String, dynamic> student) {
+    final sName = student['name']?.toString() ?? '';
+    final isActiveStudent = !RewardState().isGuest &&
+        RewardState().studentName.trim().toLowerCase() == sName.trim().toLowerCase() &&
+        RewardState().phonemeStats.isNotEmpty;
+    if (isActiveStudent) {
+      return RewardState().phonemeStats.values.toList();
+    }
+    final List<PhonemeStat> stats = [];
+    final rawPs = student['phoneme_stats'];
+    if (rawPs is Map && rawPs.isNotEmpty) {
+      for (final entry in rawPs.entries) {
+        if (entry.value is Map) {
+          final st = PhonemeStat.fromJson(Map<String, dynamic>.from(entry.value as Map));
+          if (st.totalAttempts > 0) stats.add(st);
+        }
+      }
+    }
+    return stats;
+  }
+
   void _printFullStudentReport(Map<String, dynamic> student) {
     if (!kIsWeb) return;
     final sName = student['name']?.toString() ?? 'Danışan';
@@ -74,9 +95,7 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
     final assess = (student['clinical_assessment'] as String? ?? '').trim();
     final sessions = (student['sessions'] as List<dynamic>?) ?? [];
 
-    final isActiveStudent = !RewardState().isGuest &&
-        RewardState().studentName.trim().toLowerCase() == sName.trim().toLowerCase();
-    final stats = isActiveStudent ? RewardState().phonemeStats.values : const <PhonemeStat>[];
+    final stats = _extractPhonemeStats(student);
     int initAtt = 0, initCor = 0, medAtt = 0, medCor = 0, finAtt = 0, finCor = 0;
     for (final s in stats) {
       initAtt += s.initialAttempts;
@@ -2521,9 +2540,10 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
         // 📊 POZİSYON BAZLI BAŞARI ANALİZİ (BAŞTA / ORTADA / SONDA) & SEANS TAKİP
         Builder(
           builder: (_) {
+            final stats = _extractPhonemeStats(std);
             final isActiveStudent = !RewardState().isGuest &&
                 RewardState().studentName.trim().toLowerCase() == (std['name']?.toString() ?? '').trim().toLowerCase();
-            final stats = isActiveStudent ? RewardState().phonemeStats.values : const <PhonemeStat>[];
+            final int streakCount = isActiveStudent ? RewardState().streakDays : ((std['streak_days'] as int?) ?? 0);
             int initAtt = 0, initCor = 0, medAtt = 0, medCor = 0, finAtt = 0, finCor = 0;
             for (final s in stats) {
               initAtt += s.initialAttempts;
@@ -2584,7 +2604,7 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(color: const Color(0xFFECFDF5), borderRadius: BorderRadius.circular(10)),
-                        child: Text('📅 ${sessions.length} Seans • 🔥 ${RewardState().streakDays} Gün Seri', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF047857))),
+                        child: Text('📅 ${sessions.length} Seans • 🔥 $streakCount Gün Seri', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.bold, color: Color(0xFF047857))),
                       ),
                     ],
                   ),
@@ -2592,6 +2612,32 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
                   posBar('Kelime Başında (Initial)', initPct, initCor, initAtt, const Color(0xFF16A34A)),
                   posBar('Kelime Ortasında (Medial)', medPct, medCor, medAtt, const Color(0xFF0284C7)),
                   posBar('Kelime Sonunda (Final)', finPct, finCor, finAtt, const Color(0xFFF59E0B)),
+                  if (stats.isNotEmpty) ...[
+                    const Divider(height: 18),
+                    const Text('Ses Ses Pozisyon Detayı:', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFF334155))),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: stats.map((s) {
+                        final iTxt = s.initialAttempts > 0 ? '%${s.initialAccuracy}' : '-';
+                        final mTxt = s.medialAttempts > 0 ? '%${s.medialAccuracy}' : '-';
+                        final fTxt = s.finalAttempts > 0 ? '%${s.finalAccuracy}' : '-';
+                        return Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF8FAFC),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                          ),
+                          child: Text(
+                            '/${s.phoneme.toLowerCase()}/  Baş: $iTxt • Orta: $mTxt • Son: $fTxt',
+                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF1E293B)),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ],
                 ],
               ),
             );
