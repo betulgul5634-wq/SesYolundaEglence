@@ -3119,14 +3119,12 @@ class _DiagnosticErrorDialog extends StatefulWidget {
 }
 
 class _DiagnosticErrorDialogState extends State<_DiagnosticErrorDialog> {
-  bool _isKidMode = true; // Varsayılan olarak çocuk modu aktiftir (pozitif teşvik & sıcak maskot)
   bool _isPlayingVoice = false;
 
   @override
   Widget build(BuildContext context) {
     final int score = widget.result.score;
     final int childEffort = (score > 0 ? score : 55).clamp(45, 95);
-    final int errorPct = widget.result.errorPercentage > 0 ? widget.result.errorPercentage : (100 - score);
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
@@ -3142,85 +3140,16 @@ class _DiagnosticErrorDialogState extends State<_DiagnosticErrorDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // ── MOD GEÇİŞ BUTONU: [🎈 Çocuk Modu] / [🔬 Uzman Modu] ──
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Colors.grey[100],
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    padding: const EdgeInsets.all(3),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        InkWell(
-                          onTap: () => setState(() => _isKidMode = true),
-                          borderRadius: BorderRadius.circular(12),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                            decoration: BoxDecoration(
-                              color: _isKidMode ? const Color(0xFF58CC02) : Colors.transparent,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Row(
-                              children: [
-                                const Text('🎈', style: TextStyle(fontSize: 13)),
-                                const SizedBox(width: 4),
-                                Text(
-                                  'Çocuk',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w900,
-                                    fontSize: 12,
-                                    color: _isKidMode ? Colors.white : Colors.black87,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        InkWell(
-                          onTap: () => setState(() => _isKidMode = false),
-                          borderRadius: BorderRadius.circular(12),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                            decoration: BoxDecoration(
-                              color: !_isKidMode ? const Color(0xFF1E88E5) : Colors.transparent,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Row(
-                              children: [
-                                const Text('🔬', style: TextStyle(fontSize: 13)),
-                                const SizedBox(width: 4),
-                                Text(
-                                  'Uzman',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w900,
-                                    fontSize: 12,
-                                    color: !_isKidMode ? Colors.white : Colors.black87,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.close_rounded, color: Colors.grey),
-                    onPressed: () => Navigator.pop(context),
-                  ),
-                ],
+              Align(
+                alignment: Alignment.topRight,
+                child: IconButton(
+                  icon: const Icon(Icons.close_rounded, color: Colors.grey),
+                  onPressed: () => Navigator.pop(context),
+                ),
               ),
-              const SizedBox(height: 12),
 
-              // ══════════════════════════════════════════════════════════════
-              // 1. ÇOCUK GÖRÜNÜMÜ: SICAK, POZİTİF VE TEŞVİK EDİCİ
-              // ══════════════════════════════════════════════════════════════
-              if (_isKidMode) ...[
-                Center(
+              // ÇOCUK GÖRÜNÜMÜ: SICAK, POZİTİF VE TEŞVİK EDİCİ
+              Center(
                   child: Column(
                     children: [
                       Container(
@@ -3278,288 +3207,6 @@ class _DiagnosticErrorDialogState extends State<_DiagnosticErrorDialog> {
                     ],
                   ),
                 ),
-              ] else ...[
-                // ══════════════════════════════════════════════════════════════
-                // 2. TERAPİST / UZMAN GÖRÜNÜMÜ: KLİNİK FONETİK ANALİZ
-                // ══════════════════════════════════════════════════════════════
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFEBEE),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: const Text('🔬', style: TextStyle(fontSize: 24)),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text(
-                            'Klinik Fonetik Rapor',
-                            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: Color(0xFFC62828)),
-                          ),
-                          Text(
-                            'Hedef: "${widget.result.targetText}"',
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.black54),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-
-                // 1. NE KADAR HATA YAPILDI? (YÜZDELİK METRE)
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFAFAFA),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: Colors.grey[200]!),
-                  ),
-                  child: Column(
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Row(
-                            children: [
-                              const Text('✅ ', style: TextStyle(fontSize: 13)),
-                              Text(
-                                'Doğruluk: %$score',
-                                style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFF2E7D32), fontSize: 12),
-                              ),
-                            ],
-                          ),
-                          Row(
-                            children: [
-                              const Text('⚠️ ', style: TextStyle(fontSize: 13)),
-                              Text(
-                                'Hata Oranı: %$errorPct',
-                                style: const TextStyle(fontWeight: FontWeight.w900, color: Color(0xFFD32F2F), fontSize: 12),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              flex: score.clamp(1, 100),
-                              child: Container(height: 10, color: const Color(0xFF58CC02)),
-                            ),
-                            Expanded(
-                              flex: errorPct.clamp(1, 100),
-                              child: Container(height: 10, color: const Color(0xFFFF5252)),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-
-                // 2. HARF HARF GÖRSEL KARŞILAŞTIRMA (DIFF)
-                if (widget.result.letterAnalysis.isNotEmpty) ...[
-                  const Text(
-                    '🔤 Harf Harf Telaffuz Karşılaştırması:',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Colors.black87),
-                  ),
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: Colors.grey[50],
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: Colors.grey[300]!),
-                    ),
-                    child: Column(
-                      children: [
-                        Row(
-                          children: [
-                            const SizedBox(
-                              width: 65,
-                              child: Text(
-                                'Hedef:',
-                                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: Colors.black54),
-                              ),
-                            ),
-                            Expanded(
-                              child: Wrap(
-                                spacing: 6,
-                                children: widget.result.letterAnalysis.map((item) {
-                                  return Container(
-                                    width: 30,
-                                    height: 30,
-                                    alignment: Alignment.center,
-                                    decoration: BoxDecoration(
-                                      color: item.isMatch ? const Color(0xFFE8F5E9) : const Color(0xFFFFEBEE),
-                                      borderRadius: BorderRadius.circular(8),
-                                      border: Border.all(
-                                        color: item.isMatch ? const Color(0xFF58CC02) : const Color(0xFFE53935),
-                                        width: 1.5,
-                                      ),
-                                    ),
-                                    child: Text(
-                                      item.targetChar,
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w900,
-                                        fontSize: 13,
-                                        color: item.isMatch ? const Color(0xFF2E7D32) : const Color(0xFFC62828),
-                                      ),
-                                    ),
-                                  );
-                                }).toList(),
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (_showDuyulanText) ...[
-                          const SizedBox(height: 8),
-                          Row(
-                            children: [
-                              const SizedBox(
-                                width: 65,
-                                child: Text(
-                                  'Duyulan:',
-                                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12, color: Colors.black54),
-                                ),
-                              ),
-                              Expanded(
-                                child: Wrap(
-                                  spacing: 6,
-                                  children: widget.result.letterAnalysis.map((item) {
-                                    return Container(
-                                      width: 30,
-                                      height: 30,
-                                      alignment: Alignment.center,
-                                      decoration: BoxDecoration(
-                                        color: item.isMatch ? const Color(0xFFE8F5E9) : const Color(0xFFFFEBEE),
-                                        borderRadius: BorderRadius.circular(8),
-                                        border: Border.all(
-                                          color: item.isMatch ? const Color(0xFF58CC02) : const Color(0xFFE53935),
-                                          width: 1.5,
-                                        ),
-                                      ),
-                                      child: Text(
-                                        item.spokenChar,
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.w900,
-                                          fontSize: 13,
-                                          color: item.isMatch ? const Color(0xFF2E7D32) : const Color(0xFFC62828),
-                                        ),
-                                      ),
-                                    );
-                                  }).toList(),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-
-                // 3. KLİNİK HATA TEŞHİSİ VE ÇÖZÜMÜ
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFFF8E1),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFFFFB300), width: 1.5),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          const Icon(Icons.psychology_alt_rounded, color: Color(0xFFE65100), size: 18),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              widget.result.errorType.isNotEmpty ? widget.result.errorType : 'Fonetik Analiz',
-                              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: Color(0xFFE65100)),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        widget.result.errorDetail.isNotEmpty ? widget.result.errorDetail : widget.result.feedback,
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF424242), height: 1.3),
-                      ),
-                      if (widget.result.articulatoryCorrection.isNotEmpty) ...[
-                        const SizedBox(height: 8),
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: const Color(0xFFFFD54F)),
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text('🗣️ ', style: TextStyle(fontSize: 14)),
-                              Expanded(
-                                child: Text(
-                                  'Ağız Pozisyonu: ${widget.result.articulatoryCorrection}',
-                                  style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: Color(0xFFE65100)),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                      if (widget.result.clinicalSummary.isNotEmpty) ...[
-                        const SizedBox(height: 8),
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(9),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF0F9FF),
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: const Color(0xFF7DD3FC)),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Wrap(
-                                spacing: 6,
-                                runSpacing: 4,
-                                children: [
-                                  _miniMetricBadge('🎯 Benzerlik: %${widget.result.acousticSimilarityScore}', const Color(0xFF0369A1)),
-                                  _miniMetricBadge('📉 Sapma: %${widget.result.acousticDeviationScore}', const Color(0xFFB45309)),
-                                  if (widget.result.sessionMetrics['attempt_count'] != null &&
-                                      (widget.result.sessionMetrics['attempt_count'] as num) > 0) ...[
-                                    _miniMetricBadge('✅ Başarı: %${widget.result.sessionMetrics['target_success_rate'] ?? 0}', const Color(0xFF15803D)),
-                                    _miniMetricBadge('🔁 Yer Değ.: %${widget.result.sessionMetrics['substitution_rate'] ?? 0}', const Color(0xFFB91C1C)),
-                                  ],
-                                ],
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                '📊 ${widget.result.clinicalSummary}',
-                                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Color(0xFF0C4A6E), height: 1.3),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
 
               const SizedBox(height: 18),
 
@@ -3653,20 +3300,6 @@ class _DiagnosticErrorDialogState extends State<_DiagnosticErrorDialog> {
             ],
           ),
         ),
-      ),
-    );
-  }
-  Widget _miniMetricBadge(String text, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: color.withValues(alpha: 0.35)),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: color),
       ),
     );
   }
