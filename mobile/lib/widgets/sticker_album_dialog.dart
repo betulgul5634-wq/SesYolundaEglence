@@ -3,7 +3,6 @@ import '../data/sound_groups_data.dart';
 import '../models/reward_state.dart';
 import '../services/audio_speech_service.dart';
 import '../services/sound_effects_service.dart';
-import '../utils/word_pictogram_helper.dart';
 
 class _CartoonStickerSpec {
   final String title;
@@ -66,6 +65,25 @@ class StickerAlbumDialog extends StatelessWidget {
     'Y': _CartoonStickerSpec(title: 'Yıldız Savaşçısı', emoji: '🌟', bgTop: Color(0xFFFFF8E1), bgBottom: Color(0xFFFFE082)),
   };
 
+  static const List<_CartoonStickerSpec> _bonusCartoonStickers = [
+    _CartoonStickerSpec(title: 'Uzay Roketi', emoji: '🚀', bgTop: Color(0xFFE3F2FD), bgBottom: Color(0xFF90CAF9)),
+    _CartoonStickerSpec(title: 'Süper Sincap', emoji: '🐿️', bgTop: Color(0xFFFFF3E0), bgBottom: Color(0xFFFFCC80)),
+    _CartoonStickerSpec(title: 'Deniz Kızı', emoji: '🧜‍♀️', bgTop: Color(0xFFE0F7FA), bgBottom: Color(0xFF80DEEA)),
+    _CartoonStickerSpec(title: 'Dans Eden Penguen', emoji: '🐧', bgTop: Color(0xFFECEFF1), bgBottom: Color(0xFFB0BEC5)),
+    _CartoonStickerSpec(title: 'Neşeli Kardan Adam', emoji: '⛄', bgTop: Color(0xFFE1F5FE), bgBottom: Color(0xFFB3E5FC)),
+    _CartoonStickerSpec(title: 'Şirin Koala', emoji: '🐨', bgTop: Color(0xFFF3E5F5), bgBottom: Color(0xFFCE93D8)),
+    _CartoonStickerSpec(title: 'Müzik Notası', emoji: '🎵', bgTop: Color(0xFFFCE4EC), bgBottom: Color(0xFFF48FB1)),
+    _CartoonStickerSpec(title: 'Sihirli Değnek', emoji: '🪄', bgTop: Color(0xFFEDE7F6), bgBottom: Color(0xFFB39DDB)),
+    _CartoonStickerSpec(title: 'Hızlı Çita', emoji: '🐆', bgTop: Color(0xFFFFFDE7), bgBottom: Color(0xFFFFF59D)),
+    _CartoonStickerSpec(title: 'Bal Arısı', emoji: '🐝', bgTop: Color(0xFFFFF8E1), bgBottom: Color(0xFFFFE082)),
+    _CartoonStickerSpec(title: 'Altın Kupa', emoji: '🏆', bgTop: Color(0xFFFFF3E0), bgBottom: Color(0xFFFFB74D)),
+    _CartoonStickerSpec(title: 'Gökkuşağı Bulutu', emoji: '🌈', bgTop: Color(0xFFE8F5E9), bgBottom: Color(0xFFA5D6A7)),
+    _CartoonStickerSpec(title: 'Kral Tavşan', emoji: '🐇', bgTop: Color(0xFFFCE4EC), bgBottom: Color(0xFFF8BBD0)),
+    _CartoonStickerSpec(title: 'Şef Ahtapot', emoji: '🐙', bgTop: Color(0xFFFFEBEE), bgBottom: Color(0xFFEF9A9A)),
+    _CartoonStickerSpec(title: 'Tembel Dost', emoji: '🦥', bgTop: Color(0xFFEFEBE9), bgBottom: Color(0xFFBCAAA4)),
+    _CartoonStickerSpec(title: 'Mutlu Fil', emoji: '🐘', bgTop: Color(0xFFE8EAF6), bgBottom: Color(0xFF9FA8DA)),
+  ];
+
   @override
   Widget build(BuildContext context) {
     final rewardState = RewardState();
@@ -76,7 +94,6 @@ class StickerAlbumDialog extends StatelessWidget {
       listenable: rewardState,
       builder: (context, _) {
         final List<_AlbumSticker> allStickers = [];
-        final Set<String> seenTitles = {};
 
         for (final stage in kBookStages) {
           final letter = stage.soundLetter.trim().toUpperCase();
@@ -94,6 +111,20 @@ class StickerAlbumDialog extends StatelessWidget {
               bgTop: spec?.bgTop ?? const Color(0xFFFFFDE7),
               bgBottom: spec?.bgBottom ?? const Color(0xFFFFF59D),
               isUnlocked: unlocked,
+            ),
+          );
+        }
+
+        for (final bonus in _bonusCartoonStickers) {
+          allStickers.add(
+            _AlbumSticker(
+              title: bonus.title,
+              emoji: bonus.emoji,
+              phonemeLabel: 'Özel Ödül',
+              soundLetter: 'Bonus',
+              bgTop: bonus.bgTop,
+              bgBottom: bonus.bgBottom,
+              isUnlocked: rewardState.isStickerUnlocked(bonus.title),
             ),
           );
         }
