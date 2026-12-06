@@ -959,23 +959,38 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
               ElevatedButton.icon(
                 onPressed: () {
                   final rawPhone = phoneCtrl.text.trim();
-                  if (rawPhone.isNotEmpty) {
-                    student['parent_phone'] = rawPhone;
-                    _dkt.saveToLocalStorage();
+                  var digits = rawPhone.replaceAll(RegExp(r'[^0-9]'), '');
+                  if (digits.isEmpty) {
+                    setModalState(() {
+                      sentSuccess = true;
+                      statusMessage = '⚠️ Lütfen mesajın gönderileceği veli telefon numarasını girin (ör. 05XX XXX XX XX).';
+                    });
+                    return;
                   }
-                  var phone = rawPhone.replaceAll(RegExp(r'[^0-9]'), '');
-                  if (phone.startsWith('0')) phone = '90${phone.substring(1)}';
+                  if (digits.length == 10 && digits.startsWith('5')) {
+                    digits = '90$digits';
+                  } else if (digits.length == 11 && digits.startsWith('05')) {
+                    digits = '90${digits.substring(1)}';
+                  }
+                  if (digits.length < 12 || !digits.startsWith('905')) {
+                    setModalState(() {
+                      sentSuccess = true;
+                      statusMessage = '⚠️ Geçerli bir cep telefonu numarası girin (ör. 0555 123 45 67).';
+                    });
+                    return;
+                  }
+                  student['parent_phone'] = rawPhone;
+                  _dkt.saveToLocalStorage();
+
                   final text = Uri.encodeComponent(buildReportText());
-                  final waUrl = phone.isNotEmpty
-                      ? 'https://api.whatsapp.com/send?phone=$phone&text=$text'
-                      : 'https://api.whatsapp.com/send?text=$text';
+                  final waUrl = 'https://wa.me/$digits?text=$text';
                   if (kIsWeb) {
                     html.window.open(waUrl, '_blank');
                   }
                   _sfx.playSuccessDing();
                   setModalState(() {
                     sentSuccess = true;
-                    statusMessage = '💬 WhatsApp açıldı! Karne veliye iletilmeye hazır.';
+                    statusMessage = '💬 +$digits numaralı WhatsApp sohbeti karne mesajıyla açıldı! WhatsApp\'ta Gönder\'e basarak iletebilirsiniz.';
                   });
                 },
                 icon: const Icon(Icons.send_rounded, size: 15, color: Colors.white),
