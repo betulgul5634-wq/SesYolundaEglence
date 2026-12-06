@@ -2367,6 +2367,7 @@ async def evaluate_story(
     story_text: str = Form(...),
     target_phoneme: str = Form(...),
     spoken_text: Optional[str] = Form(None),
+    student_name: Optional[str] = Form(None),
     audio_file: Optional[UploadFile] = File(None)
 ):
     file_bytes = await audio_file.read() if audio_file else b""
@@ -2376,6 +2377,18 @@ async def evaluate_story(
     p_clean = re.sub(r'[/ -]', '', target_phoneme.lower()).strip()
 
     acoustics = analyze_audio_acoustics(file_bytes) if file_bytes else {"valid": False, "has_voice": False}
+
+    if file_bytes and len(file_bytes) > 200 and acoustics.get("has_voice") and student_name:
+        try:
+            rec_dir = os.path.join(os.path.dirname(__file__), "student_recordings")
+            os.makedirs(rec_dir, exist_ok=True)
+            safe_stu = re.sub(r'[^a-zA-Z0-9_\-çğıöşüÇĞİÖŞÜ]', '_', student_name.strip())[:30]
+            ts = int(time.time())
+            fname = f"{ts}__{safe_stu}__{p_clean}__hikaye.wav"
+            with open(os.path.join(rec_dir, fname), "wb") as f:
+                f.write(file_bytes)
+        except Exception:
+            pass
 
     # Eğer mikrofon ses dosyası geldiyse Whisper STT ile çözümle (event loop'u bloklamadan thread'de çalıştır)
     if file_bytes and len(file_bytes) > 200 and acoustics.get("has_voice"):

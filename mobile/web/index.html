@@ -830,7 +830,10 @@
               playWithHtmlAudio(blob);
               return;
             }
-            actx.decodeAudioData(buf.slice(0), (audioBuf) => {
+            actx.decodeAudioData(buf.slice(0), async (audioBuf) => {
+              if (actx.state === 'suspended') {
+                try { await actx.resume(); } catch(e) {}
+              }
               if (window._currentPlaybackSource) {
                 try { window._currentPlaybackSource.stop(); } catch(e) {}
               }
@@ -845,7 +848,11 @@
                 console.log('[playLastRecordedAudio] Çalma tamamlandı.');
                 window.dispatchEvent(new CustomEvent('playback_ended'));
               };
-              source.start(0);
+              try {
+                source.start(0);
+              } catch(e) {
+                playWithHtmlAudio(blob);
+              }
             }, (err) => {
               console.warn('decodeAudioData hatası, HTML5 Audio deneniyor:', err);
               playWithHtmlAudio(blob);

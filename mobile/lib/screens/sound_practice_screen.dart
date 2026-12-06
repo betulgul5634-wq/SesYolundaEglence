@@ -3558,7 +3558,7 @@ class _DiagnosticErrorDialogState extends State<_DiagnosticErrorDialog> {
                   ),
                   onPressed: _isPlayingVoice ? null : () {
                     setState(() => _isPlayingVoice = true);
-                    Future.delayed(const Duration(seconds: 5), () {
+                    Future.delayed(const Duration(seconds: 45), () {
                       if (mounted && _isPlayingVoice) {
                         setState(() => _isPlayingVoice = false);
                       }
