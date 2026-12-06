@@ -685,7 +685,7 @@ class AudioSpeechService {
       targetText: target,
       score: 25,
       isMatched: false,
-      feedback: 'Sen "$recognized" dedin. Hedef olan "$phoneme" sesini tam duyamadım. Dudaklarına dikkat ederek tekrar dene! 💪',
+      feedback: 'Hedef olan "$phoneme" sesini tam duyamadım. Dudaklarına ve diline dikkat ederek tekrar dene! 💪',
     );
   }
 
