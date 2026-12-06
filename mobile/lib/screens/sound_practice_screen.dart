@@ -102,7 +102,7 @@ class _SoundPracticeScreenState extends State<SoundPracticeScreen>
   void initState() {
     super.initState();
     _tabController = TabController(
-      length: 5,
+      length: 4,
       vsync: this,
       initialIndex: 0, // Her zaman 1. basamak olan '1. Heceler' ile başlar!
     );
@@ -1195,7 +1195,6 @@ class _SoundPracticeScreenState extends State<SoundPracticeScreen>
             Tab(icon: Text('🎯', style: TextStyle(fontSize: 16)), text: '2. Kelimeler'),
             Tab(icon: Text('💬', style: TextStyle(fontSize: 16)), text: '3. İkili Kelimeler'),
             Tab(icon: Text('📝', style: TextStyle(fontSize: 16)), text: '4. Cümleler'),
-            Tab(icon: Text('📖', style: TextStyle(fontSize: 16)), text: '5. Hikaye'),
           ],
         ),
       ),
@@ -1265,7 +1264,6 @@ class _SoundPracticeScreenState extends State<SoundPracticeScreen>
             _buildWordsPositionalView(stage.content, primaryColor),
             _buildPhrasesTab(stage.content, primaryColor),
             _buildSentencesTab(stage.content, primaryColor),
-            _buildStoryView(stage.content.storyTitle, stage.content.storyContent, primaryColor),
           ],
         ),
       ),
@@ -1279,10 +1277,10 @@ class _SoundPracticeScreenState extends State<SoundPracticeScreen>
         ? 'hecelerini'
         : (lvl == 2
             ? 'kelimelerini'
-            : (lvl == 3 ? 'ikili kelimelerini' : (lvl == 4 ? 'cümlelerini' : 'hikaye cümlelerini')));
+            : (lvl == 3 ? 'ikili kelimelerini' : 'cümlelerini'));
     final stageBadge = lvl == 1
         ? 'Heceler'
-        : (lvl == 2 ? 'Kelimeler' : (lvl == 3 ? 'İkili Kelimeler' : (lvl == 4 ? 'Cümleler' : 'Hikaye')));
+        : (lvl == 2 ? 'Kelimeler' : (lvl == 3 ? 'İkili Kelimeler' : 'Cümleler'));
     final gameName = '🦁 SES CANAVARI: ${stage.phoneme} ($stageBadge Avı!)';
     const gameGrad = [Color(0xFFFFD54F), Color(0xFFFF9800)];
 
