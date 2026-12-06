@@ -57,6 +57,7 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
   int _activeTabIndex = 0;
   String _searchQuery = '';
   String _filterPhoneme = 'ALL';
+  bool _showPhonemeFilter = false;
   Map<String, dynamic>? _selectedStudent;
   dynamic _selectedReportStudentId = 1;
   final TextEditingController _clinicalNoteCtrl = TextEditingController();
@@ -2083,30 +2084,75 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
 
     return Column(
       children: [
-        // Arama ve Filtre Kontrolleri
+        // Arama ve Açılır Fonem Filtre Kontrolü (Telefonda yer kaplamaz)
         Padding(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
-          child: Row(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: TextField(
-                  onChanged: (v) => setState(() => _searchQuery = v),
-                  decoration: InputDecoration(
-                    hintText: 'Danışan adı veya klinik tanı ara...',
-                    hintStyle: const TextStyle(fontSize: 12),
-                    prefixIcon: const Icon(Icons.search_rounded, size: 18),
-                    filled: true,
-                    fillColor: Colors.white,
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      onChanged: (v) => setState(() => _searchQuery = v),
+                      decoration: InputDecoration(
+                        hintText: 'Danışan adı veya klinik tanı ara...',
+                        hintStyle: const TextStyle(fontSize: 12),
+                        prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                        filled: true,
+                        fillColor: Colors.white,
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      ),
+                    ),
                   ),
-                ),
+                  const SizedBox(width: 8),
+                  InkWell(
+                    onTap: () => setState(() => _showPhonemeFilter = !_showPhonemeFilter),
+                    borderRadius: BorderRadius.circular(14),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
+                      decoration: BoxDecoration(
+                        color: _filterPhoneme != 'ALL' || _showPhonemeFilter
+                            ? const Color(0xFF1E88E5)
+                            : Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: _filterPhoneme != 'ALL' || _showPhonemeFilter
+                              ? const Color(0xFF1E88E5)
+                              : const Color(0xFFCBD5E1),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            _filterPhoneme == 'ALL' ? 'Ses: Tümü' : 'Ses: $_filterPhoneme',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              color: _filterPhoneme != 'ALL' || _showPhonemeFilter
+                                  ? Colors.white
+                                  : const Color(0xFF334155),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Icon(
+                            _showPhonemeFilter ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+                            size: 18,
+                            color: _filterPhoneme != 'ALL' || _showPhonemeFilter
+                                ? Colors.white
+                                : const Color(0xFF475569),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 12),
-              // Fonem Filtresi (Tüm 20 Klinik Ses)
-              Flexible(
-                flex: 2,
-                child: Wrap(
+              if (_showPhonemeFilter) ...[
+                const SizedBox(height: 8),
+                Wrap(
                   spacing: 6,
                   runSpacing: 6,
                   children: [
@@ -2119,11 +2165,14 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
                       label: Text(f == 'ALL' ? 'Tümü' : f, style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: isSelected ? Colors.white : Colors.black87)),
                       selected: isSelected,
                       selectedColor: const Color(0xFF1E88E5),
-                      onSelected: (v) => setState(() => _filterPhoneme = f),
+                      onSelected: (v) => setState(() {
+                        _filterPhoneme = f;
+                        _showPhonemeFilter = false;
+                      }),
                     );
                   }).toList(),
                 ),
-              ),
+              ],
             ],
           ),
         ),
