@@ -3,6 +3,7 @@ import '../models/reward_state.dart';
 import '../services/sound_effects_service.dart';
 import 'interactive_avatar_widget.dart';
 import 'animated_dancing_character.dart';
+import 'subway_character_hub_dialog.dart';
 import 'subway_surfers_unlock_dialog.dart';
 
 class _ShopItem {
@@ -100,7 +101,10 @@ class _AvatarWardrobeSheetState extends State<AvatarWardrobeSheet> {
             category: 'avatar',
             name: kSubwayCharacters[i].name,
             emoji: kSubwayCharacters[i].avatarEmoji,
-            gemPrice: i == 0 ? 0 : 40 + (i * 10),
+            gemPrice: SubwayRosterCharacter.gemPriceFor(
+              kSubwayCharacters[i].id,
+              fallback: i == 0 ? 0 : 350,
+            ),
           ),
       ];
 

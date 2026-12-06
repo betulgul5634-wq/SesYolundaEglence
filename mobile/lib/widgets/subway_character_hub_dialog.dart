@@ -34,6 +34,7 @@ class SubwayRosterCharacter {
     'char_yildiz': 29400,
     'char_ejder': 33000,
   };
+  static int gemPriceFor(String id, {int fallback = 0}) => _gemCostTable[id] ?? fallback;
   int get requiredGems => _gemCostTable[id] ?? (requiredStars * 2);
   final int speed;
   final int rhythm;
