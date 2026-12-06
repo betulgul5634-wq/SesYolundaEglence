@@ -26,13 +26,15 @@ class TherapistStateService extends ChangeNotifier {
   Future<void> fetchStudentsFromBackend() async {
     if (!kIsWeb) return;
     try {
+      final token = (html.window.localStorage['sye_auth_token'] ?? '').trim();
+      final role = (html.window.localStorage['sye_user_role'] ?? '').trim().toLowerCase();
+      if (token.isEmpty || (role.isNotEmpty && role != 'therapist')) return;
       final code = _therapistCode.trim().toUpperCase();
       final query = code.isNotEmpty ? '?therapist_code=${Uri.encodeComponent(code)}' : '';
-      final token = html.window.localStorage['sye_auth_token'] ?? '';
       final req = await html.HttpRequest.request(
         '/api/therapist/students$query',
         method: 'GET',
-        requestHeaders: token.isNotEmpty ? {'Authorization': 'Bearer $token'} : null,
+        requestHeaders: {'Authorization': 'Bearer $token'},
       );
       final respText = req.responseText ?? '{}';
       final decoded = jsonDecode(respText) as Map<String, dynamic>;

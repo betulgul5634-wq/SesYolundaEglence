@@ -2798,6 +2798,38 @@ class _TherapistPortalDialogState extends State<TherapistPortalDialog> {
 
   // ── SEÇENEK 4: KLİNİK GELİŞİM KARNESİ GÖRÜNÜMÜ (DKT HESABINA ENTEGRE) ─────────
   Widget _buildClinicalReportCardView() {
+    if (_students.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: const Color(0xFFE2E8F0)),
+            ),
+            child: const Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text('📑', style: TextStyle(fontSize: 40)),
+                SizedBox(height: 10),
+                Text(
+                  'Henüz kayıtlı danışan yok',
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
+                ),
+                SizedBox(height: 6),
+                Text(
+                  'Danışan Çocuklar sekmesinden danışan eklediğinizde veya danışanlarınız terapist kodunuzla kaydolduğunda Klinik Gelişim Karnesi burada oluşturulur.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12.5, color: Color(0xFF64748B), height: 1.4),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     final rewardState = RewardState();
     final currentStudent = _students.firstWhere(
       (s) => s['id'] == _selectedReportStudentId,

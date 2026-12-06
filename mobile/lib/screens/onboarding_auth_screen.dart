@@ -593,7 +593,7 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen>
                   ),
                 ),
                 const Text(
-                  'ni okudum ve veli/kullanıcı olarak açık rıza veriyorum.',
+                  '\'ni okudum ve açık rıza veriyorum.',
                   style: TextStyle(fontSize: 11.5, color: Color(0xFF334155), fontWeight: FontWeight.w600),
                 ),
               ],
@@ -753,6 +753,7 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen>
           decoration: InputDecoration(
             prefixIcon: const Icon(Icons.medical_services_outlined, size: 18),
             helperText: '🔑 Kod girdiğinizde konuşma verileriniz doğrudan terapistinize aktarılır.',
+            helperMaxLines: 2,
             helperStyle: const TextStyle(fontSize: 10, color: Color(0xFF64748B)),
             filled: true,
             fillColor: const Color(0xFFF8FAFC),
@@ -1274,13 +1275,20 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen>
     }
 
     final therapistData = data['therapist'] as Map<String, dynamic>?;
+    final tCode = therapistData?['therapist_code']?.toString() ?? _assignedTherapistCode;
+    if (kIsWeb && data['access_token'] != null) {
+      html.window.localStorage['sye_auth_token'] = data['access_token'].toString();
+      html.window.localStorage['sye_user_role'] = 'therapist';
+      html.window.localStorage['sye_student_name'] = name;
+      html.window.localStorage['sye_therapist_code'] = tCode;
+    }
     _dkt.registerTherapist(
       name: name,
       clinic: clinic,
       email: email,
       edevletDocNo: doc,
       password: pass,
-      therapistCode: therapistData?['therapist_code']?.toString() ?? _assignedTherapistCode,
+      therapistCode: tCode,
     );
     _rewardState.setGuestMode(false);
     _rewardState.setTherapistEmail(email);
@@ -1411,6 +1419,7 @@ class _OnboardingAuthScreenState extends State<OnboardingAuthScreen>
           decoration: InputDecoration(
             prefixIcon: const Icon(Icons.vpn_key_rounded, size: 18, color: Color(0xFF0284C7)),
             helperText: '🔑 Kod girdiğinizde konuşma verileriniz doğrudan terapistinize aktarılır.',
+            helperMaxLines: 2,
             helperStyle: const TextStyle(fontSize: 10, color: Color(0xFF64748B)),
             filled: true,
             fillColor: const Color(0xFFF8FAFC),
