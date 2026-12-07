@@ -2009,7 +2009,7 @@ def _evaluate_audio_core(
     if pos_substitution and not ctc_conf_cons:
         ctc_conf_cons = ctc_dec[0]
     f_acoustic_verified = False
-    if has_strong_substitution and ctc_dec and (len(ctc_dec) <= max(4, len(clean_target) + 2) or (is_syllable and p_clean in ("f", "v"))):
+    if has_strong_substitution and ctc_dec and (len(ctc_dec) <= max(4, len(clean_target) + 2) or (is_syllable and p_clean in ("f", "v")) or (not is_syllable and p_clean == "f" and clean_target.startswith("f"))):
         # 2-of-3 uzlaşı hakemi: CTC ikame şüphesi verdiyse ve tarayıcı hedefi duyduysa Whisper ile doğrula
         browser_clean_pre = re.sub(r'[^\w\sğüşıöç]', '', (spoken_text or "").lower()).strip()
         if is_syllable and browser_clean_pre == clean_target and file_bytes and ctc_target_prob >= 0.15:
@@ -2070,6 +2070,23 @@ def _evaluate_audio_core(
                 if w_v_clean == clean_target or _is_syllable_phonetic_match(clean_target, w_v_clean, p_clean):
                     has_strong_substitution = False
                     f_acoustic_verified = True
+        elif not is_syllable:
+            w_word_clean = re.sub(r'[^\w\sğüşıöç]', '', (whisper_recognized or "").lower()).strip()
+            if browser_clean_pre == clean_target and w_word_clean == clean_target:
+                has_strong_substitution = False
+            elif (
+                p_clean == "f"
+                and clean_target.startswith("f")
+                and len(ctc_dec) >= 3
+                and ctc_dec[1:] == clean_target[1:]
+                and ctc_dec[0] in ("s", "ş", "t", "z", "h")
+                and file_bytes
+                and _is_nonsibilant_labiodental_f(file_bytes)
+            ):
+                has_strong_substitution = False
+                spoken = target_text
+                clean_spoken = clean_target
+                all_candidates = [target_text]
     if (
         not has_strong_substitution
         and not f_acoustic_verified
@@ -2081,7 +2098,22 @@ def _evaluate_audio_core(
         and _is_nonsibilant_labiodental_f(file_bytes)
     ):
         f_acoustic_verified = True
-        if has_strong_substitution and (is_syllable or not (spoken_text or "").strip()):
+    if (
+        not has_strong_substitution
+        and not is_syllable
+        and p_clean == "f"
+        and clean_target.startswith("f")
+        and ctc_dec
+        and len(ctc_dec) >= 3
+        and ctc_dec[1:] == clean_target[1:]
+        and ctc_dec[0] in ("s", "ş", "t", "z", "h")
+        and file_bytes
+        and _is_nonsibilant_labiodental_f(file_bytes)
+    ):
+        spoken = target_text
+        clean_spoken = clean_target
+        all_candidates = [target_text]
+    if has_strong_substitution and (is_syllable or not (spoken_text or "").strip()):
             spoken = ctc_dec
             clean_spoken = re.sub(r'[^\w\sğüşıöç]', '', spoken.lower()).strip()
             letter_analysis = _build_letters(clean_target, clean_spoken)
@@ -2347,6 +2379,21 @@ def _evaluate_audio_core(
     # (Ancak "bot" -> "bo" gibi hece/ses düşürmelerini ASLA geçirme: len(clean_spoken) >= len(clean_target) şart!)
     t_words = clean_target.split()
     s_words = clean_spoken.split()
+    _merged_phrase_ok = bool(
+        " " in clean_target
+        and len(t_words) >= 2
+        and len(s_words) == 1
+        and ctc_result
+        and ctc_result.get("target_prob", 0.0) >= 0.90
+        and p_clean in clean_spoken
+        and (
+            clean_spoken.count(p_clean) >= sum(1 for tw in t_words if p_clean in tw)
+            or (
+                difflib.SequenceMatcher(None, clean_target.replace(" ", ""), clean_spoken).ratio() >= 0.68
+                and len(clean_spoken) >= len(clean_target.replace(" ", "")) - 3
+            )
+        )
+    )
     phrase_pos_ok = (
         (
             len(t_words) == len(s_words)
@@ -2356,6 +2403,7 @@ def _evaluate_audio_core(
             len(s_words) > len(t_words)
             and sum(1 for sw in s_words if p_clean in sw) >= sum(1 for tw in t_words if p_clean in tw)
         )
+        or _merged_phrase_ok
     )
     target_pos_ok = (
         (not clean_target.startswith(p_clean) or clean_spoken.startswith(p_clean))
@@ -2365,7 +2413,7 @@ def _evaluate_audio_core(
     )
     ctc_ok_for_word = (ctc_result is None) or (ctc_result.get("target_prob", 0.0) >= 0.45)
     word_sim_ratio = difflib.SequenceMatcher(None, clean_target, clean_spoken).ratio() if clean_target and clean_spoken else 0.0
-    len_tgt_cmp = len(clean_target) if p_clean == "ğ" else len(clean_target.replace("ğ", ""))
+    len_tgt_cmp = len(clean_target.replace(" ", "")) if _merged_phrase_ok else (len(clean_target) if p_clean == "ğ" else len(clean_target.replace("ğ", "")))
     len_spk_cmp = len(clean_spoken) if p_clean == "ğ" else len(clean_spoken.replace("ğ", ""))
     t_vow_3c = [c for c in clean_target if c in "aeıioöuü"]
     s_vow_3c = [c for c in clean_spoken if c in "aeıioöuü"]
@@ -2377,9 +2425,9 @@ def _evaluate_audio_core(
         and ctc_result.get("target_prob", 0.0) >= 0.90
         and all((tc != p_clean) or (sc == p_clean) for tc, sc in zip(clean_target, clean_spoken))
     )
-    min_3c_sim = 0.58 if (_ctc_exact_pos_match or (len(clean_target) >= 4 and len(clean_spoken) == len(clean_target) and t_vow_3c and t_vow_3c == s_vow_3c) or (" " in clean_target and phrase_pos_ok and ctc_nospace_sim >= 0.70)) else 0.65
-    min_len_3c = (len_tgt_cmp - 2) if (" " in clean_target and len(t_words) == len(s_words) and phrase_pos_ok and word_sim_ratio >= 0.78) else len_tgt_cmp
-    max_len_diff_3c = max(2, len(t_words)) if (" " in clean_target and len(t_words) == len(s_words) and phrase_pos_ok and word_sim_ratio >= 0.78) else 2
+    min_3c_sim = 0.58 if (_ctc_exact_pos_match or _merged_phrase_ok or (len(clean_target) >= 4 and len(clean_spoken) == len(clean_target) and t_vow_3c and t_vow_3c == s_vow_3c) or (" " in clean_target and phrase_pos_ok and ctc_nospace_sim >= 0.70)) else 0.65
+    min_len_3c = (len_tgt_cmp - 3) if _merged_phrase_ok else ((len_tgt_cmp - 2) if (" " in clean_target and len(t_words) == len(s_words) and phrase_pos_ok and word_sim_ratio >= 0.78) else len_tgt_cmp)
+    max_len_diff_3c = max(3, len(t_words)) if _merged_phrase_ok else (max(2, len(t_words)) if (" " in clean_target and len(t_words) == len(s_words) and phrase_pos_ok and word_sim_ratio >= 0.78) else 2)
     if (
         len(clean_target) >= 3
         and not has_strong_substitution
