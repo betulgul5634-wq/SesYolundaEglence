@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: ses-yolunda-eglence
+    runtime: docker
+    dockerfilePath: ./Dockerfile.cloud
+    plan: free
+    envVars:
+      - key: SERVE_WEB
+        value: "1"
+      - key: LIGHT_CLOUD_MODE
+        value: "1"
+      - key: GROQ_API_KEY
+        sync: false

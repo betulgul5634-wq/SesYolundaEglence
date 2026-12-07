@@ -1048,6 +1048,8 @@ PHONEME_CLINICAL_HINTS: dict[str, str] = {
 
 def _analyze_syllable_with_w2v2_ctc(wav_bytes: bytes, clean_target: str, p_clean: str) -> dict:
     """Pure acoustic Turkish Wav2Vec2-CTC (zero word dictionary) + GOP phoneme probability."""
+    if os.getenv("LIGHT_CLOUD_MODE", "0") == "1":
+        return {"decoded": "", "target_prob": 0.0, "top_consonant": "", "top_prob": 0.0, "confused_consonant": "", "confused_prob": 0.0}
     try:
         import torch
         base_audio = _prepare_audio_16k(wav_bytes)
@@ -1118,6 +1120,9 @@ def _get_whisper_model():
     return _whisper_model
 
 def _preload_whisper_bg():
+    if os.getenv("LIGHT_CLOUD_MODE", "0") == "1":
+        print("[Light Cloud Mode] Skipping local Wav2Vec2/Whisper preload.", flush=True)
+        return
     try:
         _get_w2v2_ctc()
     except Exception as e:
@@ -1150,6 +1155,28 @@ def _build_contrastive_syllable_prompt(clean_target: str, p_clean: str) -> str:
 
 def _transcribe_with_whisper(wav_bytes: bytes, clean_target: str, p_clean: str, is_syllable: bool) -> str:
     try:
+        if os.getenv("LIGHT_CLOUD_MODE", "0") == "1":
+            groq_key = os.getenv("GROQ_API_KEY", "").strip()
+            if groq_key:
+                try:
+                    syl_prompt = _build_contrastive_syllable_prompt(clean_target, p_clean) if is_syllable else None
+                    data = {"model": "whisper-large-v3-turbo", "language": "tr", "temperature": "0"}
+                    if syl_prompt:
+                        data["prompt"] = syl_prompt
+                    resp = requests.post(
+                        "https://api.groq.com/openai/v1/audio/transcriptions",
+                        headers={"Authorization": f"Bearer {groq_key}"},
+                        files={"file": ("audio.wav", wav_bytes, "audio/wav")},
+                        data=data,
+                        timeout=12,
+                    )
+                    if resp.ok:
+                        txt = (resp.json().get("text") or "").strip().strip(" .,!?;:\"'")
+                        print(f"[Groq Whisper STT] Target: '{clean_target}' -> '{txt}'", flush=True)
+                        return txt
+                except Exception as ge:
+                    print(f"[Groq Whisper Warning] {ge}", flush=True)
+            return ""
         base_audio = _prepare_audio_16k(wav_bytes)
         if base_audio is None:
             return ""
@@ -1640,7 +1667,7 @@ def _evaluate_audio_core(
     ctc_result = None
     whisper_recognized = ""
     ctc_voicing_diff = False
-    if file_bytes and len(file_bytes) > 200 and acoustics.get("has_voice"):
+    if file_bytes and len(file_bytes) > 200 and acoustics.get("has_voice") and os.getenv("LIGHT_CLOUD_MODE", "0") != "1":
         if " " in clean_target and len(clean_target) <= 28:
             from concurrent.futures import ThreadPoolExecutor
             with ThreadPoolExecutor(max_workers=2) as pool:
@@ -2595,7 +2622,7 @@ async def evaluate_story(
             pass
 
     # Eğer mikrofon ses dosyası geldiyse Whisper STT ile çözümle (event loop'u bloklamadan thread'de çalıştır)
-    if file_bytes and len(file_bytes) > 200 and acoustics.get("has_voice"):
+    if file_bytes and len(file_bytes) > 200 and acoustics.get("has_voice") and os.getenv("LIGHT_CLOUD_MODE", "0") != "1":
         whisper_story = await asyncio.to_thread(_transcribe_with_whisper, file_bytes, story_text, p_clean, False)
         if whisper_story:
             if not recognized:
