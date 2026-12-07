@@ -1,3 +1,12 @@
+---
+title: Ses Yolunda Eğlence
+emoji: 🎙️
+colorFrom: blue
+colorTo: indigo
+sdk: docker
+app_port: 7860
+---
+
 # 🎙️ Ses Yolunda Eğlence
 ### Konuşma Sesi Bozuklukları İçin Yapay Zeka Destekli ve Oyunlaştırılmış Terapi Platformu
 **Yazılım Mühendisliği Bitirme Projesi (Graduation Project)**
