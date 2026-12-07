@@ -6,6 +6,7 @@ gTTS>=2.5.1
 miniaudio>=1.59
 SpeechRecognition>=3.10.4
 numpy>=1.26.0
+scipy>=1.11.0
 python-docx>=1.1.2
 python-multipart>=0.0.9
 requests>=2.32.0
