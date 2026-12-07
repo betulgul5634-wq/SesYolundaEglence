@@ -1375,6 +1375,60 @@ def _is_nonsibilant_labiodental_f(wav_bytes: bytes) -> bool:
         print(f"[/f/ Acoustic Check Error] {e}", flush=True)
         return False
 
+
+def _is_nonsibilant_labiodental_v(wav_bytes: bytes) -> bool:
+    """Distinguish soft voiced labiodental /v/ (flatness >= 0.14 or centroid < 1600 Hz) from sibilant /z/ (flatness < 0.11, centroid > 2200 Hz)."""
+    try:
+        with wave.open(io.BytesIO(wav_bytes), 'rb') as wf:
+            sr = wf.getframerate()
+            frames = wf.readframes(wf.getnframes())
+            sw = wf.getsampwidth()
+            nc = wf.getnchannels()
+        if sw == 2:
+            samples = np.frombuffer(frames, dtype=np.int16).astype(np.float32)
+        elif sw == 1:
+            samples = (np.frombuffer(frames, dtype=np.uint8).astype(np.float32) - 128.0) * 256.0
+        else:
+            return False
+        if nc > 1:
+            samples = samples[::nc]
+        win = int(sr * 0.02)
+        hop = int(sr * 0.01)
+        nf = (len(samples) - win) // hop
+        if nf <= 0:
+            return False
+        rms_list, zcr_list = [], []
+        for i in range(nf):
+            seg = samples[i * hop : i * hop + win]
+            rms_list.append(float(np.sqrt(np.mean(seg ** 2))))
+            zcr_list.append(float(np.sum(np.diff(seg >= 0) != 0)) / len(seg))
+        pk_rms = max(rms_list) if rms_list else 0.0
+        if pk_rms <= 0:
+            return False
+        f_idx = [i for i in range(nf) if zcr_list[i] > 0.06 and rms_list[i] > pk_rms * 0.03]
+        if len(f_idx) < 3:
+            return False
+        flats, cents = [], []
+        freqs = np.fft.rfftfreq(win, 1.0 / sr)
+        band_mask = (freqs >= 1000) & (freqs <= 7500)
+        hann = np.hanning(win)
+        for i in f_idx:
+            seg = samples[i * hop : i * hop + win] * hann
+            p = (np.abs(np.fft.rfft(seg)) + 1e-9) ** 2
+            cents.append(float(np.sum(freqs * p) / (np.sum(p) + 1e-9)))
+            band = p[band_mask]
+            if len(band) > 0:
+                flats.append(float(np.exp(np.mean(np.log(band))) / (np.mean(band) + 1e-9)))
+        if not flats:
+            return False
+        mean_flat = float(np.mean(flats))
+        mean_cent = float(np.mean(cents))
+        print(f"[/v/ Acoustic Check] fric_frames={len(f_idx)}, cent={mean_cent:.0f}Hz, spectral_flatness={mean_flat:.3f}", flush=True)
+        return (mean_flat >= 0.14) or (mean_cent < 1600.0)
+    except Exception as e:
+        print(f"[/v/ Acoustic Check Error] {e}", flush=True)
+        return False
+
 # ── 2. AKILLI KLİNİK SES ANALİZİ VE DETAYLI HATA GERİ BİLDİRİMİ ──────────────
 def _is_syllable_phonetic_match(clean_target: str, clean_cand: str, p_clean: str) -> bool:
     """Strict syllable phonetic match: target consonant must be in the right position (no wrong consonant)."""
@@ -1955,7 +2009,7 @@ def _evaluate_audio_core(
     if pos_substitution and not ctc_conf_cons:
         ctc_conf_cons = ctc_dec[0]
     f_acoustic_verified = False
-    if has_strong_substitution and ctc_dec and len(ctc_dec) <= max(4, len(clean_target) + 2):
+    if has_strong_substitution and ctc_dec and (len(ctc_dec) <= max(4, len(clean_target) + 2) or (is_syllable and p_clean in ("f", "v"))):
         # 2-of-3 uzlaşı hakemi: CTC ikame şüphesi verdiyse ve tarayıcı hedefi duyduysa Whisper ile doğrula
         browser_clean_pre = re.sub(r'[^\w\sğüşıöç]', '', (spoken_text or "").lower()).strip()
         if is_syllable and browser_clean_pre == clean_target and file_bytes and ctc_target_prob >= 0.15:
@@ -2001,6 +2055,21 @@ def _evaluate_audio_core(
             # /f/ düz spektrumlu (flatness >= 0.20) bir sürtünmelidir; CTC/Whisper /s/ veya /ş/ ile karıştırsa da akustik olarak doğrula
             has_strong_substitution = False
             f_acoustic_verified = True
+        elif (
+            is_syllable
+            and p_clean == "v"
+            and (ctc_conf_cons in ("z", "h", "l", "y") or ctc_top_c in ("z", "h", "l", "y"))
+            and file_bytes
+        ):
+            if _is_nonsibilant_labiodental_v(file_bytes):
+                has_strong_substitution = False
+                f_acoustic_verified = True
+            else:
+                w_v = _transcribe_with_whisper(file_bytes, clean_target, p_clean, True)
+                w_v_clean = re.sub(r'[^\w\sğüşıöç]', '', w_v.lower()).strip() if w_v else ""
+                if w_v_clean == clean_target or _is_syllable_phonetic_match(clean_target, w_v_clean, p_clean):
+                    has_strong_substitution = False
+                    f_acoustic_verified = True
         if has_strong_substitution and (is_syllable or not (spoken_text or "").strip()):
             spoken = ctc_dec
             clean_spoken = re.sub(r'[^\w\sğüşıöç]', '', spoken.lower()).strip()
