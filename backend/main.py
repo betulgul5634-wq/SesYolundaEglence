@@ -2100,7 +2100,11 @@ def _evaluate_audio_core(
             )
             w_tie = _transcribe_with_whisper(file_bytes, clean_target, p_clean, not _strict_twin_block)
             w_tie_clean = re.sub(r'[^\w\sğüşıöç]', '', w_tie.lower()).strip() if w_tie else ""
-            if w_tie_clean == clean_target or _is_syllable_phonetic_match(clean_target, w_tie_clean, p_clean):
+            if (
+                w_tie_clean == clean_target
+                or _is_syllable_phonetic_match(clean_target, w_tie_clean, p_clean)
+                or (not w_tie_clean and ctc_target_prob >= 0.30 and ctc_conf_prob < 0.65)
+            ):
                 has_strong_substitution = False
         elif (
             is_syllable
@@ -2351,6 +2355,12 @@ def _evaluate_audio_core(
     ):
         whisper_recognized = _transcribe_with_whisper(file_bytes, clean_target, p_clean, True) or ""
         _has_rounded_hint = any(v in whisper_recognized.lower() for v in _rounded_vowels)
+    _ctc_strong_rounded = bool(
+        ctc_result
+        and ctc_result.get("target_prob", 0.0) >= 0.95
+        and not (spoken_text or "").strip()
+        and (not whisper_recognized or p_clean not in whisper_recognized.lower())
+    )
     rounded_syl_ok = bool(
         len(clean_target) == 2
         and ctc_result
@@ -2358,7 +2368,7 @@ def _evaluate_audio_core(
         and top_cons == p_clean
         and t_vowels_gop
         and t_vowels_gop[0] in _rounded_vowels
-        and _has_rounded_hint
+        and (_has_rounded_hint or _ctc_strong_rounded)
     )
     gop_vowel_ok = (
         not t_vowels_gop
