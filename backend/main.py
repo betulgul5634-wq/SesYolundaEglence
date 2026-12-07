@@ -2372,10 +2372,20 @@ def _evaluate_audio_core(
         and t_vowels_gop[0] in _rounded_vowels
         and (_has_rounded_hint or _ctc_strong_rounded)
     )
+    dotless_i_syl_ok = bool(
+        len(clean_target) == 2
+        and ctc_result
+        and ctc_result.get("target_prob", 0.0) >= 0.90
+        and top_cons == p_clean
+        and t_vowels_gop == ["ı"]
+        and (not ctc_vowels_gop or any(v in ("ı", "i", "u", "ü") for v in ctc_vowels_gop))
+        and (not s_vowels_gop or any(v in ("ı", "i", "u", "ü") for v in s_vowels_gop))
+    )
     gop_vowel_ok = (
         not t_vowels_gop
         or ctc_confirms_vowel_and_cons
         or rounded_syl_ok
+        or dotless_i_syl_ok
         or (
             (not s_vowels_gop or t_vowels_gop[0] in s_vowels_gop or (p_clean == "y" and clean_target in ("yı", "yi") and clean_spoken == "iyi"))
             and (not ctc_vowels_gop or t_vowels_gop[0] in ctc_vowels_gop)
