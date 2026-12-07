@@ -1460,6 +1460,54 @@ def _is_nonsibilant_labiodental_v(wav_bytes: bytes) -> bool:
         print(f"[/v/ Acoustic Check Error] {e}", flush=True)
         return False
 
+
+def _is_voiceless_sibilant_s(wav_bytes: bytes) -> bool:
+    """Distinguish voiceless /s/ (zero F0 energy <450Hz, high ZCR >0.20) from voiced /z/."""
+    try:
+        with wave.open(io.BytesIO(wav_bytes), 'rb') as wf:
+            sr = wf.getframerate()
+            frames = wf.readframes(wf.getnframes())
+            sw = wf.getsampwidth()
+            nc = wf.getnchannels()
+        if sw == 2:
+            samples = np.frombuffer(frames, dtype=np.int16).astype(np.float32)
+        elif sw == 1:
+            samples = (np.frombuffer(frames, dtype=np.uint8).astype(np.float32) - 128.0) * 256.0
+        else:
+            return False
+        if nc > 1:
+            samples = samples[::nc]
+        win = int(sr * 0.02)
+        hop = int(sr * 0.01)
+        nf = (len(samples) - win) // hop
+        if nf <= 0:
+            return False
+        rms_list, zcr_list = [], []
+        for i in range(nf):
+            seg = samples[i * hop : i * hop + win]
+            rms_list.append(float(np.sqrt(np.mean(seg ** 2))))
+            zcr_list.append(float(np.sum(np.diff(seg >= 0) != 0)) / len(seg))
+        pk_rms = max(rms_list) if rms_list else 0.0
+        if pk_rms <= 0:
+            return False
+        s_idx = [i for i in range(nf) if zcr_list[i] > 0.20 and rms_list[i] > pk_rms * 0.04]
+        if len(s_idx) < 5:
+            return False
+        freqs = np.fft.rfftfreq(win, 1.0 / sr)
+        f0_mask = (freqs >= 80) & (freqs <= 450)
+        hann = np.hanning(win)
+        f0_ratios = []
+        for i in s_idx:
+            seg = samples[i * hop : i * hop + win] * hann
+            p = np.abs(np.fft.rfft(seg)) ** 2
+            f0_ratios.append(float(np.sum(p[f0_mask]) / (np.sum(p) + 1e-9)))
+        med_f0 = float(np.median(f0_ratios))
+        print(f"[/s/ Acoustic Check] sib_frames={len(s_idx)}, med_f0_ratio={med_f0:.4f}", flush=True)
+        return med_f0 < 0.004
+    except Exception as e:
+        print(f"[/s/ Acoustic Check Error] {e}", flush=True)
+        return False
+
 # ── 2. AKILLI KLİNİK SES ANALİZİ VE DETAYLI HATA GERİ BİLDİRİMİ ──────────────
 def _is_syllable_phonetic_match(clean_target: str, clean_cand: str, p_clean: str) -> bool:
     """Strict syllable phonetic match: target consonant must be in the right position (no wrong consonant)."""
@@ -2101,6 +2149,15 @@ def _evaluate_audio_core(
                 if w_v_clean == clean_target or _is_syllable_phonetic_match(clean_target, w_v_clean, p_clean):
                     has_strong_substitution = False
                     f_acoustic_verified = True
+        elif (
+            is_syllable
+            and p_clean == "s"
+            and (ctc_conf_cons == "z" or ctc_top_c == "z")
+            and file_bytes
+            and _is_voiceless_sibilant_s(file_bytes)
+        ):
+            has_strong_substitution = False
+            f_acoustic_verified = True
         elif not is_syllable:
             w_word_clean = re.sub(r'[^\w\sğüşıöç]', '', (whisper_recognized or "").lower()).strip()
             _ctc_sub_ch = ""
