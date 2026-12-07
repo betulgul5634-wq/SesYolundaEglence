@@ -1503,7 +1503,7 @@ def _is_voiceless_sibilant_s(wav_bytes: bytes) -> bool:
             f0_ratios.append(float(np.sum(p[f0_mask]) / (np.sum(p) + 1e-9)))
         med_f0 = float(np.median(f0_ratios))
         print(f"[/s/ Acoustic Check] sib_frames={len(s_idx)}, med_f0_ratio={med_f0:.4f}", flush=True)
-        return med_f0 < 0.004
+        return med_f0 < 0.013
     except Exception as e:
         print(f"[/s/ Acoustic Check Error] {e}", flush=True)
         return False
