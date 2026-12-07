@@ -2048,7 +2048,7 @@ def _evaluate_audio_core(
         elif (
             is_syllable
             and p_clean == "f"
-            and ctc_conf_cons in ("s", "ş", "t")
+            and (ctc_conf_cons in ("s", "ş", "z", "t", "h") or ctc_top_c in ("s", "ş", "z", "t", "h"))
             and file_bytes
             and _is_nonsibilant_labiodental_f(file_bytes)
         ):
@@ -2070,6 +2070,17 @@ def _evaluate_audio_core(
                 if w_v_clean == clean_target or _is_syllable_phonetic_match(clean_target, w_v_clean, p_clean):
                     has_strong_substitution = False
                     f_acoustic_verified = True
+    if (
+        not has_strong_substitution
+        and not f_acoustic_verified
+        and is_syllable
+        and p_clean == "f"
+        and file_bytes
+        and acoustics.get("has_voice")
+        and (ctc_top_c in ("s", "ş", "z", "t", "h", "") or ctc_conf_cons in ("s", "ş", "z", "t", "h"))
+        and _is_nonsibilant_labiodental_f(file_bytes)
+    ):
+        f_acoustic_verified = True
         if has_strong_substitution and (is_syllable or not (spoken_text or "").strip()):
             spoken = ctc_dec
             clean_spoken = re.sub(r'[^\w\sğüşıöç]', '', spoken.lower()).strip()
