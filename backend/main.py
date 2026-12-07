@@ -2514,8 +2514,16 @@ def _evaluate_audio_core(
         )
         or _merged_phrase_ok
     )
+    _phrase_init_soft = bool(
+        " " in clean_target
+        and phrase_pos_ok
+        and ctc_result
+        and ctc_result.get("target_prob", 0.0) >= 0.90
+        and ctc_conf_prob < 0.30
+        and difflib.SequenceMatcher(None, clean_target, clean_spoken).ratio() >= 0.85
+    )
     target_pos_ok = (
-        (not clean_target.startswith(p_clean) or clean_spoken.startswith(p_clean))
+        ((not clean_target.startswith(p_clean) or clean_spoken.startswith(p_clean)) or _phrase_init_soft)
         and (not clean_target.endswith(p_clean) or clean_spoken.endswith(p_clean))
         and (p_clean in clean_spoken)
         and (phrase_pos_ok if " " in clean_target else True)
