@@ -579,7 +579,7 @@ async def text_to_speech(
         if pure_file and os.path.exists(pure_file):
             with open(pure_file, "rb") as f:
                 wav_bytes = f.read()
-            if clean_syl and clean_syl[-1] in ("s", "z", "k", "t", "p", "b", "l") and len(clean_syl) >= 2:
+            if clean_syl and clean_syl[-1] in ("s", "z", "k", "t", "p", "b", "l", "v", "f") and len(clean_syl) >= 2:
                 wav_bytes = _boost_final_consonant_wav(wav_bytes)
             return Response(content=wav_bytes, media_type="audio/wav", headers={"Cache-Control": "no-store, no-cache, must-revalidate"})
 
@@ -760,7 +760,7 @@ async def text_to_speech(
     else:
         # Normal kelimeler için doğrudan net telaffuz
         speech_text = format_turkish_speech_text(trimmed_text)
-        ends_hard_cons = bool(clean_syl) and clean_syl[-1] in ("s", "z", "k", "t", "p", "b", "l")
+        ends_hard_cons = bool(clean_syl) and clean_syl[-1] in ("s", "z", "k", "t", "p", "b", "l", "v", "f")
         if ends_hard_cons:
             rate = "-10%"
             pitch = "+3Hz"
@@ -775,7 +775,7 @@ async def text_to_speech(
     ends_hard_single = (
         bool(clean_syl)
         and " " not in clean_syl
-        and clean_syl[-1] in ("s", "z", "k", "t", "p", "b", "l")
+        and clean_syl[-1] in ("s", "z", "k", "t", "p", "b", "l", "v", "f")
         and mode not in ("explain", "roleplay", "correct")
     )
     cache_key = (speech_text, rate, pitch, ends_hard_single)
