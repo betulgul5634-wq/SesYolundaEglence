@@ -1323,6 +1323,58 @@ def analyze_consonant_phoneme(file_bytes: bytes, target_phoneme: str) -> dict:
         print(f"[analyze_consonant_phoneme error]: {e}")
         return {'detected': 'unknown', 'is_match': False}
 
+
+def _is_nonsibilant_labiodental_f(wav_bytes: bytes) -> bool:
+    """Distinguish broadband flat-spectrum /f/ (flatness >= 0.20) from peaked sibilant /s/, /ş/ (< 0.15)."""
+    try:
+        with wave.open(io.BytesIO(wav_bytes), 'rb') as wf:
+            sr = wf.getframerate()
+            frames = wf.readframes(wf.getnframes())
+            sw = wf.getsampwidth()
+            nc = wf.getnchannels()
+        if sw == 2:
+            samples = np.frombuffer(frames, dtype=np.int16).astype(np.float32)
+        elif sw == 1:
+            samples = (np.frombuffer(frames, dtype=np.uint8).astype(np.float32) - 128.0) * 256.0
+        else:
+            return False
+        if nc > 1:
+            samples = samples[::nc]
+        win = int(sr * 0.02)
+        hop = int(sr * 0.01)
+        nf = (len(samples) - win) // hop
+        if nf <= 0:
+            return False
+        rms_list, zcr_list = [], []
+        for i in range(nf):
+            seg = samples[i * hop : i * hop + win]
+            rms_list.append(float(np.sqrt(np.mean(seg ** 2))))
+            zcr_list.append(float(np.sum(np.diff(seg >= 0) != 0)) / len(seg))
+        pk_rms = max(rms_list) if rms_list else 0.0
+        if pk_rms <= 0:
+            return False
+        f_idx = [i for i in range(nf) if zcr_list[i] > 0.14 and rms_list[i] > pk_rms * 0.03]
+        if len(f_idx) < 3:
+            return False
+        flats = []
+        freqs = np.fft.rfftfreq(win, 1.0 / sr)
+        band_mask = (freqs >= 1000) & (freqs <= 7500)
+        hann = np.hanning(win)
+        for i in f_idx:
+            seg = samples[i * hop : i * hop + win] * hann
+            p = (np.abs(np.fft.rfft(seg)) + 1e-9) ** 2
+            band = p[band_mask]
+            if len(band) > 0:
+                flats.append(float(np.exp(np.mean(np.log(band))) / (np.mean(band) + 1e-9)))
+        if not flats:
+            return False
+        mean_flat = float(np.mean(flats))
+        print(f"[/f/ Acoustic Check] fric_frames={len(f_idx)}, spectral_flatness={mean_flat:.3f}", flush=True)
+        return mean_flat >= 0.20
+    except Exception as e:
+        print(f"[/f/ Acoustic Check Error] {e}", flush=True)
+        return False
+
 # ── 2. AKILLI KLİNİK SES ANALİZİ VE DETAYLI HATA GERİ BİLDİRİMİ ──────────────
 def _is_syllable_phonetic_match(clean_target: str, clean_cand: str, p_clean: str) -> bool:
     """Strict syllable phonetic match: target consonant must be in the right position (no wrong consonant)."""
@@ -1902,6 +1954,7 @@ def _evaluate_audio_core(
         ctc_conf_cons = matched_twin
     if pos_substitution and not ctc_conf_cons:
         ctc_conf_cons = ctc_dec[0]
+    f_acoustic_verified = False
     if has_strong_substitution and ctc_dec and len(ctc_dec) <= max(4, len(clean_target) + 2):
         # 2-of-3 uzlaşı hakemi: CTC ikame şüphesi verdiyse ve tarayıcı hedefi duyduysa Whisper ile doğrula
         browser_clean_pre = re.sub(r'[^\w\sğüşıöç]', '', (spoken_text or "").lower()).strip()
@@ -1938,6 +1991,16 @@ def _evaluate_audio_core(
                     spoken = target_text
                     clean_spoken = clean_target
                     all_candidates = [target_text]
+        elif (
+            is_syllable
+            and p_clean == "f"
+            and ctc_conf_cons in ("s", "ş", "t")
+            and file_bytes
+            and _is_nonsibilant_labiodental_f(file_bytes)
+        ):
+            # /f/ düz spektrumlu (flatness >= 0.20) bir sürtünmelidir; CTC/Whisper /s/ veya /ş/ ile karıştırsa da akustik olarak doğrula
+            has_strong_substitution = False
+            f_acoustic_verified = True
         if has_strong_substitution and (is_syllable or not (spoken_text or "").strip()):
             spoken = ctc_dec
             clean_spoken = re.sub(r'[^\w\sğüşıöç]', '', spoken.lower()).strip()
@@ -2082,7 +2145,7 @@ def _evaluate_audio_core(
     rounded_syl_ok = bool(
         len(clean_target) == 2
         and ctc_result
-        and ctc_result.get("target_prob", 0.0) >= 0.75
+        and ctc_result.get("target_prob", 0.0) >= (0.55 if p_clean in ("f", "p", "t", "k") else 0.75)
         and top_cons == p_clean
         and t_vowels_gop
         and t_vowels_gop[0] in _rounded_vowels
@@ -2110,14 +2173,20 @@ def _evaluate_audio_core(
     if (
         is_syllable
         and not has_strong_substitution
-        and has_end_cons
-        and gop_vowel_ok
-        and gop_init_cons_ok
-        and ctc_result
-        and ctc_result.get("target_prob", 0.0) >= gop_min_prob
-        and (top_cons == p_clean or p_clean in clean_spoken or (p_clean in ("f", "t", "p", "k") and p_clean in ctc_dec))
+        and (
+            f_acoustic_verified
+            or (
+                has_end_cons
+                and gop_vowel_ok
+                and gop_init_cons_ok
+                and ctc_result
+                and ctc_result.get("target_prob", 0.0) >= gop_min_prob
+                and (top_cons == p_clean or p_clean in clean_spoken or (p_clean in ("f", "t", "p", "k") and p_clean in ctc_dec))
+            )
+        )
     ):
-        gop_score = min(96, int(75 + ctc_result["target_prob"] * 22))
+        _p_disp = max(ctc_result.get("target_prob", 0.0) if ctc_result else 0.0, 0.85 if f_acoustic_verified else 0.0)
+        gop_score = min(96, int(75 + _p_disp * 22))
         return EvaluationResult(
             target_text=target_text,
             target_phoneme=target_phoneme,
