@@ -2042,6 +2042,8 @@ def _evaluate_audio_core(
         ctc_dec
         and matched_twin
         and p_clean not in ctc_dec
+        and (matched_twin not in clean_target or ctc_target_prob < 0.45)
+        and not (" " in clean_target and ctc_target_prob >= 0.65)
         and ctc_conf_prob >= _min_twin_prob
         and ctc_conf_prob >= ctc_target_prob * _min_twin_ratio
     )
