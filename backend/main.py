@@ -103,6 +103,10 @@ class StoryEvaluationResult(BaseModel):
 
 @app.get("/")
 def read_root():
+    web_idx = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "mobile", "build", "web", "index.html")
+    if os.getenv("SERVE_WEB", "0") == "1" and os.path.exists(web_idx):
+        from fastapi.responses import FileResponse
+        return FileResponse(web_idx)
     return {"status": "active", "service": "Ses Yolunda Eğlence Akıllı Terapist 6.1"}
 
 WORD_PHONETIC_OVERRIDES = {
@@ -4198,3 +4202,9 @@ def delete_my_account(auth: dict = Depends(require_auth)):
             return {"status": "deleted", "role": "student", "deleted_recordings": deleted_recordings}
     finally:
         conn.close()
+
+
+_web_build_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "mobile", "build", "web")
+if os.getenv("SERVE_WEB", "0") == "1" and os.path.isdir(_web_build_dir):
+    from fastapi.staticfiles import StaticFiles
+    app.mount("/", StaticFiles(directory=_web_build_dir, html=True), name="flutter_web")

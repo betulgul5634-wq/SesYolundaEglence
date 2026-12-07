@@ -1,0 +1,9 @@
+backend/venv/
+backend/__pycache__/
+backend/student_recordings/
+backend/ses_yolunda.db
+backend/.jwt_secret
+mobile/build/
+mobile/.dart_tool/
+.git/
+*.exe
