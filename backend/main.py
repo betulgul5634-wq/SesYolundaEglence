@@ -2364,7 +2364,7 @@ def _evaluate_audio_core(
         and (not whisper_recognized or p_clean not in whisper_recognized.lower())
     )
     rounded_syl_ok = bool(
-        len(clean_target) == 2
+        len(clean_target) <= 3
         and ctc_result
         and ctc_result.get("target_prob", 0.0) >= (0.55 if p_clean in ("f", "p", "t", "k") else 0.75)
         and top_cons == p_clean
