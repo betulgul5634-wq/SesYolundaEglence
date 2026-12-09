@@ -1523,6 +1523,8 @@ def _is_syllable_phonetic_match(clean_target: str, clean_cand: str, p_clean: str
         if clean_target.startswith(p_clean):
             if p_clean == "y" and clean_cand == "iyi" and clean_target in ("yı", "yi"):
                 return True
+            if p_clean == "l" and clean_cand == "elli" and clean_target == "le":
+                return True
             t_vowels = [c for c in clean_target if c in "aeıioöuü"]
             c_vowels = [c for c in clean_cand if c in "aeıioöuü"]
             if t_vowels and c_vowels and t_vowels[0] not in c_vowels:
@@ -1671,7 +1673,7 @@ def _evaluate_audio_core(
     file_bytes: bytes,
     ctc_holder: dict,
 ) -> EvaluationResult:
-    _num_map = {"0": "sıfır", "1": "bir", "2": "iki", "3": "üç", "4": "dört", "5": "beş", "6": "altı", "7": "yedi", "8": "sekiz", "9": "dokuz", "10": "on", "100": "yüz", "1000": "bin"}
+    _num_map = {"0": "sıfır", "1": "bir", "2": "iki", "3": "üç", "4": "dört", "5": "beş", "6": "altı", "7": "yedi", "8": "sekiz", "9": "dokuz", "10": "on", "20": "yirmi", "30": "otuz", "40": "kırk", "50": "elli", "60": "altmış", "70": "yetmiş", "80": "seksen", "90": "doksan", "100": "yüz", "1000": "bin"}
     _stt_homophones = {"bye": "bay", "by": "bay"}
     recognized = (spoken_text or "").strip()
     if recognized in _num_map:
