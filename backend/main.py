@@ -1508,6 +1508,56 @@ def _is_voiceless_sibilant_s(wav_bytes: bytes) -> bool:
         print(f"[/s/ Acoustic Check Error] {e}", flush=True)
         return False
 
+
+def _is_crisp_alveolar_s(wav_bytes: bytes) -> bool:
+    """Detect crisp high-frequency /s/ (maxZCR>=0.62, maxCent>=4700Hz, maxHF35>=0.72) vs /ş/, /z/, or vowel-only."""
+    try:
+        with wave.open(io.BytesIO(wav_bytes), 'rb') as wf:
+            sr = wf.getframerate()
+            frames = wf.readframes(wf.getnframes())
+            sw = wf.getsampwidth()
+            nc = wf.getnchannels()
+        if sw == 2:
+            samples = np.frombuffer(frames, dtype=np.int16).astype(np.float32)
+        elif sw == 1:
+            samples = (np.frombuffer(frames, dtype=np.uint8).astype(np.float32) - 128.0) * 256.0
+        else:
+            return False
+        if nc > 1:
+            samples = samples[::nc]
+        win = int(sr * 0.02)
+        hop = int(sr * 0.01)
+        if len(samples) <= win:
+            return False
+        pk = float(np.max(np.abs(samples)))
+        if pk <= 0:
+            return False
+        freqs = np.fft.rfftfreq(win, 1.0 / sr)
+        hann = np.hanning(win)
+        max_zcr, max_cent, max_hf35 = 0.0, 0.0, 0.0
+        for i in range(0, len(samples) - win, hop):
+            seg = samples[i : i + win]
+            seg_pk = float(np.max(np.abs(seg)))
+            if seg_pk < pk * 0.03:
+                continue
+            sn = seg / (seg_pk + 1e-9)
+            zcr = float(np.mean(np.diff(sn > 0) != 0))
+            sp = np.abs(np.fft.rfft(sn * hann))
+            tot = float(np.sum(sp)) + 1e-9
+            cent = float(np.sum(freqs * sp) / tot)
+            hf35 = float(np.sum(sp[freqs > 3500]) / tot)
+            if zcr > max_zcr:
+                max_zcr = zcr
+            if cent > max_cent:
+                max_cent = cent
+            if hf35 > max_hf35:
+                max_hf35 = hf35
+        print(f"[/s/ Crisp Check] maxZCR={max_zcr:.3f}, maxCent={max_cent:.0f}Hz, maxHF35={max_hf35:.3f}", flush=True)
+        return max_zcr >= 0.62 and max_cent >= 4700.0 and max_hf35 >= 0.72
+    except Exception as e:
+        print(f"[/s/ Crisp Check Error] {e}", flush=True)
+        return False
+
 # ── 2. AKILLI KLİNİK SES ANALİZİ VE DETAYLI HATA GERİ BİLDİRİMİ ──────────────
 def _is_syllable_phonetic_match(clean_target: str, clean_cand: str, p_clean: str) -> bool:
     """Strict syllable phonetic match: target consonant must be in the right position (no wrong consonant)."""
@@ -2187,6 +2237,20 @@ def _evaluate_audio_core(
         ):
             has_strong_substitution = False
             f_acoustic_verified = True
+        elif (
+            is_syllable
+            and p_clean == "s"
+            and (ctc_conf_cons in ("ş", "y", "ç", "t") or ctc_top_c in ("ş", "y", "ç", "t"))
+            and file_bytes
+            and _is_crisp_alveolar_s(file_bytes)
+        ):
+            w_s = _transcribe_with_whisper(file_bytes, clean_target, p_clean, True)
+            w_s_clean = re.sub(r'[^\w\sğüşıöç]', '', w_s.lower()).strip() if w_s else ""
+            _t_vows = [ch for ch in clean_target if ch in "aeıioöuü"]
+            _v_pool = f"{browser_clean_pre} {w_s_clean}"
+            if not _t_vows or all(v in _v_pool for v in _t_vows):
+                has_strong_substitution = False
+                f_acoustic_verified = True
         elif not is_syllable:
             w_word_clean = re.sub(r'[^\w\sğüşıöç]', '', (whisper_recognized or "").lower()).strip()
             _ctc_sub_ch = ""
