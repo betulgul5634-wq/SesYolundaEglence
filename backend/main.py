@@ -2474,7 +2474,7 @@ def _evaluate_audio_core(
         and top_cons == p_clean
         and t_vowels_gop
         and t_vowels_gop[0] in _rounded_vowels
-        and not (t_vowels_gop[0] in ("ö", "ü") and ctc_vowels_gop == ["a"])
+        and not (t_vowels_gop[0] in ("ö", "ü") and ctc_vowels_gop == ["a"] and ("a" in _w_low or "a" in _browser_pre_clean))
         and (_has_rounded_hint or _ctc_strong_rounded)
     )
     dotless_i_syl_ok = bool(
