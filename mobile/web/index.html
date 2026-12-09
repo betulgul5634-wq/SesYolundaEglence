@@ -406,7 +406,12 @@
           globalAudioStream = await acquireMic();
         } catch (firstErr) {
           await new Promise(r => setTimeout(r, 180));
-          globalAudioStream = await acquireMic();
+          try {
+            globalAudioStream = await acquireMic();
+          } catch (secondErr) {
+            await new Promise(r => setTimeout(r, 350));
+            globalAudioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          }
         }
         window.hasMicPermission = true;
       } catch (err) {
@@ -493,7 +498,7 @@
         };
         mediaSource.connect(wavScriptProcessor);
         const muteNode = audioContext.createGain();
-        muteNode.gain.value = 0;
+        muteNode.gain.value = 0.0001;
         wavScriptProcessor.connect(muteNode);
         muteNode.connect(audioContext.destination);
 
