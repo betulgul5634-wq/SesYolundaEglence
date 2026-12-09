@@ -351,6 +351,8 @@
       window.turnPeakRms = 0;
       window.turnStartTime = Date.now();
       window.consecutiveSpeechFrames = 0;
+      window.currentTargetPhoneme = (phoneme || '').toLowerCase().replace(/[/\s]/g, '');
+      window.currentTargetText = (targetText || '').toLowerCase().trim();
       window.lastRecordedWavBlob = null;
       window.isListeningActive = true;
       window.hasUserSpokenThisTurn = false;
@@ -459,11 +461,14 @@
             if (rms > (window.turnPeakRms || 0)) {
               window.turnPeakRms = rms;
             }
-            const dynamicThresh = Math.max(0.015, (window.turnPeakRms || 0) * 0.28);
+            const isSoftBreath = (window.currentTargetPhoneme === 'h' || window.currentTargetPhoneme === 'f' || window.currentTargetPhoneme === 's' || window.currentTargetPhoneme === 'ş');
+            const minRmsFloor = isSoftBreath ? 0.004 : 0.015;
+            const minSpeechFrames = isSoftBreath ? 2 : 3;
+            const dynamicThresh = Math.max(minRmsFloor, (window.turnPeakRms || 0) * (isSoftBreath ? 0.20 : 0.28));
             if (rms > dynamicThresh) {
               window.consecutiveSpeechFrames = (window.consecutiveSpeechFrames || 0) + 1;
-              // En az 3 ardışık konuşma çerçevesi (~250ms) gelmeden konuşma başladı sayma (tek tık/nefes sesini ele!)
-              if (window.consecutiveSpeechFrames >= 3) {
+              // En az 2-3 ardışık konuşma çerçevesi gelmeden konuşma başladı sayma (nefesli /h/ için daha hassas)
+              if (window.consecutiveSpeechFrames >= minSpeechFrames) {
                 window.hasUserSpokenThisTurn = true;
                 window.lastVocalTime = Date.now();
               }

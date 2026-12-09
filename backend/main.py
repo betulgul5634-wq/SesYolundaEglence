@@ -1247,8 +1247,8 @@ def analyze_audio_acoustics(wav_bytes: bytes) -> dict:
             zero_crossings = np.sum(np.diff(samples >= 0) != 0) if len(samples) > 1 else 0
             zcr = float(zero_crossings) / len(samples) if len(samples) > 0 else 0.0
             
-            # Ses enerjisi eşiği: Peak > 140 veya RMS > 20 (Uzaktan ve kısık çocuk seslerini kaçırmayan eşik)
-            has_voice = (peak > 140) or (rms > 20)
+            # Ses enerjisi eşiği: Peak > 110 veya RMS > 15 (Kısık çocuk sesleri ve nefesli /h/ seslerini kaçırmayan eşik)
+            has_voice = (peak > 110) or (rms > 15)
             return {
                 "valid": True,
                 "has_voice": has_voice,
@@ -1737,7 +1737,7 @@ def _evaluate_audio_core(
             browser_clean = re.sub(r'[^\w\sğüşıöç]', '', recognized.lower()).strip()
             # Tarayıcı STT anlamsız heceleri ("püp"->"Küp", "büb"->"Tüp") sözlükteki gerçek kelimelere zorlar;
             # ayrıca tarayıcı son sesi yutup ("But"->"Bu") CTC tam 3 harfi ("buf") yakaladıysa CTC'yi tercih et!
-            ctc_has_more_struct = (len(browser_clean) < len(clean_target) and len(ctc_dec) == len(clean_target) and ctc_dec.startswith(p_clean))
+            ctc_has_more_struct = (len(browser_clean) < len(clean_target) and len(ctc_dec) == len(clean_target) and (p_clean in ctc_dec))
             if ctc_dec and (not recognized or ctc_has_more_struct or (ctc_top != p_clean and len(ctc_dec) <= 4 and ctc_top_prob >= 0.75 and ctc_top in ctc_dec and browser_clean != clean_target)):
                 recognized = ctc_dec
         else:
@@ -1990,6 +1990,27 @@ def _evaluate_audio_core(
         int((sum(1 for l in letter_analysis if l.is_match) / len(letter_analysis)) * 100)
         if letter_analysis else 0
     )
+
+    # Saf izole /h/ nefesi (ünlüsüz nefes üfleme) için akustik/CTC nefes kontrolü
+    if p_clean == "h" and clean_target in ("h", "h sesi") and acoustics.get("has_voice"):
+        ctc_h_prob = (ctc_result or {}).get("target_prob", 0.0)
+        ctc_h_conf = (ctc_result or {}).get("confused_prob", 0.0)
+        if (not clean_spoken or clean_spoken in ("a", "e", "ı", "i", "o", "ö", "u", "ü", "h", "ha", "he")) and ctc_h_conf < 0.55 and (acoustics.get("zcr", 0.0) >= 0.04 or ctc_h_prob >= 0.15):
+            return EvaluationResult(
+                target_text=target_text,
+                target_phoneme=target_phoneme,
+                accuracy_score=92,
+                error_percentage=8,
+                is_correct=True,
+                feedback_message="Harika! Boğazından sıcak ve net bir /h/ nefesi çıkardın!",
+                error_type="Yok",
+                error_detail="Saf /h/ nefes üflemesi başarıyla algılandı.",
+                articulatory_correction="Aynı şekilde sıcak nefesle devam edebilirsin.",
+                therapist_audio_instruction="Süper! Tam bir h sesi!",
+                recognized_text="h",
+                stars_earned=3,
+                letter_analysis=[LetterAnalysis(target_char="H", spoken_char="H", is_match=True)]
+            )
 
     # 2. Ses geldi ama Whisper/STT metin çıkaramadıysa (asla körü körüne doğru deme!)
     if not clean_spoken:
