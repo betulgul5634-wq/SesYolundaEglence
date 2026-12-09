@@ -2365,11 +2365,22 @@ def _evaluate_audio_core(
     ):
         whisper_recognized = _transcribe_with_whisper(file_bytes, clean_target, p_clean, True) or ""
         _has_rounded_hint = any(v in whisper_recognized.lower() for v in _rounded_vowels)
+    _w_low = (whisper_recognized or "").strip().lower()
+    _unrounded_e_match = bool(
+        t_vowels_gop == ["ö"]
+        and _w_low == clean_target.replace("ö", "e")
+        and ctc_result.get("target_prob", 0.0) >= 0.75
+    )
     _ctc_strong_rounded = bool(
         ctc_result
-        and ctc_result.get("target_prob", 0.0) >= 0.95
         and not (spoken_text or "").strip()
-        and (not whisper_recognized or p_clean not in whisper_recognized.lower())
+        and (
+            _unrounded_e_match
+            or (
+                ctc_result.get("target_prob", 0.0) >= 0.95
+                and (not _w_low or p_clean not in _w_low)
+            )
+        )
     )
     rounded_syl_ok = bool(
         len(clean_target) <= 3
@@ -2378,6 +2389,7 @@ def _evaluate_audio_core(
         and top_cons == p_clean
         and t_vowels_gop
         and t_vowels_gop[0] in _rounded_vowels
+        and not (t_vowels_gop[0] in ("ö", "ü") and ctc_vowels_gop == ["a"])
         and (_has_rounded_hint or _ctc_strong_rounded)
     )
     dotless_i_syl_ok = bool(
