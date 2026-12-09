@@ -2477,14 +2477,31 @@ def _evaluate_audio_core(
         and not (t_vowels_gop[0] in ("ö", "ü") and ctc_vowels_gop == ["a"] and ("a" in _w_low or "a" in _browser_pre_clean))
         and (_has_rounded_hint or _ctc_strong_rounded)
     )
+    _dotless_i_cvc_ok = bool(
+        len(clean_target) == 3
+        and clean_target[0] == p_clean
+        and clean_target[2] == p_clean
+        and ctc_dec
+        and ctc_dec.startswith(p_clean)
+        and ctc_dec.endswith(p_clean)
+    )
     dotless_i_syl_ok = bool(
-        len(clean_target) == 2
+        (len(clean_target) == 2 or _dotless_i_cvc_ok)
         and ctc_result
         and ctc_result.get("target_prob", 0.0) >= 0.90
         and top_cons == p_clean
         and t_vowels_gop == ["ı"]
-        and (not ctc_vowels_gop or any(v in ("ı", "i", "u", "ü") for v in ctc_vowels_gop))
-        and (not s_vowels_gop or any(v in ("ı", "i", "u", "ü") for v in s_vowels_gop))
+        and (
+            (
+                (not ctc_vowels_gop or any(v in ("ı", "i", "u", "ü") for v in ctc_vowels_gop))
+                and (not s_vowels_gop or any(v in ("ı", "i", "u", "ü") for v in s_vowels_gop))
+            )
+            or (
+                _dotless_i_cvc_ok
+                and any(v in ("ı", "i", "e") for v in ctc_vowels_gop)
+                and any(v in ("ı", "i") for v in _browser_pre_clean)
+            )
+        )
     )
     gop_vowel_ok = (
         not t_vowels_gop
