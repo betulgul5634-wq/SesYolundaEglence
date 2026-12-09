@@ -323,6 +323,20 @@
     window.startSpeechRecognition = async function(lang = 'tr-TR', isContinuous = false, targetText = '', phoneme = '') {
       console.log('startSpeechRecognition başlatıldı. Hedef:', targetText, 'Fonem:', phoneme, 'Sürekli:', isContinuous);
 
+      // AudioContext'i kullanıcı dokunuşu (gesture) kaybolmadan HEMEN senkron aç ve uyandır!
+      try {
+        if (audioContext) {
+          try { audioContext.close(); } catch(e) {}
+          audioContext = null;
+        }
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioContext.state === 'suspended') {
+          audioContext.resume().catch(() => {});
+        }
+      } catch (acErr) {
+        console.warn('Ön AudioContext oluşturma uyarısı:', acErr);
+      }
+
       window.currentSpokenTranscript = '';
       window.rawSpokenTranscript = '';
       window.spokenAlternatives = [];
@@ -402,13 +416,11 @@
         globalAudioStream = null;
       }
 
-      // AudioContext'i her dinlemede yepyeni aç (Asla suspend/resume hatasına düşmez)
+      // Önceden açılan AudioContext'i uyanık tut ve mikrofon akışını bağla
       if (globalAudioStream) try {
-        if (audioContext) {
-          try { audioContext.close(); } catch(e) {}
-          audioContext = null;
+        if (!audioContext || audioContext.state === 'closed') {
+          audioContext = new (window.AudioContext || window.webkitAudioContext)();
         }
-        audioContext = new (window.AudioContext || window.webkitAudioContext)();
         if (audioContext.state === 'suspended') {
           await audioContext.resume();
         }
