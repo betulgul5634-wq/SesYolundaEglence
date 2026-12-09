@@ -2420,7 +2420,7 @@ def _evaluate_audio_core(
         and clean_spoken[0] != clean_target[0]
         and ctc_dec[0] != clean_target[0]
     )
-    gop_min_prob = 0.38 if p_clean in ("f", "p", "t", "k") else 0.50
+    gop_min_prob = 0.33 if (p_clean == "n" and top_cons == "n" and t_vowels_gop and t_vowels_gop[0] in ctc_vowels_gop) else (0.38 if p_clean in ("f", "p", "t", "k") else 0.50)
     if (
         is_syllable
         and not has_strong_substitution
