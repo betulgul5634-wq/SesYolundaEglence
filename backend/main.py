@@ -1558,6 +1558,56 @@ def _is_crisp_alveolar_s(wav_bytes: bytes) -> bool:
         print(f"[/s/ Crisp Check Error] {e}", flush=True)
         return False
 
+
+def _is_voiced_postalveolar_j(wav_bytes: bytes) -> bool:
+    """Distinguish voiced fricative /j/ (sustained 1800-6500Hz frication >=4 frames AND F0 ratio >=0.010) from /ş/ (<0.005) and /y/."""
+    try:
+        with wave.open(io.BytesIO(wav_bytes), 'rb') as wf:
+            sr = wf.getframerate()
+            frames = wf.readframes(wf.getnframes())
+            sw = wf.getsampwidth()
+            nc = wf.getnchannels()
+        if sw == 2:
+            samples = np.frombuffer(frames, dtype=np.int16).astype(np.float32)
+        elif sw == 1:
+            samples = (np.frombuffer(frames, dtype=np.uint8).astype(np.float32) - 128.0) * 256.0
+        else:
+            return False
+        if nc > 1:
+            samples = samples[::nc]
+        win = int(sr * 0.02)
+        hop = int(sr * 0.01)
+        if len(samples) <= win:
+            return False
+        pk = float(np.max(np.abs(samples)))
+        if pk <= 0:
+            return False
+        freqs = np.fft.rfftfreq(win, 1.0 / sr)
+        f0_mask = (freqs >= 80) & (freqs <= 450)
+        hf_mask = (freqs >= 1800) & (freqs <= 6500)
+        hann = np.hanning(win)
+        ratios = []
+        for i in range(0, len(samples) - win, hop):
+            seg = samples[i : i + win]
+            seg_pk = float(np.max(np.abs(seg)))
+            if seg_pk < pk * 0.03:
+                continue
+            sn = seg / (seg_pk + 1e-9)
+            zcr = float(np.mean(np.diff(sn > 0) != 0))
+            sp = np.abs(np.fft.rfft(seg * hann)) ** 2
+            tot = float(np.sum(sp)) + 1e-9
+            hf_r = float(np.sum(sp[hf_mask]) / tot)
+            if hf_r > 0.20 and zcr > 0.08:
+                ratios.append(float(np.sum(sp[f0_mask]) / tot))
+        if len(ratios) < 4:
+            return False
+        med_f0 = float(np.median(ratios))
+        print(f"[/j/ Voicing Check] fric_frames={len(ratios)}, med_f0={med_f0:.4f}", flush=True)
+        return med_f0 >= 0.010
+    except Exception as e:
+        print(f"[/j/ Voicing Check Error] {e}", flush=True)
+        return False
+
 # ── 2. AKILLI KLİNİK SES ANALİZİ VE DETAYLI HATA GERİ BİLDİRİMİ ──────────────
 def _is_syllable_phonetic_match(clean_target: str, clean_cand: str, p_clean: str) -> bool:
     """Strict syllable phonetic match: target consonant must be in the right position (no wrong consonant)."""
@@ -2249,6 +2299,18 @@ def _evaluate_audio_core(
             _t_vows = [ch for ch in clean_target if ch in "aeıioöuü"]
             _v_pool = f"{browser_clean_pre} {w_s_clean}"
             if not _t_vows or all(v in _v_pool for v in _t_vows):
+                has_strong_substitution = False
+                f_acoustic_verified = True
+        elif (
+            is_syllable
+            and p_clean == "j"
+            and (ctc_conf_cons in ("ş", "y", "c") or ctc_top_c in ("ş", "y"))
+            and file_bytes
+            and _is_voiced_postalveolar_j(file_bytes)
+        ):
+            _t_vows = [ch for ch in clean_target if ch in "aeıioöuü"]
+            _v_pool = f"{browser_clean_pre} {ctc_dec}"
+            if not _t_vows or all(v in _v_pool or (v == "e" and "i" in _v_pool) for v in _t_vows):
                 has_strong_substitution = False
                 f_acoustic_verified = True
         elif not is_syllable:
