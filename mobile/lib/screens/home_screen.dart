@@ -153,12 +153,23 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       }
 
       if (widget.openTherapistPortalOnStart) {
-        showDialog(
-          context: context,
-          builder: (_) => TherapistPortalDialog(
-            initialLoggedIn: _therapistState.isLoggedIn,
-          ),
-        );
+        _openTherapistPortal();
+      }
+    });
+  }
+
+  void _openTherapistPortal() {
+    _mascotBounceController.stop();
+    _pulseController.stop();
+    showDialog(
+      context: context,
+      builder: (_) => TherapistPortalDialog(
+        initialLoggedIn: _therapistState.isLoggedIn,
+      ),
+    ).whenComplete(() {
+      if (mounted) {
+        _mascotBounceController.repeat(reverse: true);
+        _pulseController.repeat(reverse: true);
       }
     });
   }
@@ -985,12 +996,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                   InkWell(
                     onTap: () {
                       _sfx.playPopSound();
-                      showDialog(
-                        context: context,
-                        builder: (_) => TherapistPortalDialog(
-                          initialLoggedIn: _therapistState.isLoggedIn,
-                        ),
-                      );
+                      _openTherapistPortal();
                     },
                     borderRadius: BorderRadius.circular(16),
                     child: Container(
