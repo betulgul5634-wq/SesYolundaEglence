@@ -2169,13 +2169,19 @@ def _evaluate_audio_core(
             _ctc_sub_ch = ""
             if ctc_dec and len(ctc_dec) == len(clean_target) and p_clean not in ctc_dec and ctc_target_prob < 0.35:
                 for tc, sc in zip(clean_target, ctc_dec):
-                    if tc == p_clean and sc != p_clean and sc in ("p", "b", "v", "d", "g", "k") and sc not in clean_target:
+                    if tc == p_clean and sc != p_clean and sc in ("p", "b", "d", "g", "k") and sc not in clean_target:
+                        _ctc_sub_ch = sc
+                        break
+                    if tc == p_clean and sc == "v" and sc not in clean_target and ctc_conf_prob >= 0.80:
                         _ctc_sub_ch = sc
                         break
             if _ctc_sub_ch:
                 ctc_conf_cons = _ctc_sub_ch
                 has_strong_substitution = True
-            elif browser_clean_pre == clean_target and w_word_clean == clean_target:
+            elif browser_clean_pre == clean_target and (
+                w_word_clean == clean_target
+                or (p_clean in ("r", "l") and ctc_conf_prob < 0.75 and clean_target.startswith(p_clean) and w_word_clean.startswith(p_clean))
+            ):
                 has_strong_substitution = False
             elif (
                 p_clean == "f"
